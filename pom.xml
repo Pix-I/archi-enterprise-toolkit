@@ -22,7 +22,7 @@
 
   <properties>
     <bundle.id>com.pixlabs.archi.enterprisetoolkit</bundle.id>
-    <useful.links.file>${project.basedir}/config/useful-links.xml</useful.links.file>
+    <useful.links.file>${project.basedir}/config/useful-links.json</useful.links.file>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
@@ -58,13 +58,21 @@
         <version>3.3.1</version>
       </plugin>
       <!--
-        Fills the "Useful links" submenu in plugin.xml from config/useful-links.xml
-        (one menu item per entry). Uses the JDK's built-in XSLT, no extra dependencies.
+        Fills the "Useful links" submenu in plugin.xml from config/useful-links.json
+        (one menu item per entry). Saxon-HE (XSLT 3.0, reads JSON) is only used
+        during the build; nothing is added to the plugin jar.
       -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-antrun-plugin</artifactId>
         <version>3.1.0</version>
+        <dependencies>
+          <dependency>
+            <groupId>net.sf.saxon</groupId>
+            <artifactId>Saxon-HE</artifactId>
+            <version>12.5</version>
+          </dependency>
+        </dependencies>
         <executions>
           <execution>
             <id>useful-links</id>
@@ -76,7 +84,9 @@
                 <xslt in="${project.basedir}/src/main/resources/plugin.xml"
                       out="${project.build.outputDirectory}/plugin.xml"
                       style="${project.basedir}/src/build/useful-links.xsl"
-                      force="true">
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="links" expression="${useful.links.url}"/>
                   <param name="menuId" expression="${bundle.id}.usefulLinks"/>
                 </xslt>

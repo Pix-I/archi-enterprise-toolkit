@@ -20,7 +20,7 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.showVersion"
                   label="%command.label"
                   style="push"/>
-            <!-- Items are generated at build time from config/useful-links.xml -->
+            <!-- Items are generated at build time from config/useful-links.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.usefulLinks"
                   label="%usefulLinks.label">
