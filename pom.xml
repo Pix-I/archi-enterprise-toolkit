@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
 
   <!--
-    Archi "Version Menu" plugin.
+    archi-enterprise-toolkit: Archi plugin for enterprises.
 
     Deliberately minimal: no Tycho, no Java code, no dependencies. The plugin is
     purely declarative (plugin.xml), so it runs on any Archi/OS/CPU. Maven only
@@ -14,14 +14,15 @@
 
     NOTE: <version> must be an OSGi-compatible version (e.g. 1.2.3), not -SNAPSHOT.
   -->
-  <groupId>com.example.archi</groupId>
-  <artifactId>archi-version-menu</artifactId>
+  <groupId>com.pixlabs.archi</groupId>
+  <artifactId>archi-enterprise-toolkit</artifactId>
   <version>1.0.0</version>
   <packaging>jar</packaging>
-  <name>Archi Version Menu</name>
+  <name>archi-enterprise-toolkit</name>
 
   <properties>
-    <bundle.id>com.example.archi.versionmenu</bundle.id>
+    <bundle.id>com.pixlabs.archi.enterprisetoolkit</bundle.id>
+    <useful.links.file>${project.basedir}/config/useful-links.xml</useful.links.file>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
@@ -44,6 +45,8 @@
         <excludes>
           <exclude>META-INF/MANIFEST.MF</exclude>
           <exclude>plugin.properties</exclude>
+          <!-- plugin.xml is written by the useful-links step below -->
+          <exclude>plugin.xml</exclude>
         </excludes>
       </resource>
     </resources>
@@ -53,6 +56,34 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-resources-plugin</artifactId>
         <version>3.3.1</version>
+      </plugin>
+      <!--
+        Fills the "Useful links" submenu in plugin.xml from config/useful-links.xml
+        (one menu item per entry). Uses the JDK's built-in XSLT, no extra dependencies.
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <version>3.1.0</version>
+        <executions>
+          <execution>
+            <id>useful-links</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${useful.links.file}" property="useful.links.url"/>
+                <xslt in="${project.basedir}/src/main/resources/plugin.xml"
+                      out="${project.build.outputDirectory}/plugin.xml"
+                      style="${project.basedir}/src/build/useful-links.xsl"
+                      force="true">
+                  <param name="links" expression="${useful.links.url}"/>
+                  <param name="menuId" expression="${bundle.id}.usefulLinks"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

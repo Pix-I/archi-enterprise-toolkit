@@ -4,7 +4,7 @@
    <!-- Display-only command: it has no handler, so its menu item shows greyed out -->
    <extension point="org.eclipse.ui.commands">
       <command
-            id="com.example.archi.versionmenu.showVersion"
+            id="com.pixlabs.archi.enterprisetoolkit.showVersion"
             name="%command.label"/>
    </extension>
 
@@ -14,12 +14,17 @@
             allPopups="false"
             locationURI="menu:org.eclipse.ui.main.menu?after=window">
          <menu
-               id="com.example.archi.versionmenu.menu"
+               id="com.pixlabs.archi.enterprisetoolkit.menu"
                label="%menu.label">
             <command
-                  commandId="com.example.archi.versionmenu.showVersion"
+                  commandId="com.pixlabs.archi.enterprisetoolkit.showVersion"
                   label="%command.label"
                   style="push"/>
+            <!-- Items are generated at build time from config/useful-links.xml -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.usefulLinks"
+                  label="%usefulLinks.label">
+            </menu>
          </menu>
       </menuContribution>
    </extension>
