@@ -26,3 +26,8 @@ Configuration files are in `config/`, grouped by specialisation:
   read when the plugin is built. Each entry has an `elementType` (an Archi element name such as
   `ApplicationComponent`, or a group such as `$ApplicationElements$`), a `propertyName` and a `defaultValue`.
   Properties an element already has are left unchanged
+* Status notes (visuals): Right-click elements on a view, a view's background, or elements and views in the
+  model tree, and choose "Status notes". Each element gets a small coloured note with a letter in its top-left
+  corner, based on its `Status` property: N (green) New, D (red) Deleted, O (blue) Out of scope,
+  M (orange) Modified. Running it again updates notes whose status changed. Statuses, letters and colours
+  are set in `config/visuals/statusNotes.json`, read when the plugin is built

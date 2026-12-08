@@ -25,7 +25,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.4.0</version>
+  <version>1.5.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -36,6 +36,7 @@
     <viewpoints.dir>${project.build.directory}/viewpoints-fragment</viewpoints.dir>
     <viewpoints.jar>${project.build.directory}/${bundle.id}.viewpoints_${project.version}.jar</viewpoints.jar>
     <default.properties.file>${project.basedir}/config/model/defaultProperties.json</default.properties.file>
+    <status.notes.file>${project.basedir}/config/visuals/statusNotes.json</status.notes.file>
     <!-- Archi's plugins folder, compiled against (default: macOS install) -->
     <archi.plugins>/Applications/Archi.app/Contents/Eclipse/plugins</archi.plugins>
     <!-- Java is compiled by the "compile-java" step below, not by maven-compiler-plugin -->
@@ -125,6 +126,25 @@
                       classpathref="maven.plugin.classpath">
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="defaults" expression="${default.properties.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/visuals/statusNotes.json into status-notes.xml in the jar -->
+          <execution>
+            <id>status-notes</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${status.notes.file}" property="status.notes.url"/>
+                <xslt in="${project.basedir}/src/build/status-notes.xsl"
+                      out="${project.build.outputDirectory}/status-notes.xml"
+                      style="${project.basedir}/src/build/status-notes.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="notes" expression="${status.notes.url}"/>
                 </xslt>
               </target>
             </configuration>

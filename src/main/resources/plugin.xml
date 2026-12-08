@@ -6,6 +6,53 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.showVersion"
             name="%command.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.statusNotes"
+            name="%statusNotes.label"/>
+   </extension>
+
+   <!-- Visuals: status notes (config/visuals/statusNotes.json) -->
+   <extension point="org.eclipse.ui.handlers">
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
+            class="com.pixlabs.archi.enterprisetoolkit.visuals.StatusNotesHandler"/>
+   </extension>
+   <extension point="org.eclipse.ui.menus">
+      <!-- Right-click on a view: elements, or the view background for every element on it -->
+      <menuContribution
+            locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=group_properties">
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
+               label="%statusNotes.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <with variable="activeMenuSelection">
+                  <iterate ifEmpty="false" operator="or">
+                     <instanceof value="org.eclipse.gef.EditPart"/>
+                  </iterate>
+               </with>
+            </visibleWhen>
+         </command>
+      </menuContribution>
+      <!-- Right-click in the model tree: views or elements -->
+      <menuContribution
+            locationURI="popup:com.archimatetool.editor.treeModelView?after=additions">
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
+               label="%statusNotes.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <with variable="activeMenuSelection">
+                  <iterate ifEmpty="false" operator="or">
+                     <or>
+                        <instanceof value="com.archimatetool.model.IArchimateElement"/>
+                        <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
+                     </or>
+                  </iterate>
+               </with>
+            </visibleWhen>
+         </command>
+      </menuContribution>
    </extension>
 
    <!-- Top-level menu in Archi's main menu bar, placed after "Window" -->

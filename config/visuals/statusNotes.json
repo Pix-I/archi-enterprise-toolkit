@@ -1,0 +1,9 @@
+{
+  "propertyName": "Status",
+  "notes": [
+    { "status": "New",          "letter": "N", "colour": "#1F8A4C" },
+    { "status": "Deleted",      "letter": "D", "colour": "#D64545" },
+    { "status": "Out of scope", "letter": "O", "colour": "#3B78D8" },
+    { "status": "Modified",     "letter": "M", "colour": "#F2A33A" }
+  ]
+}

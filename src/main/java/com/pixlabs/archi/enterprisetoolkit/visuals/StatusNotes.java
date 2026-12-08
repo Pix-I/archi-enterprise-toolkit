@@ -1,0 +1,170 @@
+package com.pixlabs.archi.enterprisetoolkit.visuals;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.eclipse.core.runtime.ILog;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+import com.archimatetool.model.IArchimateConcept;
+import com.archimatetool.model.IArchimateFactory;
+import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IDiagramModelNote;
+import com.archimatetool.model.IDiagramModelObject;
+import com.archimatetool.model.IProperty;
+import com.archimatetool.model.ITextAlignment;
+import com.archimatetool.model.ITextPosition;
+
+/**
+ * Status notes: a small coloured note with a letter in the top-left corner of an
+ * element on a view, chosen by the element's status property.
+ * <p>
+ * The statuses, letters and colours come from config/visuals/statusNotes.json,
+ * which the build turns into /status-notes.xml inside this bundle.
+ */
+public final class StatusNotes {
+
+    static final String CONFIG = "/status-notes.xml";
+
+    /** Marks the notes this feature added, so running it again replaces them instead of adding more. */
+    static final String FEATURE = "enterprisetoolkit.statusNote";
+
+    static final int SIZE = 24;
+    static final int INSET = 2;
+
+    /** One configured status. */
+    record Note(String status, String letter, String colour) {
+    }
+
+    /** A note to add to, or remove from, an element on a view. */
+    record Change(IDiagramModelArchimateObject parent, IDiagramModelNote note, boolean add) {
+    }
+
+    private final String propertyName;
+    private final List<Note> notes;
+
+    StatusNotes(String propertyName, List<Note> notes) {
+        this.propertyName = propertyName;
+        this.notes = List.copyOf(notes);
+    }
+
+    /** Reads the configuration built into this bundle. */
+    static StatusNotes load() {
+        try(InputStream in = StatusNotes.class.getResourceAsStream(CONFIG)) {
+            if(in == null) {
+                return new StatusNotes("Status", List.of());
+            }
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            NodeList list = root.getElementsByTagName("note");
+            List<Note> notes = new ArrayList<>();
+            for(int i = 0; i < list.getLength(); i++) {
+                Element note = (Element)list.item(i);
+                notes.add(new Note(note.getAttribute("status"), note.getAttribute("letter"), note.getAttribute("colour")));
+            }
+            return new StatusNotes(root.getAttribute("propertyName"), notes);
+        }
+        catch(Exception ex) {
+            ILog.of(StatusNotes.class).error("Could not read status notes from " + CONFIG, ex);
+            return new StatusNotes("Status", List.of());
+        }
+    }
+
+    /**
+     * Works out which notes to add and remove so that each element shows the note
+     * for its current status: elements whose status has no note lose their old one,
+     * and elements already showing the right note are left alone.
+     */
+    List<Change> changesFor(Collection<IDiagramModelArchimateObject> objects) {
+        List<Change> changes = new ArrayList<>();
+        for(IDiagramModelArchimateObject object : objects) {
+            Note wanted = noteFor(object.getArchimateConcept());
+            List<IDiagramModelNote> existing = existingNotes(object);
+
+            if(wanted != null && existing.size() == 1 && matches(existing.get(0), wanted)) {
+                continue;
+            }
+            for(IDiagramModelNote note : existing) {
+                changes.add(new Change(object, note, false));
+            }
+            if(wanted != null) {
+                changes.add(new Change(object, createNote(wanted), true));
+            }
+        }
+        return changes;
+    }
+
+    /** The configured note for the concept's status, or null. Statuses match ignoring case and spaces at the ends. */
+    Note noteFor(IArchimateConcept concept) {
+        if(concept == null) {
+            return null;
+        }
+        String status = null;
+        for(IProperty property : concept.getProperties()) {
+            if(propertyName.equals(property.getKey())) {
+                status = property.getValue();
+                break;
+            }
+        }
+        if(status == null) {
+            return null;
+        }
+        String key = status.trim().toLowerCase(Locale.ROOT);
+        for(Note note : notes) {
+            if(note.status().trim().toLowerCase(Locale.ROOT).equals(key)) {
+                return note;
+            }
+        }
+        return null;
+    }
+
+    static List<IDiagramModelNote> existingNotes(IDiagramModelArchimateObject object) {
+        List<IDiagramModelNote> result = new ArrayList<>();
+        for(IDiagramModelObject child : object.getChildren()) {
+            if(child instanceof IDiagramModelNote note && note.getFeatures().getString(FEATURE, null) != null) {
+                result.add(note);
+            }
+        }
+        return result;
+    }
+
+    private static boolean matches(IDiagramModelNote note, Note wanted) {
+        return wanted.letter().equals(note.getContent()) && wanted.colour().equalsIgnoreCase(note.getFillColor());
+    }
+
+    static IDiagramModelNote createNote(Note wanted) {
+        IDiagramModelNote note = IArchimateFactory.eINSTANCE.createDiagramModelNote();
+        note.setContent(wanted.letter());
+        note.setBounds(INSET, INSET, SIZE, SIZE);
+        note.setFillColor(wanted.colour());
+        note.setFontColor(textColourFor(wanted.colour()));
+        note.setTextAlignment(ITextAlignment.TEXT_ALIGNMENT_CENTER);
+        note.setTextPosition(ITextPosition.TEXT_POSITION_CENTRE);
+        note.setBorderType(IDiagramModelNote.BORDER_DOGEAR);
+        note.getFeatures().putString(FEATURE, wanted.status());
+        return note;
+    }
+
+    /** White text on dark colours, dark text on light ones (e.g. yellow). */
+    static String textColourFor(String hex) {
+        int rgb = Integer.parseInt(hex.substring(1), 16);
+        double r = (rgb >> 16 & 0xFF) / 255.0, g = (rgb >> 8 & 0xFF) / 255.0, b = (rgb & 0xFF) / 255.0;
+        double luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+        // Pick whichever of white or near-black has the higher contrast
+        double contrastWhite = 1.05 / (luminance + 0.05);
+        double contrastDark = (luminance + 0.05) / (0.0123 + 0.05);
+        return contrastWhite >= contrastDark ? "#FFFFFF" : "#222222";
+    }
+
+    private static double linear(double c) {
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+}
