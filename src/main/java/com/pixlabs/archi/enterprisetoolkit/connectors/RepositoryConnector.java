@@ -1,0 +1,244 @@
+package com.pixlabs.archi.enterprisetoolkit.connectors;
+
+import java.io.InputStream;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IProperty;
+
+/**
+ * API connector to the element repository, built from
+ * config/connectors/repository-connector.json (turned into
+ * /repository-connector.xml inside this bundle at build time).
+ * <ul>
+ * <li>{@code sourceConfig.source} is the base URL; every other {@code sourceConfig}
+ * entry (Authorization, Accept, Content-Type, ...) is sent as a header.</li>
+ * <li>Each {@code sync} entry says how to look up one element type: the request URL is
+ * {@code source + sourceType + sourceFilter}, always in that order, where each
+ * {@code %...%} in sourceFilter is replaced by a value of the element
+ * (see {@link #fill(String, IArchimateElement)}).</li>
+ * </ul>
+ */
+public final class RepositoryConnector {
+
+    static final String CONFIG = "/repository-connector.xml";
+
+    /** How to look up one element type. */
+    public record Rule(String elementType, String sourceType, String sourceFilter) {
+    }
+
+    /** One call to make for an element. */
+    public record Request(IArchimateElement element, Rule rule, URI uri) {
+    }
+
+    /** What came back: an HTTP status and body, or an error (status -1). */
+    public record Result(IArchimateElement element, URI uri, int status, String body, String error, boolean unreachable) {
+
+        Result(IArchimateElement element, URI uri, int status, String body, String error) {
+            this(element, uri, status, body, error, false);
+        }
+
+        public boolean ok() {
+            return error == null && status >= 200 && status < 300;
+        }
+    }
+
+    /** An element is missing a value that its sourceFilter needs. */
+    public static class MissingValueException extends Exception {
+        private static final long serialVersionUID = 1L;
+
+        MissingValueException(String message) {
+            super(message);
+        }
+    }
+
+    private static final Pattern PLACEHOLDER = Pattern.compile("%([^%]+)%");
+
+    private final String source;
+    private final Map<String, String> headers;
+    private final Map<String, List<Rule>> rules = new LinkedHashMap<>();
+    private final HttpClient client;
+
+    /**
+     * Builds a connector.
+     *
+     * @param source  the base URL, e.g. http://127.0.0.1:8000/
+     * @param headers headers sent with every call, e.g. Authorization, Accept, Content-Type
+     * @param rules   how to look up each element type
+     */
+    public RepositoryConnector(String source, Map<String, String> headers, List<Rule> rules) {
+        this.source = source;
+        this.headers = Map.copyOf(headers);
+        for(Rule rule : rules) {
+            this.rules.computeIfAbsent(rule.elementType(), type -> new ArrayList<>()).add(rule);
+        }
+        this.client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5))
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+    }
+
+    /** Builds the connector from the configuration inside this bundle, or returns null if there is none. */
+    public static RepositoryConnector load() throws Exception {
+        try(InputStream in = RepositoryConnector.class.getResourceAsStream(CONFIG)) {
+            if(in == null) {
+                return null;
+            }
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+
+            Map<String, String> headers = new LinkedHashMap<>();
+            NodeList headerNodes = root.getElementsByTagName("header");
+            for(int i = 0; i < headerNodes.getLength(); i++) {
+                Element header = (Element)headerNodes.item(i);
+                headers.put(header.getAttribute("name"), header.getAttribute("value"));
+            }
+            List<Rule> rules = new ArrayList<>();
+            NodeList syncNodes = root.getElementsByTagName("sync");
+            for(int i = 0; i < syncNodes.getLength(); i++) {
+                Element sync = (Element)syncNodes.item(i);
+                rules.add(new Rule(sync.getAttribute("elementType"), sync.getAttribute("sourceType"), sync.getAttribute("sourceFilter")));
+            }
+            return new RepositoryConnector(root.getAttribute("source"), headers, rules);
+        }
+    }
+
+    public String source() {
+        return source;
+    }
+
+    /** The element types this connector can look up, e.g. ApplicationComponent. */
+    public List<String> elementTypes() {
+        return List.copyOf(rules.keySet());
+    }
+
+    public boolean supports(IArchimateElement element) {
+        return rules.containsKey(element.eClass().getName());
+    }
+
+    /** The calls to make for an element: one per sync entry for its type. */
+    public List<Request> requestsFor(IArchimateElement element) throws MissingValueException {
+        List<Request> requests = new ArrayList<>();
+        for(Rule rule : rules.getOrDefault(element.eClass().getName(), List.of())) {
+            String url = source + rule.sourceType() + fill(rule.sourceFilter(), element);
+            try {
+                requests.add(new Request(element, rule, URI.create(url)));
+            }
+            catch(IllegalArgumentException ex) {
+                throw new MissingValueException("not a valid URL: " + url);
+            }
+        }
+        return requests;
+    }
+
+    /** Calls the back end for one element: one result per sync entry for its type. */
+    public List<Result> fetch(IArchimateElement element) {
+        List<Request> requests;
+        try {
+            requests = requestsFor(element);
+        }
+        catch(MissingValueException ex) {
+            return List.of(new Result(element, null, -1, null, ex.getMessage()));
+        }
+        List<Result> results = new ArrayList<>();
+        for(Request request : requests) {
+            results.add(call(request));
+        }
+        return results;
+    }
+
+    /** Makes one GET call with the configured headers. */
+    public Result call(Request request) {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(request.uri()).timeout(Duration.ofSeconds(30)).GET();
+        headers.forEach(builder::header);
+        try {
+            HttpResponse<String> response = client.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            return new Result(request.element(), request.uri(), response.statusCode(), response.body(), null);
+        }
+        catch(java.net.ConnectException | java.net.http.HttpConnectTimeoutException ex) {
+            return new Result(request.element(), request.uri(), -1, null,
+                    "could not connect to " + request.uri().getScheme() + "://" + request.uri().getAuthority(), true);
+        }
+        catch(InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return new Result(request.element(), request.uri(), -1, null, "cancelled");
+        }
+        catch(Exception ex) {
+            String message = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
+            return new Result(request.element(), request.uri(), -1, null, message);
+        }
+    }
+
+    /**
+     * Replaces each {@code %name%} in a sourceFilter with the element's value,
+     * URL-encoded:
+     * <ul>
+     * <li>{@code %element.name%}, {@code %element.id%}, {@code %element.documentation%},
+     * {@code %element.type%}: the element's name, id, documentation or type (e.g. ApplicationComponent)</li>
+     * <li>{@code %element.properties.Owner%}, {@code %element.Owner%} or {@code %Owner%}: the element's
+     * property "Owner"</li>
+     * </ul>
+     *
+     * @throws MissingValueException if the element has no (or an empty) value for a placeholder
+     */
+    public static String fill(String filter, IArchimateElement element) throws MissingValueException {
+        Matcher matcher = PLACEHOLDER.matcher(filter);
+        StringBuilder out = new StringBuilder();
+        while(matcher.find()) {
+            String name = matcher.group(1).trim();
+            String value = valueOf(name, element);
+            if(value == null || value.isBlank()) {
+                throw new MissingValueException("no value for %" + name + "%");
+            }
+            matcher.appendReplacement(out, Matcher.quoteReplacement(encode(value.strip())));
+        }
+        matcher.appendTail(out);
+        return out.toString();
+    }
+
+    private static String valueOf(String name, IArchimateElement element) {
+        switch(name) {
+            case "element.name":
+                return element.getName();
+            case "element.id":
+                return element.getId();
+            case "element.documentation":
+                return element.getDocumentation();
+            case "element.type":
+                return element.eClass().getName();
+            default:
+                String key = name.startsWith("element.properties.") ? name.substring("element.properties.".length())
+                        : name.startsWith("element.") ? name.substring("element.".length()) : name;
+                for(IProperty property : element.getProperties()) {
+                    if(key.equals(property.getKey())) {
+                        return property.getValue();
+                    }
+                }
+                return null;
+        }
+    }
+
+    /** URL-encodes a value, with spaces as %20 rather than +. */
+    static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+}

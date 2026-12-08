@@ -1,0 +1,18 @@
+{
+	"sourceConfig":
+		{
+	"source" : "http://127.0.0.1:8000/",
+	"Authorization" : "reg_O_XN2ubQURPv33WAq3JQjZ0U76uKkvv5E_Lq2-NkUiU",
+	"Accept" :"application/JSON",
+	"Content-Type" : "application/json"
+	},
+	"sync" : [{
+		"elementType" :"application-component",
+		"sourceType" : "kind=component,",
+		"sourceFilter" : "metadata.name=%element.name%"
+	},{
+		"elementType" :"application-interface",
+		"sourceType" : "kind=API,",
+		"sourceFilter" : "metadata.cleanName=%element.name%"
+	}]
+}

@@ -12,7 +12,7 @@ Configuration files are in `config/`, grouped by specialisation:
 
 * `config/model/`: rules for model content
 * `config/visuals/`: how views look and what they show
-* `config/connectors/`: links to other tools (none yet)
+* `config/connectors/`: links to other tools
 
 ### Features
 
@@ -27,12 +27,18 @@ Configuration files are in `config/`, grouped by specialisation:
   `ApplicationComponent`, or a group such as `$ApplicationElements$`), a `propertyName` and a `defaultValue`.
   Properties an element already has are left unchanged
 * Status notes (visuals): Right-click elements on a view, a view's background, or elements and views in the
-  model tree, and choose "Status notes". Each element gets a small coloured note with a letter in its top-left
+  model tree, and choose "Archi Toolbox > Status notes". Each element gets a small coloured note with a letter in its top-left
   corner, based on its `Status` property: N (green) New, D (red) Deleted, O (blue) Out of scope,
   M (orange) Modified. Running it again updates notes whose status changed. Statuses, letters and colours
   are set in `config/visuals/statusNotes.json`, read when the plugin is built
-* Export to HTML (visuals): "Export to HTML..." in File > Export, and in the right-click menus of views and
-  the model tree. Saves the open view, or the selected views and folders, as one self-contained HTML page:
+* Export to HTML (visuals): "Export to HTML..." in File > Export, and under "Archi Toolbox" in the right-click
+  menus of views and the model tree. Saves the open view, or the selected views and folders, as one self-contained HTML page:
   each view's documentation above its diagram (SVG), and a folder tree on the left to switch between views
   when several are exported. Hovering an element highlights it and shows its type, documentation and
   properties; clicking keeps the details open
+* Sync (connectors): "Archi Toolbox > Sync" in the right-click menus looks up the selected elements (or the
+  elements on a view or in a folder) in the repository configured in `config/connectors/repository-connector.json`,
+  read when the plugin is built. `sourceConfig.source` is the base URL and every other `sourceConfig` entry is
+  sent as a header (Authorization, Accept, Content-Type). Each `sync` entry gives an `elementType` and the
+  `sourceType` and `sourceFilter` to add to the URL, in that order; `%element.name%` or `%PropertyName%` in the
+  filter is replaced by the element's value. The results are shown in a dialog; the model is not changed

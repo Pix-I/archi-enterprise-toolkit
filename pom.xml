@@ -25,7 +25,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.7.0</version>
+  <version>1.9.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -37,6 +37,7 @@
     <viewpoints.jar>${project.build.directory}/${bundle.id}.viewpoints_${project.version}.jar</viewpoints.jar>
     <default.properties.file>${project.basedir}/config/model/defaultProperties.json</default.properties.file>
     <status.notes.file>${project.basedir}/config/visuals/statusNotes.json</status.notes.file>
+    <repository.connector.file>${project.basedir}/config/connectors/repository-connector.json</repository.connector.file>
     <!-- Archi's plugins folder, compiled against (default: macOS install) -->
     <archi.plugins>/Applications/Archi.app/Contents/Eclipse/plugins</archi.plugins>
     <!-- Java is compiled by the "compile-java" step below, not by maven-compiler-plugin -->
@@ -145,6 +146,25 @@
                       classpathref="maven.plugin.classpath">
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="notes" expression="${status.notes.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/connectors/repository-connector.json into repository-connector.xml in the jar -->
+          <execution>
+            <id>repository-connector</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${repository.connector.file}" property="repository.connector.url"/>
+                <xslt in="${project.basedir}/src/build/repository-connector.xsl"
+                      out="${project.build.outputDirectory}/repository-connector.xml"
+                      style="${project.basedir}/src/build/repository-connector.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="connector" expression="${repository.connector.url}"/>
                 </xslt>
               </target>
             </configuration>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?eclipse version="3.4"?>
 <plugin>
-   <!-- Display-only command: it has no handler, so its menu item shows greyed out -->
    <extension point="org.eclipse.ui.commands">
+      <!-- Display-only command: it has no handler, so its menu item shows greyed out -->
       <command
             id="com.pixlabs.archi.enterprisetoolkit.showVersion"
             name="%command.label"/>
@@ -12,54 +12,28 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             name="%exportHtml.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.sync"
+            name="%sync.label"/>
    </extension>
 
-   <!-- Visuals: status notes (config/visuals/statusNotes.json) -->
    <extension point="org.eclipse.ui.handlers">
+      <!-- Visuals: status notes (config/visuals/statusNotes.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
             class="com.pixlabs.archi.enterprisetoolkit.visuals.StatusNotesHandler"/>
-   </extension>
-   <extension point="org.eclipse.ui.menus">
-      <!-- Right-click on a view: elements, or the view background for every element on it -->
-      <menuContribution
-            locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=group_properties">
-         <command
-               commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
-               label="%statusNotes.label"
-               style="push">
-            <visibleWhen checkEnabled="false">
-               <with variable="activeMenuSelection">
-                  <iterate ifEmpty="false" operator="or">
-                     <instanceof value="org.eclipse.gef.EditPart"/>
-                  </iterate>
-               </with>
-            </visibleWhen>
-         </command>
-      </menuContribution>
-      <!-- Right-click in the model tree: views or elements -->
-      <menuContribution
-            locationURI="popup:com.archimatetool.editor.treeModelView?after=additions">
-         <command
-               commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
-               label="%statusNotes.label"
-               style="push">
-            <visibleWhen checkEnabled="false">
-               <with variable="activeMenuSelection">
-                  <iterate ifEmpty="false" operator="or">
-                     <or>
-                        <instanceof value="com.archimatetool.model.IArchimateElement"/>
-                        <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
-                     </or>
-                  </iterate>
-               </with>
-            </visibleWhen>
-         </command>
-      </menuContribution>
+      <!-- Visuals: Export to HTML -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
+            class="com.pixlabs.archi.enterprisetoolkit.visuals.ExportHtmlHandler"/>
+      <!-- Connectors: Sync with the repository (config/connectors/repository-connector.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.sync"
+            class="com.pixlabs.archi.enterprisetoolkit.connectors.SyncHandler"/>
    </extension>
 
-   <!-- Top-level menu in Archi's main menu bar, placed after "Window" -->
    <extension point="org.eclipse.ui.menus">
+      <!-- Top-level menu in Archi's main menu bar, placed after "Window" -->
       <menuContribution
             allPopups="false"
             locationURI="menu:org.eclipse.ui.main.menu?after=window">
@@ -77,43 +51,92 @@
             </menu>
          </menu>
       </menuContribution>
-   </extension>
 
-   <!-- Visuals: Export to HTML, in File > Export (anchored like Archi's CSV export) and in the right-click menus -->
-   <extension point="org.eclipse.ui.handlers">
-      <handler
-            commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
-            class="com.pixlabs.archi.enterprisetoolkit.visuals.ExportHtmlHandler"/>
-   </extension>
-   <extension point="org.eclipse.ui.menus">
+      <!-- File > Export > Export to HTML (anchored like Archi's CSV export, on a marker that is always there) -->
       <menuContribution locationURI="menu:export_menu?before=export_ext">
          <command
                commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
                label="%exportHtml.label"
                style="push"/>
       </menuContribution>
-      <menuContribution locationURI="popup:ArchimateDiagramEditorContextMenuProvider?endof=group_export">
-         <command
-               commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
-               label="%exportHtml.label"
-               style="push"/>
+
+      <!-- Right-click on a view: Archi Toolbox submenu. Applies to the selected
+           elements, or to every element when the view background is clicked -->
+      <menuContribution
+            locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=group_properties">
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.toolbox.diagram"
+               label="%toolbox.label">
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
+                  label="%statusNotes.label"
+                  style="push"/>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
+                  label="%exportHtml.label"
+                  style="push"/>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.sync"
+                  label="%sync.label"
+                  style="push"/>
+         </menu>
       </menuContribution>
-      <menuContribution locationURI="popup:com.archimatetool.editor.treeModelView?after=additions">
-         <command
-               commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
-               label="%exportHtml.label"
-               style="push">
+
+      <!-- Right-click in the model tree: Archi Toolbox submenu, shown for elements, views and folders -->
+      <menuContribution
+            locationURI="popup:com.archimatetool.editor.treeModelView?after=additions">
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.toolbox.tree"
+               label="%toolbox.label">
             <visibleWhen checkEnabled="false">
                <with variable="activeMenuSelection">
                   <iterate ifEmpty="false" operator="or">
                      <or>
+                        <instanceof value="com.archimatetool.model.IArchimateElement"/>
                         <instanceof value="com.archimatetool.model.IDiagramModel"/>
                         <instanceof value="com.archimatetool.model.IFolder"/>
                      </or>
                   </iterate>
                </with>
             </visibleWhen>
-         </command>
+            <!-- Status notes: elements (every view they appear on) and views -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
+                  label="%statusNotes.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <or>
+                           <instanceof value="com.archimatetool.model.IArchimateElement"/>
+                           <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
+                        </or>
+                     </iterate>
+                  </with>
+               </visibleWhen>
+            </command>
+            <!-- Export to HTML: views and folders of views -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
+                  label="%exportHtml.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <or>
+                           <instanceof value="com.archimatetool.model.IDiagramModel"/>
+                           <instanceof value="com.archimatetool.model.IFolder"/>
+                        </or>
+                     </iterate>
+                  </with>
+               </visibleWhen>
+            </command>
+            <!-- Sync: elements, views (their elements) and folders (their elements) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.sync"
+                  label="%sync.label"
+                  style="push"/>
+         </menu>
       </menuContribution>
    </extension>
 
