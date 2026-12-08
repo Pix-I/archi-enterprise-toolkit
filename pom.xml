@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!--
+    Archi "Version Menu" plugin.
+
+    Deliberately minimal: no Tycho, no Java code, no dependencies. The plugin is
+    purely declarative (plugin.xml), so it runs on any Archi/OS/CPU. Maven only
+    stamps the project version into MANIFEST.MF and plugin.properties and
+    packages the jar (+ an .archiplugin installer zip).
+
+    NOTE: <version> must be an OSGi-compatible version (e.g. 1.2.3), not -SNAPSHOT.
+  -->
+  <groupId>com.example.archi</groupId>
+  <artifactId>archi-version-menu</artifactId>
+  <version>1.0.0</version>
+  <packaging>jar</packaging>
+  <name>Archi Version Menu</name>
+
+  <properties>
+    <bundle.id>com.example.archi.versionmenu</bundle.id>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <build>
+    <finalName>${bundle.id}_${project.version}</finalName>
+
+    <resources>
+      <!-- Inject ${project.version} into the manifest and menu labels -->
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>true</filtering>
+        <includes>
+          <include>META-INF/MANIFEST.MF</include>
+          <include>plugin.properties</include>
+        </includes>
+      </resource>
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>false</filtering>
+        <excludes>
+          <exclude>META-INF/MANIFEST.MF</exclude>
+          <exclude>plugin.properties</exclude>
+        </excludes>
+      </resource>
+    </resources>
+
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.3.1</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+        <configuration>
+          <archive>
+            <manifestFile>${project.build.outputDirectory}/META-INF/MANIFEST.MF</manifestFile>
+            <addMavenDescriptor>false</addMavenDescriptor>
+          </archive>
+        </configuration>
+      </plugin>
+      <!-- Builds target/<bundle>_<version>.archiplugin for Archi's "Manage Plug-ins > Install" -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-assembly-plugin</artifactId>
+        <version>3.7.1</version>
+        <executions>
+          <execution>
+            <id>archiplugin</id>
+            <phase>package</phase>
+            <goals><goal>single</goal></goals>
+            <configuration>
+              <descriptors><descriptor>src/assembly/archiplugin.xml</descriptor></descriptors>
+              <appendAssemblyId>false</appendAssemblyId>
+              <attach>false</attach>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
