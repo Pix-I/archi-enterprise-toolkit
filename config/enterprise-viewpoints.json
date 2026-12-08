@@ -1,0 +1,13 @@
+{
+  "prefix": "Enterprise - ",
+  "viewpoints": [
+    {
+      "name": "Technical Architecture Diagram",
+      "hiddenElements": ["$BusinessElements$", "$StrategyElements$", "$MotivationElements$"]
+    },
+    {
+      "name": "Business Architecture Diagram",
+      "hiddenElements": ["$TechnologyElements$", "$PhysicalElements$"]
+    }
+  ]
+}

@@ -7,22 +7,27 @@
   <!--
     archi-enterprise-toolkit: Archi plugin for enterprises.
 
-    Deliberately minimal: no Tycho, no Java code, no dependencies. The plugin is
-    purely declarative (plugin.xml), so it runs on any Archi/OS/CPU. Maven only
-    stamps the project version into MANIFEST.MF and plugin.properties and
-    packages the jar (+ an .archiplugin installer zip).
+    Deliberately minimal: no Tycho, no Java code, no runtime dependencies. Everything
+    is declarative, so it runs on any Archi/OS/CPU. The build produces two bundles:
+      - ${bundle.id}: the menus (plugin.xml), with Useful links from config/useful-links.json
+      - ${bundle.id}.viewpoints: a fragment of Archi's model bundle that supplies
+        Archi's viewpoints plus the ones in config/enterprise-viewpoints.json
+    and an .archiplugin installer zip holding both.
 
     NOTE: <version> must be an OSGi-compatible version (e.g. 1.2.3), not -SNAPSHOT.
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.0.0</version>
+  <version>1.2.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
   <properties>
     <bundle.id>com.pixlabs.archi.enterprisetoolkit</bundle.id>
     <useful.links.file>${project.basedir}/config/useful-links.json</useful.links.file>
+    <viewpoints.file>${project.basedir}/config/enterprise-viewpoints.json</viewpoints.file>
+    <viewpoints.dir>${project.build.directory}/viewpoints-fragment</viewpoints.dir>
+    <viewpoints.jar>${project.build.directory}/${bundle.id}.viewpoints_${project.version}.jar</viewpoints.jar>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
@@ -90,6 +95,45 @@
                   <param name="links" expression="${useful.links.url}"/>
                   <param name="menuId" expression="${bundle.id}.usefulLinks"/>
                 </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!--
+            Builds the viewpoints fragment. Archi reads its viewpoints from
+            $nl$/model/viewpoints.xml in com.archimatetool.model, and language
+            folders (nl/<lang>) are searched in fragments before the host's own
+            file. So the fragment ships Archi's list plus ours under nl/en, nl/fr
+            and nl/nl. Archi's list is a copy in src/archi (see LICENSE-Archi.txt).
+          -->
+          <execution>
+            <id>viewpoints</id>
+            <phase>prepare-package</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <delete dir="${viewpoints.dir}"/>
+                <makeurl file="${viewpoints.file}" property="viewpoints.url"/>
+                <xslt in="${project.basedir}/src/archi/viewpoints.xml"
+                      out="${viewpoints.dir}/nl/en/model/viewpoints.xml"
+                      style="${project.basedir}/src/build/viewpoints.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="viewpoints" expression="${viewpoints.url}"/>
+                </xslt>
+                <copy file="${viewpoints.dir}/nl/en/model/viewpoints.xml" todir="${viewpoints.dir}/nl/fr/model"/>
+                <copy file="${viewpoints.dir}/nl/en/model/viewpoints.xml" todir="${viewpoints.dir}/nl/nl/model"/>
+                <copy file="${project.basedir}/src/archi/LICENSE-Archi.txt" todir="${viewpoints.dir}"/>
+                <jar destfile="${viewpoints.jar}" basedir="${viewpoints.dir}">
+                  <manifest>
+                    <attribute name="Bundle-ManifestVersion" value="2"/>
+                    <attribute name="Bundle-Name" value="Archi Enterprise Toolkit Viewpoints"/>
+                    <attribute name="Bundle-SymbolicName" value="${bundle.id}.viewpoints"/>
+                    <attribute name="Bundle-Version" value="${project.version}"/>
+                    <attribute name="Fragment-Host" value="com.archimatetool.model;bundle-version=&quot;[5.0.0,6.0.0)&quot;"/>
+                    <attribute name="Automatic-Module-Name" value="${bundle.id}.viewpoints"/>
+                  </manifest>
+                </jar>
               </target>
             </configuration>
           </execution>
