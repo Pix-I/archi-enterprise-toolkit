@@ -100,7 +100,7 @@ public class SyncHandler extends AbstractHandler {
     }
 
     /** The elements the selection covers, without duplicates. */
-    static Set<IArchimateElement> elements(ISelection selection) {
+    public static Set<IArchimateElement> elements(ISelection selection) {
         Set<IArchimateElement> result = new LinkedHashSet<>();
         if(selection instanceof IStructuredSelection structured) {
             for(Object item : structured.toList()) {

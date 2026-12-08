@@ -19,6 +19,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.checkRules"
             name="%checkRules.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.checkProperties"
+            name="%checkProperties.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.setVital"
             name="%setVital.label">
          <!-- The value's name; absent means clear -->
@@ -56,6 +59,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
             class="com.pixlabs.archi.enterprisetoolkit.model.CheckRulesHandler"/>
+      <!-- Model: Check properties (config/model/incompatible-properties.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
+            class="com.pixlabs.archi.enterprisetoolkit.model.CheckPropertiesHandler"/>
       <!-- Model: Set vital (config/model/vital.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setVital"
@@ -113,6 +120,11 @@
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
                   label="%checkRules.label"
+                  style="push"/>
+            <!-- Check properties: incompatible property combinations (config/model/incompatible-properties.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
+                  label="%checkProperties.label"
                   style="push"/>
             <!-- Set vital: only for the element types in config/model/vital.json -->
             <menu
@@ -202,6 +214,11 @@
                   </with>
                </visibleWhen>
             </command>
+            <!-- Check properties: incompatible property combinations (config/model/incompatible-properties.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
+                  label="%checkProperties.label"
+                  style="push"/>
             <!-- Set vital: only for the element types in config/model/vital.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.setVital.tree"

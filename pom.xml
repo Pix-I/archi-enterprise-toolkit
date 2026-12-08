@@ -25,7 +25,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.11.0</version>
+  <version>1.12.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -37,6 +37,7 @@
     <viewpoints.jar>${project.build.directory}/${bundle.id}.viewpoints_${project.version}.jar</viewpoints.jar>
     <default.properties.file>${project.basedir}/config/model/defaultProperties.json</default.properties.file>
     <status.notes.file>${project.basedir}/config/visuals/statusNotes.json</status.notes.file>
+    <incompatible.properties.file>${project.basedir}/config/model/incompatible-properties.json</incompatible.properties.file>
     <rules.file>${project.basedir}/config/model/rules.json</rules.file>
     <vital.file>${project.basedir}/config/model/vital.json</vital.file>
     <repository.connector.file>${project.basedir}/config/connectors/repository-connector.json</repository.connector.file>
@@ -188,6 +189,25 @@
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="rules" expression="${rules.url}"/>
                   <param name="viewpoints" expression="${rules.viewpoints.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/model/incompatible-properties.json into incompatible-properties.xml in the jar -->
+          <execution>
+            <id>incompatible-properties</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${incompatible.properties.file}" property="incompatible.properties.url"/>
+                <xslt in="${project.basedir}/src/build/incompatible-properties.xsl"
+                      out="${project.build.outputDirectory}/incompatible-properties.xml"
+                      style="${project.basedir}/src/build/incompatible-properties.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="incompatible" expression="${incompatible.properties.url}"/>
                 </xslt>
               </target>
             </configuration>

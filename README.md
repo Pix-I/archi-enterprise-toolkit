@@ -52,3 +52,8 @@ Configuration files are in `config/`, grouped by specialisation:
   element type and properties, whether it is `allowed` (`yes`, `no` or `exception`) and a `reason`. The first
   matching rule decides; connections no rule covers are allowed and listed as not covered. The results are shown
   in a dialog; the model is not changed.
+* Check properties (model): "Archi Toolbox > Check properties" in the right-click menus lists the selected elements
+  (or the elements on a view or in a folder) that have a combination of properties listed in
+  `config/model/incompatible-properties.json`, read when the plugin is built. Each combination gives an optional
+  `elementType` (a type or a group; all types when left out), at least two `properties` (`key` and `value`; leave
+  `value` out to match any value) and a `reason`. The results are shown in a dialog; the model is not changed.

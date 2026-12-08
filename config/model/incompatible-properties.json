@@ -1,0 +1,18 @@
+[
+  {
+    "elementType": "application-component",
+    "properties": [
+      { "key": "Vital", "value": "global" },
+      { "key": "Status", "value": "Deleted" }
+    ],
+    "reason": "A globally vital component cannot be deleted"
+  },
+  {
+    "elementType": "$ApplicationElements$",
+    "properties": [
+      { "key": "Vital", "value": "global" },
+      { "key": "Status", "value": "Out of scope" }
+    ],
+    "reason": "A globally vital element cannot be out of scope"
+  }
+]
