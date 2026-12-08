@@ -15,6 +15,25 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.sync"
             name="%sync.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.setVital"
+            name="%setVital.label">
+         <!-- The value's name; absent means clear -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.setVital.value"
+               name="Value"
+               optional="true"/>
+      </command>
+   </extension>
+
+   <!-- Model: "vitalApplicable" is true for elements of the types in config/model/vital.json -->
+   <extension point="org.eclipse.core.expressions.propertyTesters">
+      <propertyTester
+            id="com.pixlabs.archi.enterprisetoolkit.vitalPropertyTester"
+            type="java.lang.Object"
+            namespace="com.pixlabs.archi.enterprisetoolkit"
+            properties="vitalApplicable"
+            class="com.pixlabs.archi.enterprisetoolkit.model.VitalPropertyTester"/>
    </extension>
 
    <extension point="org.eclipse.ui.handlers">
@@ -30,6 +49,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.sync"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.SyncHandler"/>
+      <!-- Model: Set vital (config/model/vital.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.setVital"
+            class="com.pixlabs.archi.enterprisetoolkit.model.SetVitalHandler"/>
    </extension>
 
    <extension point="org.eclipse.ui.menus">
@@ -79,6 +102,21 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.sync"
                   label="%sync.label"
                   style="push"/>
+            <!-- Set vital: only for the element types in config/model/vital.json -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram"
+                  label="%setVital.label">
+               <visibleWhen checkEnabled="false">
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
+            </menu>
          </menu>
       </menuContribution>
 
@@ -136,6 +174,21 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.sync"
                   label="%sync.label"
                   style="push"/>
+            <!-- Set vital: only for the element types in config/model/vital.json -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.setVital.tree"
+                  label="%setVital.label">
+               <visibleWhen checkEnabled="false">
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.setVital.tree.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
+            </menu>
          </menu>
       </menuContribution>
    </extension>

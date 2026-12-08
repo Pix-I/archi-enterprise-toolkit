@@ -1,0 +1,8 @@
+{
+  "propertyName": "Vital",
+  "elementTypes": ["application-component"],
+  "values": [
+    { "name": "global", "marker": "♥", "markerColour": "#E0245E" },
+    { "name": "scope" }
+  ]
+}

@@ -1,0 +1,237 @@
+package com.pixlabs.archi.enterprisetoolkit.model;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.eclipse.core.runtime.ILog;
+import org.eclipse.draw2d.geometry.Dimension;
+import org.eclipse.gef.EditPart;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+import com.archimatetool.editor.ui.factory.IGraphicalObjectUIProvider;
+import com.archimatetool.editor.ui.factory.ObjectUIFactory;
+import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IArchimateFactory;
+import com.archimatetool.model.IBounds;
+import com.archimatetool.model.IDiagramModelArchimateComponent;
+import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IDiagramModelNote;
+import com.archimatetool.model.IDiagramModelObject;
+import com.archimatetool.model.IProperty;
+import com.archimatetool.model.ITextAlignment;
+import com.archimatetool.model.ITextPosition;
+
+/**
+ * "Set vital": sets the vital property (e.g. Vital = global) on elements of the
+ * allowed types, and shows the value's marker (e.g. a red heart) in the top-right
+ * corner of those elements on every view.
+ * <p>
+ * The property name, allowed element types and values come from
+ * config/model/vital.json, which the build turns into /vital.xml inside this bundle.
+ */
+public final class Vital {
+
+    static final String CONFIG = "/vital.xml";
+
+    /** Marks the marker notes this feature added, so they can be replaced or removed later. */
+    static final String FEATURE = "enterprisetoolkit.vitalMarker";
+
+    static final int MARKER_SIZE = 22;
+    static final int INSET = 2;
+
+    /** One configured value; marker and colour are null when the value has no marker. */
+    public record Value(String name, String marker, String colour) {
+    }
+
+    /** A reversible change to the model, applied by {@link VitalCommand}. */
+    record Edit(Runnable apply, Runnable revert) {
+    }
+
+    private static Vital instance;
+
+    private final String propertyName;
+    private final Set<String> elementTypes;
+    private final List<Value> values;
+
+    Vital(String propertyName, Set<String> elementTypes, List<Value> values) {
+        this.propertyName = propertyName;
+        this.elementTypes = Set.copyOf(elementTypes);
+        this.values = List.copyOf(values);
+    }
+
+    /** The configuration built into this bundle (read once). */
+    public static synchronized Vital get() {
+        if(instance == null) {
+            instance = load();
+        }
+        return instance;
+    }
+
+    static Vital load() {
+        try(InputStream in = Vital.class.getResourceAsStream(CONFIG)) {
+            if(in == null) {
+                return new Vital("Vital", Set.of(), List.of());
+            }
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Set<String> types = new LinkedHashSet<>();
+            NodeList typeNodes = root.getElementsByTagName("type");
+            for(int i = 0; i < typeNodes.getLength(); i++) {
+                types.add(((Element)typeNodes.item(i)).getAttribute("name"));
+            }
+            List<Value> values = new ArrayList<>();
+            NodeList valueNodes = root.getElementsByTagName("value");
+            for(int i = 0; i < valueNodes.getLength(); i++) {
+                Element value = (Element)valueNodes.item(i);
+                String marker = value.hasAttribute("marker") ? value.getAttribute("marker") : null;
+                values.add(new Value(value.getAttribute("name"), marker, marker == null ? null : value.getAttribute("colour")));
+            }
+            return new Vital(root.getAttribute("propertyName"), types, values);
+        }
+        catch(Exception ex) {
+            ILog.of(Vital.class).error("Could not read " + CONFIG, ex);
+            return new Vital("Vital", Set.of(), List.of());
+        }
+    }
+
+    public String propertyName() {
+        return propertyName;
+    }
+
+    public List<Value> values() {
+        return values;
+    }
+
+    public Value value(String name) {
+        for(Value value : values) {
+            if(value.name().equals(name)) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    /** The element behind a selected item (an element on a view or in the model tree), if its type is allowed. */
+    public IArchimateElement elementOf(Object item) {
+        Object object = item instanceof EditPart part ? part.getModel() : item;
+        if(object instanceof IDiagramModelArchimateObject diagramObject) {
+            object = diagramObject.getArchimateConcept();
+        }
+        return object instanceof IArchimateElement element && elementTypes.contains(element.eClass().getName()) ? element : null;
+    }
+
+    /** The allowed elements among the selected items, without duplicates. */
+    public List<IArchimateElement> elementsOf(List<?> items) {
+        Set<IArchimateElement> result = new LinkedHashSet<>();
+        for(Object item : items) {
+            IArchimateElement element = elementOf(item);
+            if(element != null) {
+                result.add(element);
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    /**
+     * The edits that give the elements this value (or clear it when value is null):
+     * the property, and the marker on every view the elements appear on.
+     */
+    List<Edit> editsFor(List<IArchimateElement> elements, Value value) {
+        List<Edit> edits = new ArrayList<>();
+        for(IArchimateElement element : elements) {
+            propertyEdit(element, value == null ? null : value.name(), edits);
+            for(IDiagramModelArchimateComponent component : element.getReferencingDiagramComponents()) {
+                if(component instanceof IDiagramModelArchimateObject object) {
+                    markerEdits(object, value, edits);
+                }
+            }
+        }
+        return edits;
+    }
+
+    private void propertyEdit(IArchimateElement element, String newValue, List<Edit> edits) {
+        IProperty existing = null;
+        for(IProperty property : element.getProperties()) {
+            if(propertyName.equals(property.getKey())) {
+                existing = property;
+                break;
+            }
+        }
+        if(existing == null && newValue != null) {
+            IProperty added = IArchimateFactory.eINSTANCE.createProperty(propertyName, newValue);
+            edits.add(new Edit(() -> element.getProperties().add(added), () -> element.getProperties().remove(added)));
+        }
+        else if(existing != null && newValue == null) {
+            IProperty removed = existing;
+            int[] index = new int[1];
+            edits.add(new Edit(() -> {
+                index[0] = element.getProperties().indexOf(removed);
+                element.getProperties().remove(removed);
+            }, () -> element.getProperties().add(Math.min(index[0], element.getProperties().size()), removed)));
+        }
+        else if(existing != null && !newValue.equals(existing.getValue())) {
+            IProperty changed = existing;
+            String oldValue = existing.getValue();
+            edits.add(new Edit(() -> changed.setValue(newValue), () -> changed.setValue(oldValue)));
+        }
+    }
+
+    /** Replaces the element's marker on one view: old markers go, the value's marker (if any) is added top-right. */
+    private void markerEdits(IDiagramModelArchimateObject object, Value value, List<Edit> edits) {
+        for(IDiagramModelObject child : List.copyOf(object.getChildren())) {
+            if(child instanceof IDiagramModelNote note && note.getFeatures().getString(FEATURE, null) != null) {
+                int[] index = new int[1];
+                edits.add(new Edit(() -> {
+                    index[0] = object.getChildren().indexOf(note);
+                    object.getChildren().remove(note);
+                }, () -> object.getChildren().add(Math.min(index[0], object.getChildren().size()), note)));
+            }
+        }
+        if(value != null && value.marker() != null) {
+            IDiagramModelNote marker = createMarker(value, widthOf(object));
+            edits.add(new Edit(() -> object.getChildren().add(marker), () -> object.getChildren().remove(marker)));
+        }
+    }
+
+    static IDiagramModelNote createMarker(Value value, int elementWidth) {
+        IDiagramModelNote note = IArchimateFactory.eINSTANCE.createDiagramModelNote();
+        note.setContent(value.marker());
+        note.setBounds(Math.max(0, elementWidth - MARKER_SIZE - INSET), INSET, MARKER_SIZE, MARKER_SIZE);
+        note.setFontColor(value.colour());
+        note.setTextAlignment(ITextAlignment.TEXT_ALIGNMENT_CENTER);
+        note.setTextPosition(ITextPosition.TEXT_POSITION_CENTRE);
+        note.setBorderType(IDiagramModelNote.BORDER_NONE);
+        note.setAlpha(0); // no fill: only the symbol shows
+        note.setLineAlpha(0);
+        note.getFeatures().putString(FEATURE, value.name());
+        return note;
+    }
+
+    /** The element's width on the view; -1 in the model means Archi's default size for that type. */
+    static int widthOf(IDiagramModelArchimateObject object) {
+        IBounds bounds = object.getBounds();
+        if(bounds != null && bounds.getWidth() > 0) {
+            return bounds.getWidth();
+        }
+        try {
+            if(ObjectUIFactory.INSTANCE.getProvider(object.getArchimateElement()) instanceof IGraphicalObjectUIProvider provider) {
+                Dimension size = provider.getDefaultSize();
+                if(size != null && size.width > 0) {
+                    return size.width;
+                }
+            }
+        }
+        catch(RuntimeException ex) {
+            // Archi's UI factory not available (e.g. outside Archi): use the usual default width
+        }
+        return 120;
+    }
+}

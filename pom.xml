@@ -25,7 +25,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.9.0</version>
+  <version>1.10.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -37,6 +37,7 @@
     <viewpoints.jar>${project.build.directory}/${bundle.id}.viewpoints_${project.version}.jar</viewpoints.jar>
     <default.properties.file>${project.basedir}/config/model/defaultProperties.json</default.properties.file>
     <status.notes.file>${project.basedir}/config/visuals/statusNotes.json</status.notes.file>
+    <vital.file>${project.basedir}/config/model/vital.json</vital.file>
     <repository.connector.file>${project.basedir}/config/connectors/repository-connector.json</repository.connector.file>
     <!-- Archi's plugins folder, compiled against (default: macOS install) -->
     <archi.plugins>/Applications/Archi.app/Contents/Eclipse/plugins</archi.plugins>
@@ -146,6 +147,25 @@
                       classpathref="maven.plugin.classpath">
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="notes" expression="${status.notes.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/model/vital.json into vital.xml in the jar -->
+          <execution>
+            <id>vital</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${vital.file}" property="vital.url"/>
+                <xslt in="${project.basedir}/src/build/vital.xsl"
+                      out="${project.build.outputDirectory}/vital.xml"
+                      style="${project.basedir}/src/build/vital.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="vital" expression="${vital.url}"/>
                 </xslt>
               </target>
             </configuration>

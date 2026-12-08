@@ -41,4 +41,8 @@ Configuration files are in `config/`, grouped by specialisation:
   read when the plugin is built. `sourceConfig.source` is the base URL and every other `sourceConfig` entry is
   sent as a header (Authorization, Accept, Content-Type). Each `sync` entry gives an `elementType` and the
   `sourceType` and `sourceFilter` to add to the URL, in that order; `%element.name%` or `%PropertyName%` in the
-  filter is replaced by the element's value. The results are shown in a dialog; the model is not changed
+  filter is replaced by the element's value. The results are shown in a dialog; the model is not changed.
+* Set vital (model): "Archi Toolbox > Set vital" in the right-click menus, shown only for the element types listed
+  in `config/model/vital.json` (read when the plugin is built), sets the vital property to one of the configured
+  values or clears it. A value can have a marker: "global" puts a red heart in the top-right corner of the element
+  on every view, "scope" has none. Undo works as usual.
