@@ -21,7 +21,7 @@
     not on Maven Central). archi.plugins defaults to Archi's usual place on each system
     (see the profiles at the end):
       macOS:   /Applications/Archi.app/Contents/Eclipse/plugins
-      Windows: C:\Program Files\Archi\plugins
+      Windows: C:\Users\<you>\Archi\plugins
       Linux:   ~/Archi/plugins
     Point it at another install's plugins folder with
       mvn package -Darchi.plugins=/path/to/Archi/plugins
@@ -32,7 +32,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.15.0</version>
+  <version>1.16.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -245,7 +245,7 @@
             <goals><goal>run</goal></goals>
             <configuration>
               <target>
-                <fail message="Archi not found at ${archi.plugins}. Build with -Darchi.plugins=&lt;Archi's plugins folder&gt;, e.g. -Darchi.plugins=/Applications/Archi.app/Contents/Eclipse/plugins (macOS) or &quot;-Darchi.plugins=C:\Program Files\Archi\plugins&quot; (Windows)">
+                <fail message="Archi not found at ${archi.plugins}. Build with -Darchi.plugins=&lt;Archi's plugins folder&gt;, e.g. -Darchi.plugins=/Applications/Archi.app/Contents/Eclipse/plugins (macOS) or &quot;-Darchi.plugins=C:\Users\you\Archi\plugins&quot; (Windows)">
                   <condition><not><available file="${archi.plugins}" type="dir"/></not></condition>
                 </fail>
                 <javac srcdir="${project.basedir}/src/main/java"
@@ -342,7 +342,7 @@
       <id>windows</id>
       <activation><os><family>windows</family></os></activation>
       <properties>
-        <archi.plugins>C:/Program Files/Archi/plugins</archi.plugins>
+        <archi.plugins>${user.home}/Archi/plugins</archi.plugins>
       </properties>
     </profile>
     <profile>
