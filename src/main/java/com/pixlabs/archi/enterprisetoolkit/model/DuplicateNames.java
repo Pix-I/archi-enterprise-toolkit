@@ -2,6 +2,7 @@ package com.pixlabs.archi.enterprisetoolkit.model;
 
 import java.beans.PropertyChangeEvent;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -69,16 +70,29 @@ public final class DuplicateNames {
     /** Possible duplicates of the element in its model: same name first, then bracket matches. */
     public static List<IArchimateElement> duplicatesOf(IArchimateElement element) {
         IArchimateModel model = element.getArchimateModel();
+        if(model == null) {
+            return List.of();
+        }
+        List<IArchimateElement> all = new ArrayList<>();
+        for(var it = model.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IArchimateElement other) {
+                all.add(other);
+            }
+        }
+        return duplicatesOf(element, all);
+    }
+
+    /** Possible duplicates of the element among the candidates (e.g. the selected elements). */
+    public static List<IArchimateElement> duplicatesOf(IArchimateElement element, Collection<IArchimateElement> candidates) {
         String name = normalise(element.getName());
-        if(model == null || name.isEmpty()) {
+        if(element.getArchimateModel() == null || name.isEmpty()) {
             return List.of();
         }
         List<String> bracketed = bracketed(element.getName());
         List<IArchimateElement> same = new ArrayList<>();
         List<IArchimateElement> related = new ArrayList<>();
-        for(var it = model.eAllContents(); it.hasNext();) {
-            EObject object = it.next();
-            if(object == element || !(object instanceof IArchimateElement other) || other.eClass() != element.eClass()) {
+        for(IArchimateElement other : candidates) {
+            if(other == element || other.eClass() != element.eClass() || other.getArchimateModel() != element.getArchimateModel()) {
                 continue;
             }
             String otherName = normalise(other.getName());

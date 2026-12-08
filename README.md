@@ -62,4 +62,5 @@ Configuration files are in `config/`, grouped by specialisation:
   Management (CRM)", elements whose name contains that text as a whole word (e.g. "CRM") also count, and so do
   elements whose bracketed text is the new name. If one is found, it asks whether to merge: relationships, places
   on views, missing properties and documentation move to the existing element and the renamed one is deleted
-  (undoable). "Archi Toolbox > Find duplicates" runs the same check on the selected elements, a view or a folder.
+  (undoable). "Archi Toolbox > Find duplicates" runs the same check on the selected elements, a view or a folder;
+  when two or more elements are selected, they are only compared with each other.
