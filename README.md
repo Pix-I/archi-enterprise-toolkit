@@ -31,3 +31,8 @@ Configuration files are in `config/`, grouped by specialisation:
   corner, based on its `Status` property: N (green) New, D (red) Deleted, O (blue) Out of scope,
   M (orange) Modified. Running it again updates notes whose status changed. Statuses, letters and colours
   are set in `config/visuals/statusNotes.json`, read when the plugin is built
+* Export to HTML (visuals): "Export to HTML..." in File > Export, and in the right-click menus of views and
+  the model tree. Saves the open view, or the selected views and folders, as one self-contained HTML page:
+  each view's documentation above its diagram (SVG), and a folder tree on the left to switch between views
+  when several are exported. Hovering an element highlights it and shows its type, documentation and
+  properties; clicking keeps the details open

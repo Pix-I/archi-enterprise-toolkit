@@ -9,6 +9,9 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.statusNotes"
             name="%statusNotes.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.exportHtml"
+            name="%exportHtml.label"/>
    </extension>
 
    <!-- Visuals: status notes (config/visuals/statusNotes.json) -->
@@ -73,6 +76,44 @@
                   label="%usefulLinks.label">
             </menu>
          </menu>
+      </menuContribution>
+   </extension>
+
+   <!-- Visuals: Export to HTML, in File > Export (anchored like Archi's CSV export) and in the right-click menus -->
+   <extension point="org.eclipse.ui.handlers">
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
+            class="com.pixlabs.archi.enterprisetoolkit.visuals.ExportHtmlHandler"/>
+   </extension>
+   <extension point="org.eclipse.ui.menus">
+      <menuContribution locationURI="menu:export_menu?before=export_ext">
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
+               label="%exportHtml.label"
+               style="push"/>
+      </menuContribution>
+      <menuContribution locationURI="popup:ArchimateDiagramEditorContextMenuProvider?endof=group_export">
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
+               label="%exportHtml.label"
+               style="push"/>
+      </menuContribution>
+      <menuContribution locationURI="popup:com.archimatetool.editor.treeModelView?after=additions">
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
+               label="%exportHtml.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <with variable="activeMenuSelection">
+                  <iterate ifEmpty="false" operator="or">
+                     <or>
+                        <instanceof value="com.archimatetool.model.IDiagramModel"/>
+                        <instanceof value="com.archimatetool.model.IFolder"/>
+                     </or>
+                  </iterate>
+               </with>
+            </visibleWhen>
+         </command>
       </menuContribution>
    </extension>
 
