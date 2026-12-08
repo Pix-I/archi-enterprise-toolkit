@@ -18,14 +18,21 @@
     and an .archiplugin installer zip holding both.
 
     The Java code is compiled against the Archi install on this machine (its jars are
-    not on Maven Central). Point archi.plugins at another install's plugins folder with
+    not on Maven Central). archi.plugins defaults to Archi's usual place on each system
+    (see the profiles at the end):
+      macOS:   /Applications/Archi.app/Contents/Eclipse/plugins
+      Windows: C:\Program Files\Archi\plugins
+      Linux:   ~/Archi/plugins
+    Point it at another install's plugins folder with
       mvn package -Darchi.plugins=/path/to/Archi/plugins
+      mvn package "-Darchi.plugins=D:\Tools\Archi\plugins"      (Windows)
+    The built plugin is the same on every system.
 
     NOTE: <version> must be an OSGi-compatible version (e.g. 1.2.3), not -SNAPSHOT.
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.14.0</version>
+  <version>1.15.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -238,7 +245,7 @@
             <goals><goal>run</goal></goals>
             <configuration>
               <target>
-                <fail message="Archi not found at ${archi.plugins}. Build with -Darchi.plugins=/path/to/Archi/plugins">
+                <fail message="Archi not found at ${archi.plugins}. Build with -Darchi.plugins=&lt;Archi's plugins folder&gt;, e.g. -Darchi.plugins=/Applications/Archi.app/Contents/Eclipse/plugins (macOS) or &quot;-Darchi.plugins=C:\Program Files\Archi\plugins&quot; (Windows)">
                   <condition><not><available file="${archi.plugins}" type="dir"/></not></condition>
                 </fail>
                 <javac srcdir="${project.basedir}/src/main/java"
@@ -328,4 +335,22 @@
       </plugin>
     </plugins>
   </build>
+
+  <!-- Where Archi is usually installed, per system (override with -Darchi.plugins=...) -->
+  <profiles>
+    <profile>
+      <id>windows</id>
+      <activation><os><family>windows</family></os></activation>
+      <properties>
+        <archi.plugins>C:/Program Files/Archi/plugins</archi.plugins>
+      </properties>
+    </profile>
+    <profile>
+      <id>linux</id>
+      <activation><os><family>unix</family><name>Linux</name></os></activation>
+      <properties>
+        <archi.plugins>${user.home}/Archi/plugins</archi.plugins>
+      </properties>
+    </profile>
+  </profiles>
 </project>

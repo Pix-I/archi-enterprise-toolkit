@@ -1,0 +1,6 @@
+# Keep LF line endings in the repository, whatever the system (Windows checkouts included)
+* text=auto eol=lf
+*.jar binary
+*.png binary
+# Archi's own file, kept exactly as Archi ships it
+src/archi/LICENSE-Archi.txt -text
