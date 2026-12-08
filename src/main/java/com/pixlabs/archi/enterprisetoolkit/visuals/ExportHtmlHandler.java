@@ -28,7 +28,7 @@ import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.handlers.HandlerUtil;
 
 import com.archimatetool.editor.diagram.IDiagramModelEditor;
-import com.archimatetool.editor.diagram.util.DiagramImageFactory;
+import com.archimatetool.editor.diagram.util.DiagramUtils;
 import com.archimatetool.editor.ui.ArchiLabelProvider;
 import com.archimatetool.export.svg.SVGExportProvider;
 import com.archimatetool.model.FolderType;
@@ -150,13 +150,20 @@ public class ExportHtmlHandler extends AbstractHandler {
      * The view is laid out the same way Archi's SVG export does it, so default
      * sizes and nested elements land exactly where they are drawn.
      */
+    // DiagramUtils is deprecated since Archi 5.12, but its replacement (DiagramImageFactory) does not
+    // exist before 5.12; DiagramUtils works on every Archi 5.x (5.12 forwards it to DiagramImageFactory).
+    @SuppressWarnings("deprecation")
     static List<HtmlPage.Hotspot> hotspots(IDiagramModel view) {
         List<HtmlPage.Hotspot> result = new ArrayList<>();
-        try(DiagramImageFactory factory = DiagramImageFactory.withShell()) {
-            GraphicalViewer viewer = factory.createViewer(view);
-            Rectangle extent = DiagramImageFactory.getMinimumBounds(DiagramImageFactory.getPrintableLayer(viewer));
-            Rectangle viewport = (extent == null ? new Rectangle(0, 0, 100, 100) : extent.getCopy()).expand(SVG_MARGIN, SVG_MARGIN);
+        Shell shell = new Shell(); // never shown: hosts the off-screen viewer
+        try {
+            GraphicalViewer viewer = DiagramUtils.createViewer(view, shell);
+            // Extent of the printable layer (100 x 100 when empty), as Archi's SVG export measures it
+            Rectangle viewport = DiagramUtils.getDiagramExtents(viewer).getCopy().expand(SVG_MARGIN, SVG_MARGIN);
             addHotspots(view, viewer, viewport, result);
+        }
+        finally {
+            shell.dispose();
         }
         return result;
     }
