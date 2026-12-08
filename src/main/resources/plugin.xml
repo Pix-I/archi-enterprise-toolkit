@@ -16,6 +16,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.sync"
             name="%sync.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.checkRules"
+            name="%checkRules.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.setVital"
             name="%setVital.label">
          <!-- The value's name; absent means clear -->
@@ -49,6 +52,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.sync"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.SyncHandler"/>
+      <!-- Model: Check rules (config/model/rules.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
+            class="com.pixlabs.archi.enterprisetoolkit.model.CheckRulesHandler"/>
       <!-- Model: Set vital (config/model/vital.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setVital"
@@ -101,6 +108,11 @@
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.sync"
                   label="%sync.label"
+                  style="push"/>
+            <!-- Check rules: the view's connections against config/model/rules.json -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
+                  label="%checkRules.label"
                   style="push"/>
             <!-- Set vital: only for the element types in config/model/vital.json -->
             <menu
@@ -174,6 +186,22 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.sync"
                   label="%sync.label"
                   style="push"/>
+            <!-- Check rules: ArchiMate views and folders of views -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
+                  label="%checkRules.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <or>
+                           <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
+                           <instanceof value="com.archimatetool.model.IFolder"/>
+                        </or>
+                     </iterate>
+                  </with>
+               </visibleWhen>
+            </command>
             <!-- Set vital: only for the element types in config/model/vital.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.setVital.tree"

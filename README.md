@@ -46,3 +46,9 @@ Configuration files are in `config/`, grouped by specialisation:
   in `config/model/vital.json` (read when the plugin is built), sets the vital property to one of the configured
   values or clears it. A value can have a marker: "global" puts a red heart in the top-right corner of the element
   on every view, "scope" has none. Undo works as usual.
+* Check rules (model): "Archi Toolbox > Check rules" in the right-click menus checks the connections on a view (or
+  on every view in a folder) against the rules for the view's viewpoint in `config/model/rules.json`, read when
+  the plugin is built. A rule gives the source element type and properties, the connection type, the target
+  element type and properties, whether it is `allowed` (`yes`, `no` or `exception`) and a `reason`. The first
+  matching rule decides; connections no rule covers are allowed and listed as not covered. The results are shown
+  in a dialog; the model is not changed.

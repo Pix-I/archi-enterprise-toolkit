@@ -1,0 +1,54 @@
+[
+  {
+    "viewpointName": "Enterprise - Technical Architecture Diagram",
+    "rules": [
+      {
+        "elementType": "application-component",
+        "elementProperties": [
+          {
+            "key": "Vital",
+            "value": "global"
+          }
+        ],
+        "connectionType": "serving-relationship",
+        "allowed": "yes",
+        "targetElementType": "application-component",
+        "targetProperties": [],
+        "reason": "not good bimbo"
+      },
+      {
+        "elementType": "node",
+        "elementProperties": [],
+        "connectionType": "assignment-relationship",
+        "allowed": "exception",
+        "targetElementType": "system-software",
+        "targetProperties": [
+          {
+            "key": "Status",
+            "value": "Deleted"
+          }
+        ],
+        "reason": "not good bimbo"
+      }
+    ]
+  },
+  {
+    "viewpointName": "Enterprise - Business Architecture Diagram",
+    "rules": [
+      {
+        "elementType": "business-actor",
+        "elementProperties": [],
+        "connectionType": "serving-relationship",
+        "allowed": "no",
+        "targetElementType": "business-role",
+        "targetProperties": [
+          {
+            "key": "Status",
+            "value": "Out of scope"
+          }
+        ],
+        "reason": "not good bimbo"
+      }
+    ]
+  }
+]
