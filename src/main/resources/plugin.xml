@@ -28,4 +28,9 @@
          </menu>
       </menuContribution>
    </extension>
+
+   <!-- Model: adds default properties (config/model/defaultProperties.json) to new elements -->
+   <extension point="org.eclipse.ui.startup">
+      <startup class="com.pixlabs.archi.enterprisetoolkit.model.DefaultPropertiesStartup"/>
+   </extension>
 </plugin>

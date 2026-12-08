@@ -30,26 +30,8 @@
 
    <xsl:param name="viewpoints" as="xs:string" required="yes"/>
 
-   <!-- Archi's element groups (Grouping and Junction are always allowed by Archi) -->
-   <xsl:variable name="groups" as="map(xs:string, xs:string*)" select="map {
-      '$BusinessElements$': ('BusinessActor', 'BusinessRole', 'BusinessCollaboration', 'BusinessInterface',
-            'BusinessProcess', 'BusinessFunction', 'BusinessInteraction', 'BusinessEvent', 'BusinessService',
-            'BusinessObject', 'Contract', 'Representation', 'Product'),
-      '$ApplicationElements$': ('ApplicationComponent', 'ApplicationCollaboration', 'ApplicationInterface',
-            'ApplicationFunction', 'ApplicationInteraction', 'ApplicationProcess', 'ApplicationEvent',
-            'ApplicationService', 'DataObject'),
-      '$TechnologyElements$': ('Node', 'Device', 'SystemSoftware', 'TechnologyCollaboration', 'TechnologyInterface',
-            'Path', 'CommunicationNetwork', 'TechnologyFunction', 'TechnologyProcess', 'TechnologyInteraction',
-            'TechnologyEvent', 'TechnologyService', 'Artifact'),
-      '$PhysicalElements$': ('Equipment', 'Facility', 'DistributionNetwork', 'Material'),
-      '$StrategyElements$': ('Resource', 'Capability', 'ValueStream', 'CourseOfAction'),
-      '$MotivationElements$': ('Stakeholder', 'Driver', 'Assessment', 'Goal', 'Outcome', 'Principle',
-            'Requirement', 'Constraint', 'Meaning', 'Value'),
-      '$ImplementationMigrationElements$': ('WorkPackage', 'Deliverable', 'ImplementationEvent', 'Plateau', 'Gap'),
-      '$OtherElements$': ('Location')
-   }"/>
-   <xsl:variable name="allElements" as="xs:string*"
-         select="for $g in map:keys($groups) return $groups($g)"/>
+   <!-- $groups and $allElements: Archi's element names -->
+   <xsl:include href="archi-elements.xsl"/>
 
    <xsl:template match="/viewpoints">
       <xsl:variable name="config" select="parse-json(unparsed-text($viewpoints))"/>

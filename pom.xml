@@ -7,27 +7,39 @@
   <!--
     archi-enterprise-toolkit: Archi plugin for enterprises.
 
-    Deliberately minimal: no Tycho, no Java code, no runtime dependencies. Everything
-    is declarative, so it runs on any Archi/OS/CPU. The build produces two bundles:
-      - ${bundle.id}: the menus (plugin.xml), with Useful links from config/useful-links.json
+    Deliberately minimal: no Tycho, no runtime dependencies beyond Archi itself.
+    Config files live in config/<area>/ (model, visuals, connectors) and are read
+    at build time. The build produces two bundles:
+      - ${bundle.id}: the menus (plugin.xml), with Useful links from config/useful-links.json,
+        and the Java code (src/main/java), e.g. default properties from
+        config/model/defaultProperties.json
       - ${bundle.id}.viewpoints: a fragment of Archi's model bundle that supplies
-        Archi's viewpoints plus the ones in config/enterprise-viewpoints.json
+        Archi's viewpoints plus the ones in config/visuals/enterprise-viewpoints.json
     and an .archiplugin installer zip holding both.
+
+    The Java code is compiled against the Archi install on this machine (its jars are
+    not on Maven Central). Point archi.plugins at another install's plugins folder with
+      mvn package -Darchi.plugins=/path/to/Archi/plugins
 
     NOTE: <version> must be an OSGi-compatible version (e.g. 1.2.3), not -SNAPSHOT.
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.2.0</version>
+  <version>1.4.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
   <properties>
     <bundle.id>com.pixlabs.archi.enterprisetoolkit</bundle.id>
     <useful.links.file>${project.basedir}/config/useful-links.json</useful.links.file>
-    <viewpoints.file>${project.basedir}/config/enterprise-viewpoints.json</viewpoints.file>
+    <viewpoints.file>${project.basedir}/config/visuals/enterprise-viewpoints.json</viewpoints.file>
     <viewpoints.dir>${project.build.directory}/viewpoints-fragment</viewpoints.dir>
     <viewpoints.jar>${project.build.directory}/${bundle.id}.viewpoints_${project.version}.jar</viewpoints.jar>
+    <default.properties.file>${project.basedir}/config/model/defaultProperties.json</default.properties.file>
+    <!-- Archi's plugins folder, compiled against (default: macOS install) -->
+    <archi.plugins>/Applications/Archi.app/Contents/Eclipse/plugins</archi.plugins>
+    <!-- Java is compiled by the "compile-java" step below, not by maven-compiler-plugin -->
+    <maven.main.skip>true</maven.main.skip>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
@@ -95,6 +107,50 @@
                   <param name="links" expression="${useful.links.url}"/>
                   <param name="menuId" expression="${bundle.id}.usefulLinks"/>
                 </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/model/defaultProperties.json into default-properties.xml in the jar -->
+          <execution>
+            <id>default-properties</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${default.properties.file}" property="default.properties.url"/>
+                <xslt in="${project.basedir}/src/build/default-properties.xsl"
+                      out="${project.build.outputDirectory}/default-properties.xml"
+                      style="${project.basedir}/src/build/default-properties.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="defaults" expression="${default.properties.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Compiles src/main/java against the jars of the local Archi install -->
+          <execution>
+            <id>compile-java</id>
+            <phase>compile</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <fail message="Archi not found at ${archi.plugins}. Build with -Darchi.plugins=/path/to/Archi/plugins">
+                  <condition><not><available file="${archi.plugins}" type="dir"/></not></condition>
+                </fail>
+                <javac srcdir="${project.basedir}/src/main/java"
+                       destdir="${project.build.outputDirectory}"
+                       release="21"
+                       encoding="UTF-8"
+                       includeantruntime="false"
+                       debug="true"
+                       failonerror="true">
+                  <compilerarg value="-Xlint:all,-options,-classfile,-processing,-path"/>
+                  <classpath>
+                    <fileset dir="${archi.plugins}" includes="**/*.jar"/>
+                  </classpath>
+                </javac>
               </target>
             </configuration>
           </execution>

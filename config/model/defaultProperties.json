@@ -1,0 +1,7 @@
+[
+  {
+    "elementType": "$ApplicationElements$",
+    "propertyName": "Status",
+    "defaultValue": "New"
+  }
+]
