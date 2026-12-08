@@ -65,5 +65,6 @@ Configuration files are in `config/`, grouped by specialisation:
   (undoable). "Archi Toolbox > Find duplicates" runs the same check on the selected elements, a view or a folder;
   when two or more elements are selected, they are only compared with each other.
 * Windows support: The plugin runs on Archi for Windows, macOS and Linux, and builds on each of them. The build
-  finds Archi in its usual place (`C:\Users\<you>\Archi` on Windows, `/Applications/Archi.app` on macOS,
-  `~/Archi` on Linux); for another location, build with `-Darchi.plugins=<Archi's plugins folder>`.
+  searches Archi's usual folder (`C:\Program Files\Archimate Tool` on Windows, `/Applications/Archi.app` on
+  macOS, `~/Archi` on Linux) and uses the newest Archi version it finds there. To search another folder, build
+  with `-Darchi.home=<folder>`; to use one install directly, build with `-Darchi.plugins=<Archi's plugins folder>`.

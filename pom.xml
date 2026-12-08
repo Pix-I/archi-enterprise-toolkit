@@ -18,21 +18,23 @@
     and an .archiplugin installer zip holding both.
 
     The Java code is compiled against the Archi install on this machine (its jars are
-    not on Maven Central). archi.plugins defaults to Archi's usual place on each system
-    (see the profiles at the end):
-      macOS:   /Applications/Archi.app/Contents/Eclipse/plugins
-      Windows: C:\Users\<you>\Archi\plugins
-      Linux:   ~/Archi/plugins
-    Point it at another install's plugins folder with
+    not on Maven Central). The build searches archi.home for Archi installs and uses the
+    newest one (src/build/FindArchi.java), so a folder holding several versions is fine.
+    archi.home defaults to Archi's usual place on each system (see the profiles at the end):
+      macOS:   /Applications/Archi.app
+      Windows: C:\Program Files\Archimate Tool
+      Linux:   ~/Archi
+    Search another folder with
+      mvn package "-Darchi.home=D:\Tools\Archi"
+    or skip the search and use one install's plugins folder with
       mvn package -Darchi.plugins=/path/to/Archi/plugins
-      mvn package "-Darchi.plugins=D:\Tools\Archi\plugins"      (Windows)
     The built plugin is the same on every system.
 
     NOTE: <version> must be an OSGi-compatible version (e.g. 1.2.3), not -SNAPSHOT.
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.16.0</version>
+  <version>1.17.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -49,7 +51,10 @@
     <vital.file>${project.basedir}/config/model/vital.json</vital.file>
     <repository.connector.file>${project.basedir}/config/connectors/repository-connector.json</repository.connector.file>
     <!-- Archi's plugins folder, compiled against (default: macOS install) -->
-    <archi.plugins>/Applications/Archi.app/Contents/Eclipse/plugins</archi.plugins>
+    <!-- Folder searched for the newest Archi install -->
+    <archi.home>/Applications/Archi.app</archi.home>
+    <!-- Set to one install's plugins folder to skip the search -->
+    <archi.plugins></archi.plugins>
     <!-- Java is compiled by the "compile-java" step below, not by maven-compiler-plugin -->
     <maven.main.skip>true</maven.main.skip>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -244,10 +249,33 @@
             <phase>compile</phase>
             <goals><goal>run</goal></goals>
             <configuration>
-              <target>
-                <fail message="Archi not found at ${archi.plugins}. Build with -Darchi.plugins=&lt;Archi's plugins folder&gt;, e.g. -Darchi.plugins=/Applications/Archi.app/Contents/Eclipse/plugins (macOS) or &quot;-Darchi.plugins=C:\Users\you\Archi\plugins&quot; (Windows)">
-                  <condition><not><available file="${archi.plugins}" type="dir"/></not></condition>
+              <target xmlns:if="ant:if" xmlns:unless="ant:unless">
+                <!-- -Darchi.plugins wins; otherwise use the newest Archi under archi.home -->
+                <condition property="archi.plugins.dir" value="${archi.plugins}">
+                  <not><equals arg1="${archi.plugins}" arg2=""/></not>
+                </condition>
+                <java sourcefile="${project.basedir}/src/build/FindArchi.java"
+                      fork="true"
+                      failonerror="false"
+                      outputproperty="archi.plugins.dir"
+                      errorproperty="archi.search.log"
+                      resultproperty="archi.search.result"
+                      unless:set="archi.plugins.dir">
+                  <arg value="${archi.home}"/>
+                </java>
+                <echo level="info" message="${archi.search.log}" if:set="archi.search.log"/>
+                <fail message="${archi.search.log} Build with &quot;-Darchi.home=&lt;folder with Archi&gt;&quot; or &quot;-Darchi.plugins=&lt;Archi's plugins folder&gt;&quot;.">
+                  <condition>
+                    <and>
+                      <isset property="archi.search.result"/>
+                      <not><equals arg1="${archi.search.result}" arg2="0"/></not>
+                    </and>
+                  </condition>
                 </fail>
+                <fail message="Archi not found at ${archi.plugins.dir}. Build with &quot;-Darchi.home=&lt;folder with Archi&gt;&quot; or &quot;-Darchi.plugins=&lt;Archi's plugins folder&gt;&quot;.">
+                  <condition><not><available file="${archi.plugins.dir}" type="dir"/></not></condition>
+                </fail>
+                <echo level="info" message="Compiling against Archi in ${archi.plugins.dir}"/>
                 <javac srcdir="${project.basedir}/src/main/java"
                        destdir="${project.build.outputDirectory}"
                        release="21"
@@ -257,7 +285,7 @@
                        failonerror="true">
                   <compilerarg value="-Xlint:all,-options,-classfile,-processing,-path"/>
                   <classpath>
-                    <fileset dir="${archi.plugins}" includes="**/*.jar"/>
+                    <fileset dir="${archi.plugins.dir}" includes="**/*.jar"/>
                   </classpath>
                 </javac>
               </target>
@@ -336,20 +364,20 @@
     </plugins>
   </build>
 
-  <!-- Where Archi is usually installed, per system (override with -Darchi.plugins=...) -->
+  <!-- Where Archi is usually installed, per system (override with -Darchi.home=... or -Darchi.plugins=...) -->
   <profiles>
     <profile>
       <id>windows</id>
       <activation><os><family>windows</family></os></activation>
       <properties>
-        <archi.plugins>${user.home}/Archi/plugins</archi.plugins>
+        <archi.home>C:/Program Files/Archimate Tool</archi.home>
       </properties>
     </profile>
     <profile>
       <id>linux</id>
       <activation><os><family>unix</family><name>Linux</name></os></activation>
       <properties>
-        <archi.plugins>${user.home}/Archi/plugins</archi.plugins>
+        <archi.home>${user.home}/Archi</archi.home>
       </properties>
     </profile>
   </profiles>
