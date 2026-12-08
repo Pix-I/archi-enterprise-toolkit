@@ -57,3 +57,9 @@ Configuration files are in `config/`, grouped by specialisation:
   `config/model/incompatible-properties.json`, read when the plugin is built. Each combination gives an optional
   `elementType` (a type or a group; all types when left out), at least two `properties` (`key` and `value`; leave
   `value` out to match any value) and a `reason`. The results are shown in a dialog; the model is not changed.
+* Duplicate names (model): When an element is renamed, the plugin looks for another element of the same type with
+  the same name (ignoring case and extra spaces). If the name has text in brackets, e.g. "Customer Relationship
+  Management (CRM)", elements whose name contains that text as a whole word (e.g. "CRM") also count, and so do
+  elements whose bracketed text is the new name. If one is found, it asks whether to merge: relationships, places
+  on views, missing properties and documentation move to the existing element and the renamed one is deleted
+  (undoable). "Archi Toolbox > Find duplicates" runs the same check on the selected elements, a view or a folder.

@@ -22,6 +22,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.checkProperties"
             name="%checkProperties.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
+            name="%findDuplicates.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.setVital"
             name="%setVital.label">
          <!-- The value's name; absent means clear -->
@@ -63,6 +66,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
             class="com.pixlabs.archi.enterprisetoolkit.model.CheckPropertiesHandler"/>
+      <!-- Model: Find duplicates (same type, same name) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
+            class="com.pixlabs.archi.enterprisetoolkit.model.FindDuplicatesHandler"/>
       <!-- Model: Set vital (config/model/vital.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setVital"
@@ -125,6 +132,11 @@
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
                   label="%checkProperties.label"
+                  style="push"/>
+            <!-- Find duplicates: elements of the same type with the same name -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
+                  label="%findDuplicates.label"
                   style="push"/>
             <!-- Set vital: only for the element types in config/model/vital.json -->
             <menu
@@ -218,6 +230,11 @@
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
                   label="%checkProperties.label"
+                  style="push"/>
+            <!-- Find duplicates: elements of the same type with the same name -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
+                  label="%findDuplicates.label"
                   style="push"/>
             <!-- Set vital: only for the element types in config/model/vital.json -->
             <menu

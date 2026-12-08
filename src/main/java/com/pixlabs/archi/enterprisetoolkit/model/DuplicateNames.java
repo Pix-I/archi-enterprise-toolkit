@@ -1,0 +1,287 @@
+package com.pixlabs.archi.enterprisetoolkit.model;
+
+import java.beans.PropertyChangeEvent;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.eclipse.emf.common.notify.Notification;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.gef.commands.CommandStack;
+import org.eclipse.gef.commands.CommandStackEvent;
+import org.eclipse.gef.commands.CommandStackEventListener;
+import org.eclipse.swt.widgets.Display;
+
+import com.archimatetool.editor.model.IEditorModelManager;
+import com.archimatetool.editor.ui.ArchiLabelProvider;
+import com.archimatetool.model.IArchimateConcept;
+import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IArchimateFactory;
+import com.archimatetool.model.IArchimateModel;
+import com.archimatetool.model.IArchimatePackage;
+import com.archimatetool.model.IArchimateRelationship;
+import com.archimatetool.model.IDiagramModelArchimateComponent;
+import com.archimatetool.model.IDiagramModelArchimateConnection;
+import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IFolder;
+import com.archimatetool.model.IProperty;
+import com.archimatetool.model.util.IModelContentListener;
+
+/**
+ * Finds elements of the same type with the same name, and merges them.
+ * <p>
+ * Another element of the same type is a possible duplicate when:
+ * <ul>
+ * <li>its name is the same (ignoring case and extra spaces);</li>
+ * <li>this name has text in brackets, e.g. "Customer Relationship Management (CRM)",
+ * and the other name contains that text as a whole word, e.g. "CRM";</li>
+ * <li>or the other way round: the other name has text in brackets that is this name.</li>
+ * </ul>
+ * When an element is renamed (and the rename is not an undo or redo), the user is
+ * asked whether to merge it into the duplicate. Merging is one undoable command.
+ */
+public final class DuplicateNames {
+
+    /** Text inside ( ) or [ ]. */
+    private static final Pattern BRACKETS = Pattern.compile("\\(([^()]*)\\)|\\[([^\\[\\]]*)\\]");
+
+    /** Elements renamed by the command being executed; checked once it has run. */
+    private static final Set<IArchimateElement> RENAMED = new LinkedHashSet<>();
+
+    private static final Map<CommandStack, Boolean> HOOKED = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static final IModelContentListener LISTENER = DuplicateNames::notifyChanged;
+
+    private static final CommandStackEventListener STACK_LISTENER = DuplicateNames::stackChanged;
+
+    private DuplicateNames() {
+    }
+
+    // ---------------------------------------------------------------- matching
+
+    /** Possible duplicates of the element in its model: same name first, then bracket matches. */
+    public static List<IArchimateElement> duplicatesOf(IArchimateElement element) {
+        IArchimateModel model = element.getArchimateModel();
+        String name = normalise(element.getName());
+        if(model == null || name.isEmpty()) {
+            return List.of();
+        }
+        List<String> bracketed = bracketed(element.getName());
+        List<IArchimateElement> same = new ArrayList<>();
+        List<IArchimateElement> related = new ArrayList<>();
+        for(var it = model.eAllContents(); it.hasNext();) {
+            EObject object = it.next();
+            if(object == element || !(object instanceof IArchimateElement other) || other.eClass() != element.eClass()) {
+                continue;
+            }
+            String otherName = normalise(other.getName());
+            if(otherName.isEmpty()) {
+                continue;
+            }
+            if(otherName.equals(name)) {
+                same.add(other);
+            }
+            else if(bracketed.stream().anyMatch(b -> containsWord(otherName, b))
+                    || bracketed(other.getName()).contains(name)) {
+                related.add(other);
+            }
+        }
+        same.addAll(related);
+        return same;
+    }
+
+    /** "Customer Relationship Management (CRM) [Sales]" -> ["crm", "sales"] */
+    static List<String> bracketed(String name) {
+        List<String> result = new ArrayList<>();
+        if(name != null) {
+            Matcher matcher = BRACKETS.matcher(name);
+            while(matcher.find()) {
+                String inside = normalise(matcher.group(1) != null ? matcher.group(1) : matcher.group(2));
+                if(!inside.isEmpty()) {
+                    result.add(inside);
+                }
+            }
+        }
+        return result;
+    }
+
+    static String normalise(String name) {
+        return name == null ? "" : name.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    /** True when text contains word as a whole word (not inside a longer word). */
+    static boolean containsWord(String text, String word) {
+        return Pattern.compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(word) + "(?![\\p{L}\\p{N}])").matcher(text).find();
+    }
+
+    // ---------------------------------------------------------------- merging
+
+    /**
+     * The edits that merge duplicate into keep: relationships and view appearances
+     * move to keep, properties keep does not have are copied, documentation is
+     * appended, and duplicate is deleted. Relationships between the two are deleted
+     * (they would connect keep to itself).
+     */
+    static List<Vital.Edit> mergeEdits(IArchimateElement duplicate, IArchimateElement keep) {
+        List<Vital.Edit> edits = new ArrayList<>();
+
+        Set<IArchimateRelationship> relationships = new LinkedHashSet<>(duplicate.getSourceRelationships());
+        relationships.addAll(duplicate.getTargetRelationships());
+        for(IArchimateRelationship relationship : relationships) {
+            IArchimateConcept source = relationship.getSource();
+            IArchimateConcept target = relationship.getTarget();
+            IArchimateConcept newSource = source == duplicate ? keep : source;
+            IArchimateConcept newTarget = target == duplicate ? keep : target;
+            if(newSource == keep && newTarget == keep) {
+                deleteRelationship(relationship, edits);
+            }
+            else {
+                edits.add(new Vital.Edit(() -> relationship.connect(newSource, newTarget), () -> relationship.connect(source, target)));
+            }
+        }
+
+        for(IDiagramModelArchimateComponent component : List.copyOf(duplicate.getReferencingDiagramComponents())) {
+            if(component instanceof IDiagramModelArchimateObject object) {
+                edits.add(new Vital.Edit(() -> object.setArchimateElement(keep), () -> object.setArchimateElement(duplicate)));
+            }
+        }
+
+        for(IProperty property : duplicate.getProperties()) {
+            boolean has = keep.getProperties().stream().anyMatch(p -> p.getKey() != null && p.getKey().equals(property.getKey()));
+            if(!has) {
+                IProperty copy = IArchimateFactory.eINSTANCE.createProperty(property.getKey(), property.getValue());
+                edits.add(new Vital.Edit(() -> keep.getProperties().add(copy), () -> keep.getProperties().remove(copy)));
+            }
+        }
+
+        String documentation = duplicate.getDocumentation() == null ? "" : duplicate.getDocumentation().strip();
+        String keepDocumentation = keep.getDocumentation() == null ? "" : keep.getDocumentation();
+        if(!documentation.isEmpty() && !keepDocumentation.contains(documentation)) {
+            String merged = keepDocumentation.isBlank() ? documentation : keepDocumentation.stripTrailing() + "\n\n" + documentation;
+            edits.add(new Vital.Edit(() -> keep.setDocumentation(merged), () -> keep.setDocumentation(keepDocumentation)));
+        }
+
+        removeFromFolder(duplicate, edits);
+        return edits;
+    }
+
+    private static void deleteRelationship(IArchimateRelationship relationship, List<Vital.Edit> edits) {
+        for(IDiagramModelArchimateComponent component : List.copyOf(relationship.getReferencingDiagramComponents())) {
+            if(component instanceof IDiagramModelArchimateConnection connection) {
+                edits.add(new Vital.Edit(connection::disconnect, connection::reconnect));
+            }
+        }
+        removeFromFolder(relationship, edits);
+    }
+
+    private static void removeFromFolder(IArchimateConcept concept, List<Vital.Edit> edits) {
+        if(concept.eContainer() instanceof IFolder folder) {
+            int[] index = new int[1];
+            edits.add(new Vital.Edit(() -> {
+                index[0] = folder.getElements().indexOf(concept);
+                folder.getElements().remove(concept);
+            }, () -> folder.getElements().add(Math.min(index[0], folder.getElements().size()), concept)));
+        }
+    }
+
+    /** Runs the merge as one undoable command on the model's command stack. */
+    static void merge(IArchimateElement duplicate, IArchimateElement keep) {
+        CommandStack stack = (CommandStack)keep.getArchimateModel().getAdapter(CommandStack.class);
+        VitalCommand command = new VitalCommand("Merge \"" + duplicate.getName() + "\" into \"" + keep.getName() + "\"",
+                mergeEdits(duplicate, keep));
+        if(stack != null) {
+            stack.execute(command);
+        }
+        else {
+            command.execute();
+        }
+    }
+
+    // ---------------------------------------------------------------- watching renames
+
+    /** Starts watching renames in open and future models. Call on the UI thread. */
+    public static void install() {
+        IEditorModelManager.INSTANCE.addPropertyChangeListener(DuplicateNames::modelManagerChanged);
+        for(IArchimateModel model : IEditorModelManager.INSTANCE.getModels()) {
+            watch(model);
+        }
+    }
+
+    private static void modelManagerChanged(PropertyChangeEvent event) {
+        String name = event.getPropertyName();
+        if((IEditorModelManager.PROPERTY_MODEL_CREATED.equals(name)
+                || IEditorModelManager.PROPERTY_MODEL_OPENED.equals(name)
+                || IEditorModelManager.PROPERTY_MODEL_LOADED.equals(name))
+                && event.getNewValue() instanceof IArchimateModel model) {
+            watch(model);
+        }
+    }
+
+    private static void watch(IArchimateModel model) {
+        model.removeModelContentListener(LISTENER);
+        model.addModelContentListener(LISTENER);
+    }
+
+    private static void notifyChanged(Notification notification) {
+        if(notification.getEventType() == Notification.SET
+                && notification.getFeature() == IArchimatePackage.Literals.NAMEABLE__NAME
+                && notification.getNotifier() instanceof IArchimateElement element
+                && element.getArchimateModel() != null
+                && element.getArchimateModel().getAdapter(CommandStack.class) instanceof CommandStack stack) {
+            // The command stack may not exist when the model is first watched: hook it on first use
+            if(HOOKED.putIfAbsent(stack, Boolean.TRUE) == null) {
+                stack.addCommandStackEventListener(STACK_LISTENER);
+            }
+            RENAMED.add(element);
+        }
+    }
+
+    private static void stackChanged(CommandStackEvent event) {
+        int detail = event.getDetail();
+        if(detail == CommandStack.PRE_EXECUTE || detail == CommandStack.PRE_UNDO || detail == CommandStack.PRE_REDO
+                || detail == CommandStack.POST_UNDO || detail == CommandStack.POST_REDO) {
+            RENAMED.clear(); // only renames the user just made count, not undo or redo
+        }
+        else if(detail == CommandStack.POST_EXECUTE && !RENAMED.isEmpty()) {
+            List<IArchimateElement> renamed = List.copyOf(RENAMED);
+            RENAMED.clear();
+            Display display = Display.getCurrent();
+            if(display == null) {
+                return; // not on the UI thread (e.g. a script): don't ask
+            }
+            display.asyncExec(() -> {
+                for(IArchimateElement element : renamed) {
+                    askToMerge(element);
+                }
+            });
+        }
+    }
+
+    /** Asks whether to merge the element into a duplicate, if it has one. Returns the element kept, or null. */
+    static IArchimateElement askToMerge(IArchimateElement element) {
+        if(element.getArchimateModel() == null || isDefaultName(element)) {
+            return null;
+        }
+        List<IArchimateElement> duplicates = duplicatesOf(element);
+        if(duplicates.isEmpty()) {
+            return null;
+        }
+        IArchimateElement keep = MergeDialog.ask(Display.getCurrent().getActiveShell(), element, duplicates);
+        if(keep != null) {
+            merge(element, keep);
+        }
+        return keep;
+    }
+
+    /** A new element still has Archi's default name ("Application Component"): not worth asking about. */
+    private static boolean isDefaultName(IArchimateElement element) {
+        return normalise(element.getName()).equals(normalise(ArchiLabelProvider.INSTANCE.getDefaultName(element.eClass())));
+    }
+}
