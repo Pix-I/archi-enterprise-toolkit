@@ -127,7 +127,7 @@ public final class SwaggerImport {
             HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
                     .followRedirects(HttpClient.Redirect.NORMAL).build();
             HttpRequest request = HttpRequest.newBuilder(URI.create(location)).timeout(Duration.ofSeconds(30))
-                    .header("Accept", "application/json").GET().build();
+                    .header("Accept", "application/json, application/yaml;q=0.9, */*;q=0.8").GET().build();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if(response.statusCode() / 100 != 2) {
                 throw new IOException("GET " + location + " returned HTTP " + response.statusCode());
@@ -215,15 +215,12 @@ public final class SwaggerImport {
         if(definition instanceof String text) {
             String trimmed = text.strip();
             String lower = trimmed.toLowerCase(Locale.ROOT);
-            if(trimmed.startsWith("{")) {
-                return new Fetched(Swagger.parse(trimmed), from, note);
-            }
-            if(lower.startsWith("http://") || lower.startsWith("https://")) {
+            if((lower.startsWith("http://") || lower.startsWith("https://")) && !trimmed.contains("\n")) {
                 return new Fetched(Swagger.parse(read(trimmed, config)), from + " -> " + trimmed, note);
             }
-            throw new IOException("The Swagger at \"" + path + "\" is not JSON (it may be YAML, which is not supported).");
+            return new Fetched(Swagger.parse(trimmed), from, note); // JSON or YAML text
         }
-        throw new IOException("The value at \"" + path + "\" is not a Swagger: expected a JSON object, JSON text or a URL.");
+        throw new IOException("The value at \"" + path + "\" is not a Swagger: expected an object, JSON or YAML text, or a URL.");
     }
 
     // ---------------------------------------------------------------- planning the import

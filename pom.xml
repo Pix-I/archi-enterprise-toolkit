@@ -7,7 +7,7 @@
   <!--
     archi-enterprise-toolkit: Archi plugin for enterprises.
 
-    Deliberately minimal: no Tycho, no runtime dependencies beyond Archi itself.
+    Deliberately minimal: no Tycho; at runtime only Archi itself and SnakeYAML (bundled in lib/).
     Config files live in config/<area>/ (model, visuals, connectors) and are read
     at build time. The build produces two bundles:
       - ${bundle.id}: the menus (plugin.xml), with Useful links from config/useful-links.json,
@@ -34,7 +34,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.24.0</version>
+  <version>1.25.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -47,6 +47,7 @@
     <default.properties.file>${project.basedir}/config/model/defaultProperties.json</default.properties.file>
     <status.notes.file>${project.basedir}/config/visuals/statusNotes.json</status.notes.file>
     <incompatible.properties.file>${project.basedir}/config/model/incompatible-properties.json</incompatible.properties.file>
+    <snakeyaml.version>2.7</snakeyaml.version>
     <frameworks.file>${project.basedir}/config/model/frameworks.json</frameworks.file>
     <rules.file>${project.basedir}/config/model/rules.json</rules.file>
     <vital.file>${project.basedir}/config/model/vital.json</vital.file>
@@ -339,6 +340,7 @@
                   <compilerarg value="-Xlint:all,-options,-classfile,-processing,-path"/>
                   <classpath>
                     <fileset dir="${archi.plugins.dir}" includes="**/*.jar"/>
+                    <fileset dir="${project.build.outputDirectory}/lib" includes="*.jar"/>
                   </classpath>
                 </javac>
               </target>
@@ -381,6 +383,31 @@
                   </manifest>
                 </jar>
               </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Libraries bundled inside the plugin (lib/, on the manifest's Bundle-ClassPath):
+           SnakeYAML reads Swaggers written in YAML. Apache License 2.0. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <id>bundled-libraries</id>
+            <phase>process-resources</phase>
+            <goals><goal>copy</goal></goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.yaml</groupId>
+                  <artifactId>snakeyaml</artifactId>
+                  <version>${snakeyaml.version}</version>
+                </artifactItem>
+              </artifactItems>
+              <outputDirectory>${project.build.outputDirectory}/lib</outputDirectory>
+              <stripVersion>true</stripVersion>
             </configuration>
           </execution>
         </executions>

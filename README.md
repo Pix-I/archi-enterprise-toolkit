@@ -78,7 +78,7 @@ Configuration files are in `config/`, grouped by specialisation:
   colours are set in `config/connectors/swagger-import.json`. Undo works as usual. An interface without a `swagger`
   property gets its Swagger from the repository instead: the repository connector's application-interface entry is
   called with the interface's name, and its `paths` say where the Swagger is in the answer (`"attribute": "swagger"`,
-  `"path": "items.metadata.spec.definition"`). The Swagger found there can be JSON or a URL; YAML is not supported.
+  `"path": "items.metadata.spec.definition"`). The Swagger found there can be JSON, YAML or a URL.
 * Features: "Features..." in the plugin's top menu opens a window listing the plugin's Java features (default
   properties, Set vital, Check rules, Check properties, Apply frameworks, duplicate names, Status notes, Export to
   HTML, Sync, Search repository, Import Swagger) with a check box each. A switched-off feature disappears from the
@@ -96,3 +96,7 @@ Configuration files are in `config/`, grouped by specialisation:
   entry's parameters (each `%...%` in its sourceFilter; `%element.name%` is asked as "name") and press Search. The
   window shows the URL being built, sends it with the configured headers, and shows the HTTP status and the answer,
   with JSON indented and the number of results. It stays open for further searches.
+* YAML Swaggers (connectors): Import Swagger also reads Swaggers written in YAML, whether from a URL, a file or the
+  repository; text that starts with `{` or `[` is read as JSON, anything else as YAML. YAML is read by SnakeYAML
+  (Apache License 2.0), bundled inside the plugin in `lib/`; only plain data is read, so YAML tags that would create
+  Java objects are refused.

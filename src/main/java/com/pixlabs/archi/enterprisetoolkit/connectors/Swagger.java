@@ -25,15 +25,24 @@ public record Swagger(String title, String baseUrl, List<Endpoint> endpoints) {
     private static final List<String> METHODS = List.of("get", "put", "post", "delete", "options", "head", "patch", "trace");
     private static final Pattern VARIABLE = Pattern.compile("\\{([^}]+)\\}");
 
-    /** Reads a Swagger 2.0 or OpenAPI 3 JSON document. */
-    public static Swagger parse(String json) {
-        return from(Json.parse(json));
+    /** Reads a Swagger 2.0 or OpenAPI 3 document, written in JSON or YAML. */
+    public static Swagger parse(String text) {
+        return from(isJson(text) ? Json.parse(text) : Yaml.parse(text));
+    }
+
+    /** JSON starts with { or [; anything else is read as YAML. */
+    static boolean isJson(String text) {
+        String start = text.stripLeading();
+        if(start.startsWith("\uFEFF")) {
+            start = start.substring(1).stripLeading();
+        }
+        return start.startsWith("{") || start.startsWith("[");
     }
 
     /** Reads a Swagger already parsed by {@link Json#parse} (e.g. found inside a repository answer). */
     public static Swagger from(Object json) {
         if(!(json instanceof Map<?, ?> root)) {
-            throw new IllegalArgumentException("A Swagger file must be a JSON object.");
+            throw new IllegalArgumentException("A Swagger must be an object (in JSON or YAML).");
         }
         boolean swagger2 = root.get("swagger") instanceof String;
         if(!swagger2 && !(root.get("openapi") instanceof String)) {
