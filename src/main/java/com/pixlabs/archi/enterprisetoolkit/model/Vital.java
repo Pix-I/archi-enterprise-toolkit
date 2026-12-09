@@ -11,10 +11,13 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.eclipse.core.runtime.ILog;
 import org.eclipse.draw2d.geometry.Dimension;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.graphics.FontData;
 import org.eclipse.gef.EditPart;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import com.archimatetool.editor.ui.FontFactory;
 import com.archimatetool.editor.ui.factory.IGraphicalObjectUIProvider;
 import com.archimatetool.editor.ui.factory.ObjectUIFactory;
 import com.archimatetool.model.IArchimateElement;
@@ -44,7 +47,10 @@ public final class Vital {
     /** Marks the marker notes this feature added, so they can be replaced or removed later. */
     static final String FEATURE = "enterprisetoolkit.vitalMarker";
 
-    static final int MARKER_SIZE = 22;
+    /** How much bigger than normal the marker is drawn: 1.79 = 79% bigger than Archi's view font. */
+    static final float MARKER_SCALE = 1.79f;
+    /** The marker's box: 22 px before it was scaled up, now 39 px. */
+    static final int MARKER_SIZE = Math.round(22 * MARKER_SCALE);
     static final int INSET = 2;
 
     /** One configured value; marker and colour are null when the value has no marker. */
@@ -203,6 +209,7 @@ public final class Vital {
         IDiagramModelNote note = IArchimateFactory.eINSTANCE.createDiagramModelNote();
         note.setContent(value.marker());
         note.setBounds(Math.max(0, elementWidth - MARKER_SIZE - INSET), INSET, MARKER_SIZE, MARKER_SIZE);
+        note.setFont(markerFont());
         note.setFontColor(value.colour());
         note.setTextAlignment(ITextAlignment.TEXT_ALIGNMENT_CENTER);
         note.setTextPosition(ITextPosition.TEXT_POSITION_CENTRE);
@@ -211,6 +218,18 @@ public final class Vital {
         note.setLineAlpha(0);
         note.getFeatures().putString(FEATURE, value.name());
         return note;
+    }
+
+    /** Archi's default view font, MARKER_SCALE times its size (e.g. 9 pt -> 16 pt). */
+    static String markerFont() {
+        FontData base;
+        try {
+            base = FontFactory.getDefaultUserViewFontData();
+        }
+        catch(RuntimeException | LinkageError ex) {
+            base = new FontData("Segoe UI", 9, SWT.NORMAL); // outside Archi: Archi's usual default
+        }
+        return new FontData(base.getName(), Math.round(base.getHeight() * MARKER_SCALE), base.getStyle()).toString();
     }
 
     /** The element's width on the view; -1 in the model means Archi's default size for that type. */
