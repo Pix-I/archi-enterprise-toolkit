@@ -41,8 +41,19 @@ public final class RepositoryConnector {
 
     static final String CONFIG = "/repository-connector.xml";
 
-    /** How to look up one element type. */
-    public record Rule(String elementType, String sourceType, String sourceFilter) {
+    /**
+     * How to look up one element type. paths: where each attribute is in the response
+     * JSON, e.g. swagger -> items.metadata.spec.definition (see {@link #values(Object, String)}).
+     */
+    public record Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths) {
+
+        public Rule {
+            paths = paths == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(paths));
+        }
+
+        public Rule(String elementType, String sourceType, String sourceFilter) {
+            this(elementType, sourceType, sourceFilter, Map.of());
+        }
     }
 
     /** One call to make for an element. */
@@ -116,7 +127,13 @@ public final class RepositoryConnector {
             NodeList syncNodes = root.getElementsByTagName("sync");
             for(int i = 0; i < syncNodes.getLength(); i++) {
                 Element sync = (Element)syncNodes.item(i);
-                rules.add(new Rule(sync.getAttribute("elementType"), sync.getAttribute("sourceType"), sync.getAttribute("sourceFilter")));
+                Map<String, String> paths = new LinkedHashMap<>();
+                NodeList pathNodes = sync.getElementsByTagName("path");
+                for(int j = 0; j < pathNodes.getLength(); j++) {
+                    Element path = (Element)pathNodes.item(j);
+                    paths.put(path.getAttribute("attribute"), path.getAttribute("path"));
+                }
+                rules.add(new Rule(sync.getAttribute("elementType"), sync.getAttribute("sourceType"), sync.getAttribute("sourceFilter"), paths));
             }
             return new RepositoryConnector(root.getAttribute("source"), headers, rules);
         }
@@ -175,6 +192,66 @@ public final class RepositoryConnector {
         }
         catch(IllegalArgumentException ex) {
             throw new MissingValueException("not a valid URL: " + url);
+        }
+    }
+
+    /** The first entry for the element's type that has a path for the attribute, or null. */
+    public Rule ruleWith(IArchimateElement element, String attribute) {
+        for(Rule rule : rules.getOrDefault(element.eClass().getName(), List.of())) {
+            if(rule.paths().containsKey(attribute)) {
+                return rule;
+            }
+        }
+        return null;
+    }
+
+    /** The call for one entry and an element (its %...% filled from the element). */
+    public Request requestFor(Rule rule, IArchimateElement element) throws MissingValueException {
+        String url = source + rule.sourceType() + fill(rule.sourceFilter(), element);
+        try {
+            return new Request(element, rule, URI.create(url));
+        }
+        catch(IllegalArgumentException ex) {
+            throw new MissingValueException("not a valid URL: " + url);
+        }
+    }
+
+    /**
+     * The values at a path in parsed JSON ({@link Json#parse}): names separated by dots.
+     * Where a list is met, the rest of the path is looked up in every item, so
+     * items.metadata.spec.definition gives one value per item. Missing names and null
+     * values give nothing.
+     */
+    public static List<Object> values(Object json, String path) {
+        List<Object> current = new ArrayList<>();
+        current.add(json);
+        for(String name : path.split("\\.")) {
+            List<Object> next = new ArrayList<>();
+            for(Object value : current) {
+                collect(value, name, next);
+            }
+            current = next;
+        }
+        List<Object> result = new ArrayList<>();
+        for(Object value : current) {
+            if(value instanceof List<?> list) {
+                list.stream().filter(java.util.Objects::nonNull).forEach(result::add);
+            }
+            else {
+                result.add(value);
+            }
+        }
+        return result;
+    }
+
+    private static void collect(Object value, String name, List<Object> into) {
+        if(value instanceof List<?> list) {
+            for(Object item : list) {
+                collect(item, name, into);
+            }
+        }
+        else if(value instanceof Map<?, ?> map && map.get(name) != null) {
+            into.add(map.get(name));
         }
     }
 

@@ -156,6 +156,76 @@ public final class SwaggerImport {
                 + (config.samples().isEmpty() ? "." : " (" + String.join(", ", config.samples()) + ")."));
     }
 
+    // ---------------------------------------------------------------- reading from the repository
+
+    /** The attribute, in a repository connector entry's "paths", that says where the Swagger is in the answer. */
+    public static final String SWAGGER_ATTRIBUTE = "swagger";
+
+    /** A Swagger and where it came from; note says when a choice was made (e.g. several found). */
+    public record Fetched(Swagger swagger, String from, String note) {
+    }
+
+    /**
+     * The interface's Swagger: from the location in its swagger property when it has one,
+     * otherwise from the repository, through the connector's first application-interface
+     * entry with a "swagger" path. Null when neither applies.
+     */
+    public static Fetched fetch(IApplicationInterface api, Config config, RepositoryConnector connector) throws Exception {
+        String location = locationOf(api, config);
+        if(location != null) {
+            return new Fetched(Swagger.parse(read(location, config)), location, null);
+        }
+        RepositoryConnector.Rule rule = connector == null ? null : connector.ruleWith(api, SWAGGER_ATTRIBUTE);
+        if(rule == null) {
+            return null;
+        }
+        String path = rule.paths().get(SWAGGER_ATTRIBUTE);
+        RepositoryConnector.Request request;
+        try {
+            request = connector.requestFor(rule, api);
+        }
+        catch(RepositoryConnector.MissingValueException ex) {
+            throw new IOException("Could not build the repository call: " + ex.getMessage() + ".");
+        }
+        String from = "the repository (" + request.uri() + ")";
+        RepositoryConnector.Result result = connector.call(request);
+        if(result.error() != null) {
+            throw new IOException("The repository call failed: " + result.error() + ".\nURL: " + request.uri());
+        }
+        if(!result.ok()) {
+            throw new IOException("The repository returned HTTP " + result.status() + ".\nURL: " + request.uri());
+        }
+        Object answer;
+        try {
+            answer = Json.parse(result.body() == null ? "" : result.body());
+        }
+        catch(RuntimeException ex) {
+            throw new IOException("The repository's answer is not JSON (" + ex.getMessage() + ").\nURL: " + request.uri());
+        }
+        List<Object> found = RepositoryConnector.values(answer, path);
+        if(found.isEmpty()) {
+            throw new IOException("The repository's answer has no Swagger at \"" + path + "\".\nURL: " + request.uri());
+        }
+        String note = found.size() > 1 && found.stream().distinct().count() > 1
+                ? found.size() + " Swaggers found at \"" + path + "\": the first one was used." : null;
+        Object definition = found.get(0);
+        if(definition instanceof Map<?, ?>) {
+            return new Fetched(Swagger.from(definition), from, note);
+        }
+        if(definition instanceof String text) {
+            String trimmed = text.strip();
+            String lower = trimmed.toLowerCase(Locale.ROOT);
+            if(trimmed.startsWith("{")) {
+                return new Fetched(Swagger.parse(trimmed), from, note);
+            }
+            if(lower.startsWith("http://") || lower.startsWith("https://")) {
+                return new Fetched(Swagger.parse(read(trimmed, config)), from + " -> " + trimmed, note);
+            }
+            throw new IOException("The Swagger at \"" + path + "\" is not JSON (it may be YAML, which is not supported).");
+        }
+        throw new IOException("The value at \"" + path + "\" is not a Swagger: expected a JSON object, JSON text or a URL.");
+    }
+
     // ---------------------------------------------------------------- planning the import
 
     /**

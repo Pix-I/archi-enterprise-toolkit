@@ -27,7 +27,12 @@ public record Swagger(String title, String baseUrl, List<Endpoint> endpoints) {
 
     /** Reads a Swagger 2.0 or OpenAPI 3 JSON document. */
     public static Swagger parse(String json) {
-        if(!(Json.parse(json) instanceof Map<?, ?> root)) {
+        return from(Json.parse(json));
+    }
+
+    /** Reads a Swagger already parsed by {@link Json#parse} (e.g. found inside a repository answer). */
+    public static Swagger from(Object json) {
+        if(!(json instanceof Map<?, ?> root)) {
             throw new IllegalArgumentException("A Swagger file must be a JSON object.");
         }
         boolean swagger2 = root.get("swagger") instanceof String;

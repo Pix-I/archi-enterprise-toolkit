@@ -48,9 +48,17 @@ public class ImportSwaggerHandler extends AbstractHandler {
             return null;
         }
 
+        RepositoryConnector connector = null;
+        try {
+            connector = RepositoryConnector.load();
+        }
+        catch(Exception ex) {
+            ILog.of(ImportSwaggerHandler.class).warn("Could not read the repository connector: Swaggers are read from the swagger property only", ex);
+        }
+
         List<String> report = new ArrayList<>();
         for(Map.Entry<IApplicationInterface, IDiagramModelArchimateObject> entry : interfaces.entrySet()) {
-            report.add(importOne(entry.getKey(), entry.getValue(), config, shell));
+            report.add(importOne(entry.getKey(), entry.getValue(), config, connector, shell));
         }
         String text = String.join("\n\n", report);
         if(text.contains("Could not") || text.contains("has no")) {
@@ -62,18 +70,13 @@ public class ImportSwaggerHandler extends AbstractHandler {
         return null;
     }
 
-    private static String importOne(IApplicationInterface api, IDiagramModelArchimateObject onView, SwaggerImport.Config config, Shell shell) {
+    private static String importOne(IApplicationInterface api, IDiagramModelArchimateObject onView, SwaggerImport.Config config,
+            RepositoryConnector connector, Shell shell) {
         String name = "\"" + api.getName() + "\"";
-        String location = SwaggerImport.locationOf(api, config);
-        if(location == null) {
-            return name + " has no \"" + config.swaggerProperty() + "\" property. Add one with the Swagger's URL, a file path"
-                    + (config.samples().isEmpty() ? "." : ", or a bundled sample: " + String.join(", ", config.samples()) + ".");
-        }
-
         Object[] result = new Object[1];
         BusyIndicator.showWhile(shell.getDisplay(), () -> {
             try {
-                result[0] = Swagger.parse(SwaggerImport.read(location, config));
+                result[0] = SwaggerImport.fetch(api, config, connector);
             }
             catch(InterruptedException ex) {
                 Thread.currentThread().interrupt();
@@ -84,10 +87,19 @@ public class ImportSwaggerHandler extends AbstractHandler {
             }
         });
         if(result[0] instanceof Exception ex) {
-            return "Could not import " + name + " from " + location + ":\n" + ex.getMessage();
+            String location = SwaggerImport.locationOf(api, config);
+            return "Could not import " + name + (location != null ? " from " + location : "") + ":\n" + ex.getMessage();
         }
+        if(result[0] == null) {
+            return name + " has no \"" + config.swaggerProperty() + "\" property, and the repository connector has no \""
+                    + SwaggerImport.SWAGGER_ATTRIBUTE + "\" path for application interfaces. Add the property with the Swagger's URL, a file path"
+                    + (config.samples().isEmpty() ? "" : " or a bundled sample (" + String.join(", ", config.samples()) + ")")
+                    + ", or a \"paths\" entry in config/connectors/repository-connector.json.";
+        }
+        SwaggerImport.Fetched fetched = (SwaggerImport.Fetched)result[0];
+        String location = fetched.from();
 
-        SwaggerImport.Plan plan = SwaggerImport.plan(api, (Swagger)result[0], onView, config);
+        SwaggerImport.Plan plan = SwaggerImport.plan(api, fetched.swagger(), onView, config);
         if(!plan.edits().isEmpty()) {
             EditsCommand command = new EditsCommand("Import Swagger into " + api.getName(), plan.edits());
             if(api.getArchimateModel().getAdapter(CommandStack.class) instanceof CommandStack stack) {
@@ -97,7 +109,8 @@ public class ImportSwaggerHandler extends AbstractHandler {
                 command.execute();
             }
         }
-        return summary(name, location, plan, onView != null);
+        String summary = summary(name, location, plan, onView != null) + "\nRead from " + location + ".";
+        return fetched.note() == null ? summary : summary + "\n" + fetched.note();
     }
 
     static String summary(String name, String location, SwaggerImport.Plan plan, boolean fromView) {

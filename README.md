@@ -75,7 +75,10 @@ Configuration files are in `config/`, grouped by specialisation:
   interface; the API's base URL is written to the interface's `base-url` property. Run from a view, the services
   are laid out in a grid below the interface, coloured by HTTP method and labelled with method and path.
   Importing again updates names and adds new endpoints; removed ones are kept and reported. Property names and
-  colours are set in `config/connectors/swagger-import.json`. Undo works as usual.
+  colours are set in `config/connectors/swagger-import.json`. Undo works as usual. An interface without a `swagger`
+  property gets its Swagger from the repository instead: the repository connector's application-interface entry is
+  called with the interface's name, and its `paths` say where the Swagger is in the answer (`"attribute": "swagger"`,
+  `"path": "items.metadata.spec.definition"`). The Swagger found there can be JSON or a URL; YAML is not supported.
 * Features: "Features..." in the plugin's top menu opens a window listing the plugin's Java features (default
   properties, Set vital, Check rules, Check properties, Apply frameworks, duplicate names, Status notes, Export to
   HTML, Sync, Search repository, Import Swagger) with a check box each. A switched-off feature disappears from the

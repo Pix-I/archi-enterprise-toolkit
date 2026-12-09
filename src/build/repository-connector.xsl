@@ -7,13 +7,21 @@
        <header name="Authorization" value="..."/>
        <header name="Accept" value="application/json"/>
        <sync elementType="ApplicationComponent" sourceType="kind=component," sourceFilter="metadata.name=%element.name%"/>
+       <sync elementType="ApplicationInterface" sourceType="kind=API," sourceFilter="metadata.cleanName=%element.name%">
+          <path attribute="swagger" path="items.metadata.spec.definition"/>
+       </sync>
     </repositoryConnector>
 
   The JSON file:
     {
       "sourceConfig": { "source": "<base URL>", "<header name>": "<header value>", ... },
-      "sync": [ { "elementType": "application-component", "sourceType": "...", "sourceFilter": "..." } ]
+      "sync": [ { "elementType": "application-component", "sourceType": "...", "sourceFilter": "...",
+                  "paths": [ { "attribute": "swagger", "path": "items.metadata.spec.definition" } ] } ]
     }
+
+  "paths" is optional: where each attribute is found in the response JSON, as names
+  separated by dots. Where the response has a list, the rest of the path is looked up in
+  every item. The attribute "swagger" is used by Import Swagger on application interfaces.
 
   Every sourceConfig entry other than "source" is sent as an HTTP header.
   elementType is an Archi element name in PascalCase (ApplicationComponent) or
@@ -82,8 +90,30 @@
                   </xsl:otherwise>
                </xsl:choose>
             </xsl:variable>
+            <xsl:if test="exists($entry?paths) and not($entry?paths instance of array(*))">
+               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "paths" must be an array of { "attribute": ..., "path": ... }.</xsl:message>
+            </xsl:if>
+            <xsl:variable name="paths" select="if (exists($entry?paths)) then $entry?paths?* else ()"/>
+            <xsl:for-each select="$paths">
+               <xsl:variable name="n" select="position()"/>
+               <xsl:if test="not(. instance of map(*)) or not(.?attribute instance of xs:string) or normalize-space(.?attribute) = ''
+                             or not(.?path instance of xs:string)">
+                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>, path <xsl:value-of select="$n"/> needs an "attribute" and a "path" (both text).</xsl:message>
+               </xsl:if>
+               <xsl:if test="not(matches(normalize-space(.?path), '^[^.\s]+(\.[^.\s]+)*$'))">
+                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: path "<xsl:value-of select=".?path"/>" for "<xsl:value-of select=".?attribute"/>" must be names separated by dots, such as items.metadata.spec.definition.</xsl:message>
+               </xsl:if>
+               <xsl:variable name="attribute" select="normalize-space(.?attribute)"/>
+               <xsl:if test="exists($paths[position() lt $n][normalize-space(string(.?attribute)) = $attribute])">
+                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/> lists the attribute "<xsl:value-of select="$attribute"/>" more than once in "paths".</xsl:message>
+               </xsl:if>
+            </xsl:for-each>
             <xsl:for-each select="$resolved">
-               <sync elementType="{.}" sourceType="{$entry?sourceType}" sourceFilter="{$entry?sourceFilter}"/>
+               <sync elementType="{.}" sourceType="{$entry?sourceType}" sourceFilter="{$entry?sourceFilter}">
+                  <xsl:for-each select="$paths">
+                     <path attribute="{normalize-space(.?attribute)}" path="{normalize-space(.?path)}"/>
+                  </xsl:for-each>
+               </sync>
             </xsl:for-each>
          </xsl:for-each>
       </repositoryConnector>
