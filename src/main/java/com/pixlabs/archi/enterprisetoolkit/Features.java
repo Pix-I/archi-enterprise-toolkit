@@ -20,6 +20,7 @@ public final class Features {
     public enum Feature {
         DEFAULT_PROPERTIES("defaultProperties", "Default properties", "Model", "New elements get the properties in defaultProperties.json"),
         SET_VITAL("setVital", "Set vital", "Model", "Archi Toolbox > Set vital, with its marker on views"),
+        SET_STATUS("setStatus", "Set status", "Model", "Set status menu next to Set Concept Type (values from status.json)"),
         CHECK_RULES("checkRules", "Check rules", "Model", "Archi Toolbox > Check rules (connection rules per viewpoint)"),
         CHECK_PROPERTIES("checkProperties", "Check properties", "Model", "Archi Toolbox > Check properties (incompatible properties)"),
         FRAMEWORKS("frameworks", "Apply frameworks", "Model", "Archi Toolbox > Apply frameworks (zones from frameworks.json)"),

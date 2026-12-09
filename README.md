@@ -95,7 +95,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   called with the interface's name, and its `paths` say where the Swagger is in the answer (`"attribute": "swagger"`,
   `"path": "items.metadata.spec.definition"`). The Swagger found there can be JSON, YAML or a URL.
 * Features: "Features..." in the plugin's top menu opens a window listing the plugin's Java features (default
-  properties, Set vital, Check rules, Check properties, Apply frameworks, duplicate names, Import into other
+  properties, Set vital, Set status, Check rules, Check properties, Apply frameworks, duplicate names, Import into other
   model, Status notes, Export to
   HTML, Sync, Search repository, Import Swagger) with a check box each. A switched-off feature disappears from the
   menus and stops acting automatically; the choice applies straight away and is kept in Archi's preferences.
@@ -139,3 +139,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   elements is reused; the others are copied. Copies keep their folders (created by name if missing),
   specializations (reused by name and type, or copied) and images. Links to views that are not imported are left
   out and reported. The import is one step in the other model's Edit > Undo, and the imported views are opened.
+* Set status (model): "Set status" in the right-click menus of the model tree and of views, next to Archi's "Set
+  Concept Type" (not in the Archi Toolbox), sets the `Status` property of the selected elements to one of the values
+  in `config/model/status.json` (`propertyName`, `values`, and optionally `elementTypes`, as in vital.json; without
+  it every element type gets the menu). The selection's current value has a check mark, "Clear" removes the
+  property, a second property with the same name is removed, and Edit > Undo reverts it.

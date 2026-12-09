@@ -40,6 +40,15 @@
             id="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
             name="%importIntoModel.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.setStatus"
+            name="%setStatus.label">
+         <!-- The status value; absent means clear -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.setStatus.value"
+               name="Value"
+               optional="true"/>
+      </command>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.setVital"
             name="%setVital.label">
          <!-- The value's name; absent means clear -->
@@ -58,6 +67,13 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="vitalApplicable"
             class="com.pixlabs.archi.enterprisetoolkit.model.VitalPropertyTester"/>
+      <!-- Model: "statusApplicable" is true for elements Set status applies to (config/model/status.json) -->
+      <propertyTester
+            id="com.pixlabs.archi.enterprisetoolkit.statusPropertyTester"
+            type="java.lang.Object"
+            namespace="com.pixlabs.archi.enterprisetoolkit"
+            properties="statusApplicable"
+            class="com.pixlabs.archi.enterprisetoolkit.model.StatusPropertyTester"/>
       <!-- "featureEnabled" is true when the feature given in args is switched on (Features window) -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.featurePropertyTester"
@@ -119,6 +135,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
             class="com.pixlabs.archi.enterprisetoolkit.model.ImportIntoModelHandler"/>
+      <!-- Model: Set status (config/model/status.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.setStatus"
+            class="com.pixlabs.archi.enterprisetoolkit.model.SetStatusHandler"/>
       <!-- Model: Set vital (config/model/vital.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setVital"
@@ -169,6 +189,49 @@
                <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
             </visibleWhen>
          </command>
+      </menuContribution>
+
+      <!-- Set status, next to Archi's "Set Concept Type" (both sit just before Rename): the model tree -->
+      <menuContribution
+            locationURI="popup:com.archimatetool.editor.treeModelView?before=rename">
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setStatus.tree"
+               label="%setStatus.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setStatus" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.statusApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setStatus.tree.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.StatusMenuItems"/>
+         </menu>
+      </menuContribution>
+      <!-- Set status, next to Archi's "Set Concept Type" (both sit just before Rename): a view -->
+      <menuContribution
+            locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=rename">
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setStatus.diagram"
+               label="%setStatus.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setStatus" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.statusApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setStatus.diagram.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.StatusMenuItems"/>
+         </menu>
       </menuContribution>
 
       <!-- Right-click on a view: Archi Toolbox submenu. Applies to the selected

@@ -1,0 +1,4 @@
+{
+  "propertyName": "Status",
+  "values": ["Draft", "Proposed", "Approved", "Implemented", "Retired"]
+}

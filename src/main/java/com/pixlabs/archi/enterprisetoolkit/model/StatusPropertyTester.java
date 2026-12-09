@@ -1,0 +1,17 @@
+package com.pixlabs.archi.enterprisetoolkit.model;
+
+import org.eclipse.core.expressions.PropertyTester;
+
+/**
+ * Lets plugin.xml show the Set status submenu only for elements it applies to:
+ * {@code <test property="com.pixlabs.archi.enterprisetoolkit.statusApplicable"/>}
+ * is true for an element (on a view or in the model tree) of a type listed in
+ * status.json (or of any type when none are listed).
+ */
+public class StatusPropertyTester extends PropertyTester {
+
+    @Override
+    public boolean test(Object receiver, String property, Object[] args, Object expectedValue) {
+        return "statusApplicable".equals(property) && StatusProperty.get().elementOf(receiver) != null;
+    }
+}
