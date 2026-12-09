@@ -31,6 +31,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.features"
             name="%features.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.searchRepository"
+            name="%searchRepository.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
             name="%applyFrameworks.label"/>
       <command
@@ -97,6 +100,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.ImportSwaggerHandler"/>
+      <!-- Search repository window (connectors) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.searchRepository"
+            class="com.pixlabs.archi.enterprisetoolkit.connectors.SearchRepositoryHandler"/>
       <!-- Features window (switches the Java features on and off) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.features"
@@ -128,6 +135,15 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.features"
                   label="%features.label"
                   style="push"/>
+            <!-- Search repository: query the repository connector (config/connectors/repository-connector.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.searchRepository"
+                  label="%searchRepository.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="searchRepository" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Items are generated at build time from config/useful-links.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.usefulLinks"

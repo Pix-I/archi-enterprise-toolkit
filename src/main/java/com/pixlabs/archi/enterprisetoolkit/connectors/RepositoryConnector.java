@@ -131,6 +131,53 @@ public final class RepositoryConnector {
         return List.copyOf(rules.keySet());
     }
 
+    /** Every sync entry, in the order of the configuration. */
+    public List<Rule> rules() {
+        List<Rule> all = new ArrayList<>();
+        rules.values().forEach(all::addAll);
+        return all;
+    }
+
+    /** The {@code %...%} placeholders in an entry's sourceFilter, in order, each once (e.g. element.name). */
+    public static List<String> placeholders(Rule rule) {
+        List<String> names = new ArrayList<>();
+        Matcher matcher = PLACEHOLDER.matcher(rule.sourceFilter());
+        while(matcher.find()) {
+            String name = matcher.group(1).trim();
+            if(!names.contains(name)) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
+    /**
+     * The call for an entry with typed-in values (Search repository): each {@code %name%} is
+     * replaced by {@code values.get(name)}, URL-encoded.
+     *
+     * @throws MissingValueException if a value is missing or empty, or the URL is not valid
+     */
+    public Request requestFor(Rule rule, Map<String, String> values) throws MissingValueException {
+        Matcher matcher = PLACEHOLDER.matcher(rule.sourceFilter());
+        StringBuilder filter = new StringBuilder();
+        while(matcher.find()) {
+            String name = matcher.group(1).trim();
+            String value = values.get(name);
+            if(value == null || value.isBlank()) {
+                throw new MissingValueException("no value for %" + name + "%");
+            }
+            matcher.appendReplacement(filter, Matcher.quoteReplacement(encode(value.strip())));
+        }
+        matcher.appendTail(filter);
+        String url = source + rule.sourceType() + filter;
+        try {
+            return new Request(null, rule, URI.create(url));
+        }
+        catch(IllegalArgumentException ex) {
+            throw new MissingValueException("not a valid URL: " + url);
+        }
+    }
+
     public boolean supports(IArchimateElement element) {
         return rules.containsKey(element.eClass().getName());
     }

@@ -27,6 +27,7 @@ public final class Features {
         STATUS_NOTES("statusNotes", "Status notes", "Visuals", "Archi Toolbox > Status notes"),
         EXPORT_HTML("exportHtml", "Export to HTML", "Visuals", "File > Export and Archi Toolbox > Export to HTML"),
         SYNC("sync", "Sync", "Connectors", "Archi Toolbox > Sync with the repository"),
+        SEARCH_REPOSITORY("searchRepository", "Search repository", "Connectors", "Search repository... in the plugin's top menu"),
         SWAGGER_IMPORT("swaggerImport", "Import Swagger", "Connectors", "Archi Toolbox > Import Swagger on application interfaces");
 
         private final String id;
