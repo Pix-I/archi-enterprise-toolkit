@@ -330,6 +330,58 @@ public final class RepositoryConnector {
         return items;
     }
 
+    /**
+     * Why a path finds nothing, for error messages: the first name that is missing, and
+     * what is there instead, e.g. "items[0].metadata has no "spec". It has: name, title".
+     * Null when the path does find something.
+     */
+    public static String whereMissing(Object json, String path) {
+        List<Map.Entry<String, Object>> current = new ArrayList<>();
+        current.add(Map.entry("the answer", json == null ? "null" : json));
+        String[] names = path.split("\\.");
+        for(String name : names) {
+            List<Map.Entry<String, Object>> next = new ArrayList<>();
+            List<String> why = new ArrayList<>();
+            for(Map.Entry<String, Object> entry : current) {
+                step(entry.getKey(), entry.getValue(), name, next, why);
+            }
+            if(next.isEmpty()) {
+                List<String> shown = why.size() > 3 ? why.subList(0, 3) : why;
+                return String.join("; ", shown) + (why.size() > 3 ? "; and " + (why.size() - 3) + " more like these" : "") + ".";
+            }
+            current = next;
+        }
+        return null;
+    }
+
+    private static void step(String label, Object value, String name, List<Map.Entry<String, Object>> next, List<String> why) {
+        if(value instanceof List<?> list) {
+            if(list.isEmpty()) {
+                why.add(label + " is an empty list");
+            }
+            for(int i = 0; i < list.size(); i++) {
+                step(label.equals("the answer") ? "[" + i + "]" : label + "[" + i + "]", list.get(i), name, next, why);
+            }
+        }
+        else if(value instanceof Map<?, ?> map) {
+            String child = label.equals("the answer") ? name : label + "." + name;
+            if(map.get(name) != null) {
+                next.add(Map.entry(child, map.get(name)));
+            }
+            else {
+                List<String> keys = new ArrayList<>();
+                map.keySet().forEach(k -> keys.add(String.valueOf(k)));
+                why.add(label + " has no \"" + name + "\"" + (map.containsKey(name) ? " (it is null)" : "")
+                        + (keys.isEmpty() ? " (it is empty)" : ". It has: " + String.join(", ", keys.size() > 15 ? keys.subList(0, 15) : keys)
+                                + (keys.size() > 15 ? ", ..." : "")));
+            }
+        }
+        else {
+            why.add(label + " is " + (value instanceof String ? "text" : value instanceof Boolean ? "true/false" : "a number")
+                    + ", not an object, so it has no \"" + name + "\"");
+        }
+    }
+
     private static void collect(Object value, String name, List<Object> into) {
         if(value instanceof List<?> list) {
             for(Object item : list) {

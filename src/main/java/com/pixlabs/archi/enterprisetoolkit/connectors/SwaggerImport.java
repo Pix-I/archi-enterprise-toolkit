@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.concurrent.CancellationException;
 
 import javax.xml.XMLConstants;
+
+import org.eclipse.core.runtime.ILog;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.eclipse.draw2d.geometry.Rectangle;
@@ -195,7 +197,7 @@ public final class SwaggerImport {
     public static Fetched fetch(IApplicationInterface api, Config config, RepositoryConnector connector, Chooser chooser) throws Exception {
         String location = locationOf(api, config);
         if(location != null) {
-            return new Fetched(Swagger.parse(read(location, config)).resolvedAgainst(location), location, null);
+            return new Fetched(parse(read(location, config), location).resolvedAgainst(location), location, null);
         }
         Answer answer = ask(api, connector);
         if(answer == null) {
@@ -234,14 +236,14 @@ public final class SwaggerImport {
             throw new IOException("The repository call failed: " + result.error() + ".\nURL: " + request.uri());
         }
         if(!result.ok()) {
-            throw new IOException("The repository returned HTTP " + result.status() + ".\nURL: " + request.uri());
+            throw logged("The repository returned HTTP " + result.status() + ".\nURL: " + request.uri(), result.body());
         }
         Object answer;
         try {
             answer = Json.parse(result.body() == null ? "" : result.body());
         }
         catch(RuntimeException ex) {
-            throw new IOException("The repository's answer is not JSON (" + ex.getMessage() + ").\nURL: " + request.uri());
+            throw logged("The repository's answer is not JSON (" + ex.getMessage() + ").\nURL: " + request.uri(), result.body());
         }
         RepositoryConnector.Items items = RepositoryConnector.split(answer, rule.differentiator());
         return new Answer(path, "the repository (" + request.uri() + ")", request.uri(), answer, items);
@@ -262,14 +264,19 @@ public final class SwaggerImport {
             }
             found = answer.items().values(answer.answer(), used, path);
             if(found.isEmpty()) {
-                throw new IOException("\"" + used.label() + "\" has no Swagger at \"" + path + "\".\nURL: " + answer.uri());
+                String inside = answer.items().inItem(path);
+                String why = inside == null ? RepositoryConnector.whereMissing(answer.answer(), path) : RepositoryConnector.whereMissing(used.value(), inside);
+                throw logged("\"" + used.label() + "\" has no Swagger at \"" + path + "\"" + (why == null ? "." : ": " + why)
+                        + "\nURL: " + answer.uri(), inside == null ? answer.answer() : used.value());
             }
             from = from + ", " + used.label();
         }
         else {
             found = RepositoryConnector.values(answer.answer(), path);
             if(found.isEmpty()) {
-                throw new IOException("The repository's answer has no Swagger at \"" + path + "\".\nURL: " + answer.uri());
+                String why = RepositoryConnector.whereMissing(answer.answer(), path);
+                throw logged("The repository's answer has no Swagger at \"" + path + "\"" + (why == null ? "." : ": " + why)
+                        + "\nURL: " + answer.uri(), answer.answer());
             }
             if(found.size() > 1 && found.stream().distinct().count() > 1) {
                 note = found.size() + " Swaggers found at \"" + path + "\": the first one was used.";
@@ -277,17 +284,72 @@ public final class SwaggerImport {
         }
         Object definition = found.get(0);
         if(definition instanceof Map<?, ?>) {
-            return new Fetched(Swagger.from(definition), from, note);
+            try {
+                return new Fetched(Swagger.from(definition), from, note);
+            }
+            catch(IllegalArgumentException ex) {
+                throw logged("The value at \"" + path + "\" is not a usable Swagger: " + ex.getMessage(), definition);
+            }
         }
         if(definition instanceof String text) {
             String trimmed = text.strip();
             String lower = trimmed.toLowerCase(Locale.ROOT);
             if((lower.startsWith("http://") || lower.startsWith("https://")) && !trimmed.contains("\n")) {
-                return new Fetched(Swagger.parse(read(trimmed, config)).resolvedAgainst(trimmed), from + " -> " + trimmed, note);
+                String text2 = read(trimmed, config);
+                return new Fetched(parse(text2, "the Swagger at " + trimmed).resolvedAgainst(trimmed), from + " -> " + trimmed, note);
             }
-            return new Fetched(Swagger.parse(trimmed), from, note); // JSON or YAML text
+            return new Fetched(parse(trimmed, "the Swagger at \"" + path + "\""), from, note); // JSON or YAML text
         }
-        throw new IOException("The value at \"" + path + "\" is not a Swagger: expected an object, JSON or YAML text, or a URL.");
+        throw logged("The value at \"" + path + "\" is not a Swagger: expected an object, JSON or YAML text, or a URL.", definition);
+    }
+
+    /** Swagger.parse, logging the text when it is not a usable Swagger. */
+    static Swagger parse(String text, String what) throws IOException {
+        try {
+            return Swagger.parse(text);
+        }
+        catch(IllegalArgumentException ex) {
+            throw logged("Could not read " + what + ": " + ex.getMessage(), text);
+        }
+    }
+
+    /** How much of a value the error message shows; the log gets all of it. */
+    static final int SHOWN_LINES = 25;
+    static final int SHOWN_CHARS = 1500;
+
+    /**
+     * An error whose message shows the start of the value that was received, with the whole
+     * value written to Archi's log (its location is given), so it can be checked.
+     */
+    static IOException logged(String message, Object value) {
+        String text;
+        if(value == null) {
+            text = "(nothing)";
+        }
+        else if(value instanceof String string) {
+            text = string.isBlank() ? "(empty)" : string;
+        }
+        else {
+            StringBuilder out = new StringBuilder();
+            RepositorySearch.pretty(value, 0, out);
+            text = out.toString();
+        }
+        String logFile = null;
+        try {
+            ILog.of(SwaggerImport.class).warn("Import Swagger: " + message + "\nValue received:\n" + text);
+            logFile = org.eclipse.core.runtime.Platform.getLogFileLocation().toOSString();
+        }
+        catch(RuntimeException | LinkageError ex) {
+            // Eclipse's log is not available (outside Archi)
+        }
+        String[] lines = text.split("\n", -1);
+        String shown = String.join("\n", java.util.Arrays.asList(lines).subList(0, Math.min(lines.length, SHOWN_LINES)));
+        boolean cut = lines.length > SHOWN_LINES || shown.length() > SHOWN_CHARS;
+        if(shown.length() > SHOWN_CHARS) {
+            shown = shown.substring(0, SHOWN_CHARS);
+        }
+        return new IOException(message + "\n\nValue received" + (cut ? " (start)" : "") + ":\n" + shown + (cut ? "\n..." : "")
+                + (logFile != null ? "\n\nThe whole value is in Archi's log: " + logFile : ""));
     }
 
     // ---------------------------------------------------------------- planning the import

@@ -82,7 +82,10 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   path, or a sample bundled from `config/connectors/swagger/` (`demo-api`, `deco-api`, and `pond-api` for
   OpenAPI 3.1). OpenAPI 3.2's `query` method and `additionalOperations` are imported, path items kept elsewhere in
   the file with `$ref` are followed, and a relative server URL (or none) is made absolute against the address the
-  file was read from. Webhooks are listed in the report but not imported, as they are calls the API makes. Each endpoint becomes an application service, named after
+  file was read from. Webhooks are listed in the report but not imported, as they are calls the API makes.
+* Swagger not found details: when Import Swagger finds no usable spec, its message says where the configured
+  path stops (e.g. `items[0].metadata has no "spec". It has: name, title`) and shows the start of the value the
+  repository sent back; the whole value is written to Archi's log, whose location the message gives. Each endpoint becomes an application service, named after
   its operation id (else its summary), with `http-method` and `path` properties and an assignment from the
   interface; the API's base URL is written to the interface's `base-url` property. Run from a view, the services
   are laid out in a grid below the interface, coloured by HTTP method and labelled with method and path.
