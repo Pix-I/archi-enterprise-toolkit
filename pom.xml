@@ -8,8 +8,10 @@
     archi-enterprise-toolkit: Archi plugin for enterprises.
 
     Deliberately minimal: no Tycho; at runtime only Archi itself and SnakeYAML (bundled in lib/).
-    Config files live in config/<area>/ (model, visuals, connectors) and are read
-    at build time. The build produces two bundles:
+    Config files live in config/<area>/ (model, visuals, connectors) and are read at build
+    time. config/ is git-ignored and holds one client's configuration; sampleconfig/ (in git)
+    holds the samples, and any of its files missing from config/ is copied there when building.
+    The build produces two bundles:
       - ${bundle.id}: the menus (plugin.xml), with Useful links from config/useful-links.json,
         and the Java code (src/main/java), e.g. default properties from
         config/model/defaultProperties.json
@@ -34,26 +36,30 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.25.0</version>
+  <version>1.26.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
   <properties>
     <bundle.id>com.pixlabs.archi.enterprisetoolkit</bundle.id>
-    <useful.links.file>${project.basedir}/config/useful-links.json</useful.links.file>
-    <viewpoints.file>${project.basedir}/config/visuals/enterprise-viewpoints.json</viewpoints.file>
+    <!-- Client configuration (git-ignored), read by the build. Build with -Dconfig.dir=<folder> to use another one. -->
+    <config.dir>${project.basedir}/config</config.dir>
+    <!-- Sample configuration (in git): any file missing from config.dir is copied from here when building -->
+    <sampleconfig.dir>${project.basedir}/sampleconfig</sampleconfig.dir>
+    <useful.links.file>${config.dir}/useful-links.json</useful.links.file>
+    <viewpoints.file>${config.dir}/visuals/enterprise-viewpoints.json</viewpoints.file>
     <viewpoints.dir>${project.build.directory}/viewpoints-fragment</viewpoints.dir>
     <viewpoints.jar>${project.build.directory}/${bundle.id}.viewpoints_${project.version}.jar</viewpoints.jar>
-    <default.properties.file>${project.basedir}/config/model/defaultProperties.json</default.properties.file>
-    <status.notes.file>${project.basedir}/config/visuals/statusNotes.json</status.notes.file>
-    <incompatible.properties.file>${project.basedir}/config/model/incompatible-properties.json</incompatible.properties.file>
+    <default.properties.file>${config.dir}/model/defaultProperties.json</default.properties.file>
+    <status.notes.file>${config.dir}/visuals/statusNotes.json</status.notes.file>
+    <incompatible.properties.file>${config.dir}/model/incompatible-properties.json</incompatible.properties.file>
     <snakeyaml.version>2.7</snakeyaml.version>
-    <frameworks.file>${project.basedir}/config/model/frameworks.json</frameworks.file>
-    <rules.file>${project.basedir}/config/model/rules.json</rules.file>
-    <vital.file>${project.basedir}/config/model/vital.json</vital.file>
-    <swagger.import.file>${project.basedir}/config/connectors/swagger-import.json</swagger.import.file>
-    <swagger.samples.dir>${project.basedir}/config/connectors/swagger</swagger.samples.dir>
-    <repository.connector.file>${project.basedir}/config/connectors/repository-connector.json</repository.connector.file>
+    <frameworks.file>${config.dir}/model/frameworks.json</frameworks.file>
+    <rules.file>${config.dir}/model/rules.json</rules.file>
+    <vital.file>${config.dir}/model/vital.json</vital.file>
+    <swagger.import.file>${config.dir}/connectors/swagger-import.json</swagger.import.file>
+    <swagger.samples.dir>${config.dir}/connectors/swagger</swagger.samples.dir>
+    <repository.connector.file>${config.dir}/connectors/repository-connector.json</repository.connector.file>
     <!-- Archi's plugins folder, compiled against (default: macOS install) -->
     <!-- Folder searched for the newest Archi install -->
     <archi.home>/Applications/Archi.app</archi.home>
@@ -112,6 +118,29 @@
           </dependency>
         </dependencies>
         <executions>
+          <!-- Copies into config/ every file of sampleconfig/ that config/ does not have yet
+               (new configuration files, or a first build). Existing files are never changed. -->
+          <execution>
+            <id>config-seed</id>
+            <phase>initialize</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target xmlns:if="ant:if">
+                <mkdir dir="${config.dir}"/>
+                <fileset id="config.missing" dir="${sampleconfig.dir}">
+                  <present present="srconly" targetdir="${config.dir}"/>
+                </fileset>
+                <pathconvert property="config.missing.list" refid="config.missing" pathsep="${line.separator}  ">
+                  <map from="${sampleconfig.dir}${file.separator}" to=""/>
+                </pathconvert>
+                <condition property="config.has.missing"><not><equals arg1="${config.missing.list}" arg2=""/></not></condition>
+                <echo level="warning" if:set="config.has.missing" message="Copied from sampleconfig/ into ${config.dir} (new configuration files: adjust them for this client):${line.separator}  ${config.missing.list}"/>
+                <copy todir="${config.dir}">
+                  <fileset refid="config.missing"/>
+                </copy>
+              </target>
+            </configuration>
+          </execution>
           <execution>
             <id>useful-links</id>
             <phase>process-resources</phase>

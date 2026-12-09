@@ -14,6 +14,12 @@ Configuration files are in `config/`, grouped by specialisation:
 * `config/visuals/`: how views look and what they show
 * `config/connectors/`: links to other tools
 
+`config/` is not in git: it holds one client's own configuration. `sampleconfig/` has the same layout and holds
+the sample configuration, which is in git. When the plugin is built, any file of `sampleconfig/` that `config/` does
+not have yet is copied into `config/` (the build lists them), so a first build starts from the samples and new
+configuration files reach every client; files already in `config/` are never changed. To build with a
+configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
+
 ### Features
 
 * Version: Shows the version of the plugin
@@ -100,3 +106,5 @@ Configuration files are in `config/`, grouped by specialisation:
   repository; text that starts with `{` or `[` is read as JSON, anything else as YAML. YAML is read by SnakeYAML
   (Apache License 2.0), bundled inside the plugin in `lib/`; only plain data is read, so YAML tags that would create
   Java objects are refused.
+* Client configuration: the build reads the git-ignored `config/` folder, so each client sees only their own
+  configuration, and copies into it any new file from the sample configuration in `sampleconfig/`.

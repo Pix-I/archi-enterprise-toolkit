@@ -13,9 +13,20 @@ Keep the rest of `README.md` as it is.
 
 ## Config layout
 
-Config files go in `config/<area>/`, where the area is `model`, `visuals` or
+Config files go in `<folder>/<area>/`, where the area is `model`, `visuals` or
 `connectors`. Java code for an area goes in the matching package,
 `com.pixlabs.archi.enterprisetoolkit.<area>`.
+
+There are two config folders with the same layout:
+
+* `config/`: the configuration the build reads. It is git-ignored, so each client
+  keeps only their own; never commit it.
+* `sampleconfig/`: the sample configuration, in git. The build copies any of its
+  files missing from `config/` into `config/` (existing files are never changed).
+
+When you create a new config file, add it to both `sampleconfig/` and `config/`.
+When you change the shape of an existing config (a new or renamed field), update the
+file in both folders.
 
 ## Version
 

@@ -1,1 +1,5 @@
 target/
+
+# Client configuration: read by the build, never committed. New files appear here
+# from sampleconfig/ when the plugin is built (see pom.xml, "config-seed").
+/config/
