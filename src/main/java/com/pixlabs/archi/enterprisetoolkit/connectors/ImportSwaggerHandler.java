@@ -73,19 +73,22 @@ public class ImportSwaggerHandler extends AbstractHandler {
     private static String importOne(IApplicationInterface api, IDiagramModelArchimateObject onView, SwaggerImport.Config config,
             RepositoryConnector connector, Shell shell) {
         String name = "\"" + api.getName() + "\"";
-        Object[] result = new Object[1];
-        BusyIndicator.showWhile(shell.getDisplay(), () -> {
-            try {
-                result[0] = SwaggerImport.fetch(api, config, connector);
+        // From the swagger property, or the repository's answer
+        Object[] result = busy(shell, () -> SwaggerImport.locationOf(api, config) != null
+                ? SwaggerImport.fetch(api, config, connector) : SwaggerImport.ask(api, connector));
+        if(result[0] instanceof SwaggerImport.Answer answer) {
+            // Several items came back: ask which one to use (outside the busy cursor)
+            RepositoryConnector.Item item = null;
+            if(!answer.choices().isEmpty()) {
+                item = ItemChooser.choose(shell, "Import Swagger",
+                        "The repository returned " + answer.choices().size() + " items for " + name + ". Choose the one to import:", answer.choices());
+                if(item == null) {
+                    return name + ": nothing imported (no item chosen).";
+                }
             }
-            catch(InterruptedException ex) {
-                Thread.currentThread().interrupt();
-                result[0] = ex;
-            }
-            catch(Exception ex) {
-                result[0] = ex;
-            }
-        });
+            RepositoryConnector.Item chosen = item;
+            result = busy(shell, () -> SwaggerImport.use(answer, chosen, config));
+        }
         if(result[0] instanceof Exception ex) {
             String location = SwaggerImport.locationOf(api, config);
             return "Could not import " + name + (location != null ? " from " + location : "") + ":\n" + ex.getMessage();
@@ -111,6 +114,28 @@ public class ImportSwaggerHandler extends AbstractHandler {
         }
         String summary = summary(name, location, plan, onView != null) + "\nRead from " + location + ".";
         return fetched.note() == null ? summary : summary + "\n" + fetched.note();
+    }
+
+    private interface Work {
+        Object run() throws Exception;
+    }
+
+    /** Runs the work with a busy cursor; the result or the exception is in [0]. */
+    private static Object[] busy(Shell shell, Work work) {
+        Object[] result = new Object[1];
+        BusyIndicator.showWhile(shell.getDisplay(), () -> {
+            try {
+                result[0] = work.run();
+            }
+            catch(InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                result[0] = ex;
+            }
+            catch(Exception ex) {
+                result[0] = ex;
+            }
+        });
+        return result;
     }
 
     static String summary(String name, String location, SwaggerImport.Plan plan, boolean fromView) {

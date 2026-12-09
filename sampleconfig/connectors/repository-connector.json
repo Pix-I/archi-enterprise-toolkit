@@ -14,6 +14,7 @@
 		"elementType" :"application-interface",
 		"sourceType" : "kind=API,",
 		"sourceFilter" : "metadata.cleanName=%element.name%",
+		"differentiator" : "metadata.name",
 		"paths" : [{
 			"attribute" : "swagger",
 			"path" : "items.metadata.spec.definition"

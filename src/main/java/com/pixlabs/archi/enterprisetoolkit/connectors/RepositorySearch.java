@@ -61,6 +61,29 @@ public final class RepositorySearch {
         return out.toString();
     }
 
+    /** The answer split into items by the entry's differentiator, or null (not JSON, no list, or no differentiator). */
+    public static RepositoryConnector.Items items(RepositoryConnector.Result result, RepositoryConnector.Rule rule) {
+        if(!result.ok() || rule.differentiator() == null || result.body() == null || result.body().isBlank()) {
+            return null;
+        }
+        try {
+            return RepositoryConnector.split(Json.parse(result.body()), rule.differentiator());
+        }
+        catch(RuntimeException ex) {
+            return null;
+        }
+    }
+
+    /** The status line, then only the chosen item, indented. */
+    public static String format(RepositoryConnector.Result result, RepositoryConnector.Items items, RepositoryConnector.Item item) {
+        StringBuilder out = new StringBuilder();
+        out.append("HTTP ").append(result.status()).append(result.ok() ? " OK" : "").append("\n").append("URL: ").append(result.uri()).append("\n\n")
+           .append(items.items().size()).append(" results; showing ").append(item.label())
+           .append(" (").append(items.items().indexOf(item) + 1).append(" of ").append(items.items().size()).append(")\n\n");
+        pretty(item.value(), 0, out);
+        return out.toString();
+    }
+
     static void pretty(Object value, int depth, StringBuilder out) {
         String indent = "  ".repeat(depth + 1);
         String closing = "  ".repeat(depth);

@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -166,15 +167,56 @@ public final class SwaggerImport {
     }
 
     /**
+     * The repository's answer for an interface, before an item is chosen: items is set
+     * when the entry has a differentiator and the answer holds a list of items.
+     */
+    public record Answer(String path, String from, URI uri, Object answer, RepositoryConnector.Items items) {
+
+        /** The items to choose from, or an empty list when there is nothing to choose. */
+        public List<RepositoryConnector.Item> choices() {
+            return items == null || items.items().size() < 2 ? List.of() : items.items();
+        }
+    }
+
+    /** Picks one of several items (e.g. a pop-up); null when the user cancels. */
+    public interface Chooser {
+        RepositoryConnector.Item choose(List<RepositoryConnector.Item> items);
+    }
+
+    /**
      * The interface's Swagger: from the location in its swagger property when it has one,
      * otherwise from the repository, through the connector's first application-interface
-     * entry with a "swagger" path. Null when neither applies.
+     * entry with a "swagger" path. Null when neither applies. When the answer holds several
+     * items (see the entry's differentiator), chooser picks one; without a chooser the
+     * first is used.
+     *
+     * @throws CancellationException when the chooser returns null
      */
-    public static Fetched fetch(IApplicationInterface api, Config config, RepositoryConnector connector) throws Exception {
+    public static Fetched fetch(IApplicationInterface api, Config config, RepositoryConnector connector, Chooser chooser) throws Exception {
         String location = locationOf(api, config);
         if(location != null) {
             return new Fetched(Swagger.parse(read(location, config)), location, null);
         }
+        Answer answer = ask(api, connector);
+        if(answer == null) {
+            return null;
+        }
+        RepositoryConnector.Item item = null;
+        if(!answer.choices().isEmpty() && chooser != null) {
+            item = chooser.choose(answer.choices());
+            if(item == null) {
+                throw new CancellationException("No item was chosen.");
+            }
+        }
+        return use(answer, item, config);
+    }
+
+    public static Fetched fetch(IApplicationInterface api, Config config, RepositoryConnector connector) throws Exception {
+        return fetch(api, config, connector, null);
+    }
+
+    /** Calls the repository for the interface. Null when the connector has no "swagger" path for interfaces. */
+    public static Answer ask(IApplicationInterface api, RepositoryConnector connector) throws IOException {
         RepositoryConnector.Rule rule = connector == null ? null : connector.ruleWith(api, SWAGGER_ATTRIBUTE);
         if(rule == null) {
             return null;
@@ -187,7 +229,6 @@ public final class SwaggerImport {
         catch(RepositoryConnector.MissingValueException ex) {
             throw new IOException("Could not build the repository call: " + ex.getMessage() + ".");
         }
-        String from = "the repository (" + request.uri() + ")";
         RepositoryConnector.Result result = connector.call(request);
         if(result.error() != null) {
             throw new IOException("The repository call failed: " + result.error() + ".\nURL: " + request.uri());
@@ -202,12 +243,38 @@ public final class SwaggerImport {
         catch(RuntimeException ex) {
             throw new IOException("The repository's answer is not JSON (" + ex.getMessage() + ").\nURL: " + request.uri());
         }
-        List<Object> found = RepositoryConnector.values(answer, path);
-        if(found.isEmpty()) {
-            throw new IOException("The repository's answer has no Swagger at \"" + path + "\".\nURL: " + request.uri());
+        RepositoryConnector.Items items = RepositoryConnector.split(answer, rule.differentiator());
+        return new Answer(path, "the repository (" + request.uri() + ")", request.uri(), answer, items);
+    }
+
+    /** Reads the Swagger from the answer: from the given item, or the first one when item is null. */
+    public static Fetched use(Answer answer, RepositoryConnector.Item item, Config config) throws IOException, InterruptedException {
+        String path = answer.path();
+        List<Object> found;
+        String note = null;
+        String from = answer.from();
+        if(answer.items() != null && !answer.items().items().isEmpty()) {
+            List<RepositoryConnector.Item> items = answer.items().items();
+            RepositoryConnector.Item used = item != null ? item : items.get(0);
+            if(items.size() > 1) {
+                note = item != null ? "Chosen: " + used.label() + " (one of " + items.size() + " items)."
+                        : items.size() + " items found: the first one (" + used.label() + ") was used.";
+            }
+            found = answer.items().values(answer.answer(), used, path);
+            if(found.isEmpty()) {
+                throw new IOException("\"" + used.label() + "\" has no Swagger at \"" + path + "\".\nURL: " + answer.uri());
+            }
+            from = from + ", " + used.label();
         }
-        String note = found.size() > 1 && found.stream().distinct().count() > 1
-                ? found.size() + " Swaggers found at \"" + path + "\": the first one was used." : null;
+        else {
+            found = RepositoryConnector.values(answer.answer(), path);
+            if(found.isEmpty()) {
+                throw new IOException("The repository's answer has no Swagger at \"" + path + "\".\nURL: " + answer.uri());
+            }
+            if(found.size() > 1 && found.stream().distinct().count() > 1) {
+                note = found.size() + " Swaggers found at \"" + path + "\": the first one was used.";
+            }
+        }
         Object definition = found.get(0);
         if(definition instanceof Map<?, ?>) {
             return new Fetched(Swagger.from(definition), from, note);

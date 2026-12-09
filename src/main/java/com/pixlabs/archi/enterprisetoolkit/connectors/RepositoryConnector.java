@@ -45,14 +45,47 @@ public final class RepositoryConnector {
      * How to look up one element type. paths: where each attribute is in the response
      * JSON, e.g. swagger -> items.metadata.spec.definition (see {@link #values(Object, String)}).
      */
-    public record Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths) {
+    public record Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths, String differentiator) {
 
         public Rule {
             paths = paths == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(paths));
+            differentiator = differentiator == null || differentiator.isBlank() ? null : differentiator.strip();
+        }
+
+        public Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths) {
+            this(elementType, sourceType, sourceFilter, paths, null);
         }
 
         public Rule(String elementType, String sourceType, String sourceFilter) {
-            this(elementType, sourceType, sourceFilter, Map.of());
+            this(elementType, sourceType, sourceFilter, Map.of(), null);
+        }
+    }
+
+    /** One item of a list answer: its label (the differentiator's value) and the item itself. */
+    public record Item(String label, Object value) {
+    }
+
+    /**
+     * A list answer split into its items. listPath is where the list is in the answer
+     * ("" when the answer itself is the list), e.g. "items".
+     */
+    public record Items(String listPath, List<Item> items) {
+
+        /**
+         * Where a path of the whole answer is inside one item: items.metadata.spec.definition
+         * -> metadata.spec.definition. Null when the path is not inside the list.
+         */
+        public String inItem(String path) {
+            if(listPath.isEmpty()) {
+                return path;
+            }
+            return path.startsWith(listPath + ".") ? path.substring(listPath.length() + 1) : null;
+        }
+
+        /** The values at a path of the whole answer, looked up only in the given item when the path is inside the list. */
+        public List<Object> values(Object answer, Item item, String path) {
+            String inside = inItem(path);
+            return inside == null ? RepositoryConnector.values(answer, path) : RepositoryConnector.values(item.value(), inside);
         }
     }
 
@@ -133,7 +166,8 @@ public final class RepositoryConnector {
                     Element path = (Element)pathNodes.item(j);
                     paths.put(path.getAttribute("attribute"), path.getAttribute("path"));
                 }
-                rules.add(new Rule(sync.getAttribute("elementType"), sync.getAttribute("sourceType"), sync.getAttribute("sourceFilter"), paths));
+                rules.add(new Rule(sync.getAttribute("elementType"), sync.getAttribute("sourceType"), sync.getAttribute("sourceFilter"), paths,
+                        sync.getAttribute("differentiator")));
             }
             return new RepositoryConnector(root.getAttribute("source"), headers, rules);
         }
@@ -242,6 +276,58 @@ public final class RepositoryConnector {
             }
         }
         return result;
+    }
+
+    /**
+     * Splits an answer into items: the first list of objects (the answer itself, or a list
+     * inside it, looked for level by level) in which an object has the differentiator.
+     * Each item is labelled with the differentiator's value; repeated labels get " (2)",
+     * " (3)"..., and items without it are labelled "(item n)". Null when there is no such list.
+     */
+    public static Items split(Object answer, String differentiator) {
+        if(differentiator == null || differentiator.isBlank()) {
+            return null;
+        }
+        List<Map.Entry<String, Object>> level = new ArrayList<>();
+        level.add(Map.entry("", answer == null ? "" : answer));
+        while(!level.isEmpty()) {
+            List<Map.Entry<String, Object>> next = new ArrayList<>();
+            for(Map.Entry<String, Object> entry : level) {
+                if(entry.getValue() instanceof List<?> list) {
+                    if(list.stream().anyMatch(item -> item instanceof Map<?, ?> && !values(item, differentiator).isEmpty())) {
+                        return new Items(entry.getKey(), label(list, differentiator));
+                    }
+                }
+                else if(entry.getValue() instanceof Map<?, ?> map) {
+                    for(Map.Entry<?, ?> child : map.entrySet()) {
+                        if(child.getValue() != null) {
+                            String path = entry.getKey().isEmpty() ? String.valueOf(child.getKey()) : entry.getKey() + "." + child.getKey();
+                            next.add(Map.entry(path, child.getValue()));
+                        }
+                    }
+                }
+            }
+            level = next;
+        }
+        return null;
+    }
+
+    private static List<Item> label(List<?> list, String differentiator) {
+        List<Item> items = new ArrayList<>();
+        Map<String, Integer> seen = new java.util.HashMap<>();
+        int n = 0;
+        for(Object value : list) {
+            n++;
+            List<Object> found = values(value, differentiator);
+            String label = found.isEmpty() || found.get(0) instanceof Map || found.get(0) instanceof List
+                    ? "(item " + n + ")" : String.valueOf(found.get(0)).strip();
+            if(label.isEmpty()) {
+                label = "(item " + n + ")";
+            }
+            int count = seen.merge(label, 1, Integer::sum);
+            items.add(new Item(count == 1 ? label : label + " (" + count + ")", value));
+        }
+        return items;
     }
 
     private static void collect(Object value, String name, List<Object> into) {

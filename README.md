@@ -108,3 +108,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   Java objects are refused.
 * Client configuration: the build reads the git-ignored `config/` folder, so each client sees only their own
   configuration, and copies into it any new file from the sample configuration in `sampleconfig/`.
+* Choosing among repository items (connectors): a repository connector entry can have a `differentiator`, the path
+  inside each item of the value that tells items apart (e.g. `"differentiator": "metadata.name"` for
+  application interfaces). When the repository answers with a list (e.g. `"items": [...]`), the answer is split into
+  its items, and if there are several, a pop-up lists them by that value (with a filter) and asks which one to use:
+  Import Swagger imports the chosen item's Swagger, and Search repository shows only the chosen item (Cancel shows
+  the whole answer). A single item is used without asking.

@@ -161,6 +161,19 @@ public final class SearchRepositoryDialog extends Dialog {
         }
     }
 
+    /** The answer as text; when it holds several items, asks which one to show (cancel shows them all). */
+    private String text(RepositoryConnector.Rule rule, RepositoryConnector.Result answer) {
+        RepositoryConnector.Items items = RepositorySearch.items(answer, rule);
+        if(items != null && items.items().size() > 1) {
+            RepositoryConnector.Item item = ItemChooser.choose(getShell(), "Search repository",
+                    "The repository returned " + items.items().size() + " items. Choose the one to show (Cancel shows them all):", items.items());
+            if(item != null) {
+                return RepositorySearch.format(answer, items, item);
+            }
+        }
+        return RepositorySearch.format(answer);
+    }
+
     /** Runs the query in the background so the window stays responsive. */
     private void search() {
         RepositoryConnector.Rule rule = selected();
@@ -180,11 +193,11 @@ public final class SearchRepositoryDialog extends Dialog {
         result.setText("Searching " + request.uri() + " ...");
         var display = getShell().getDisplay();
         Thread worker = new Thread(() -> {
-            String text = RepositorySearch.format(connector.call(request));
+            RepositoryConnector.Result answer = connector.call(request);
             display.asyncExec(() -> {
                 running = false;
                 if(result != null && !result.isDisposed()) {
-                    result.setText(text);
+                    result.setText(text(rule, answer));
                     updateButtons();
                 }
             });

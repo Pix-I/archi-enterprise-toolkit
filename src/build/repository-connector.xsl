@@ -7,7 +7,8 @@
        <header name="Authorization" value="..."/>
        <header name="Accept" value="application/json"/>
        <sync elementType="ApplicationComponent" sourceType="kind=component," sourceFilter="metadata.name=%element.name%"/>
-       <sync elementType="ApplicationInterface" sourceType="kind=API," sourceFilter="metadata.cleanName=%element.name%">
+       <sync elementType="ApplicationInterface" sourceType="kind=API," sourceFilter="metadata.cleanName=%element.name%"
+             differentiator="metadata.name">
           <path attribute="swagger" path="items.metadata.spec.definition"/>
        </sync>
     </repositoryConnector>
@@ -16,8 +17,13 @@
     {
       "sourceConfig": { "source": "<base URL>", "<header name>": "<header value>", ... },
       "sync": [ { "elementType": "application-component", "sourceType": "...", "sourceFilter": "...",
+                  "differentiator": "metadata.name",
                   "paths": [ { "attribute": "swagger", "path": "items.metadata.spec.definition" } ] } ]
     }
+
+  "differentiator" is optional: when the answer holds a list of items (e.g. "items": [...]),
+  the path, inside each item, of the value that tells them apart (names separated by dots).
+  When several items come back, the user is asked which one to use, by that value.
 
   "paths" is optional: where each attribute is found in the response JSON, as names
   separated by dots. Where the response has a list, the rest of the path is looked up in
@@ -93,6 +99,10 @@
             <xsl:if test="exists($entry?paths) and not($entry?paths instance of array(*))">
                <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "paths" must be an array of { "attribute": ..., "path": ... }.</xsl:message>
             </xsl:if>
+            <xsl:if test="exists($entry?differentiator) and (not($entry?differentiator instance of xs:string)
+                          or not(matches(normalize-space($entry?differentiator), '^[^.\s]+(\.[^.\s]+)*$')))">
+               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "differentiator" must be names separated by dots, such as metadata.name.</xsl:message>
+            </xsl:if>
             <xsl:variable name="paths" select="if (exists($entry?paths)) then $entry?paths?* else ()"/>
             <xsl:for-each select="$paths">
                <xsl:variable name="n" select="position()"/>
@@ -110,6 +120,9 @@
             </xsl:for-each>
             <xsl:for-each select="$resolved">
                <sync elementType="{.}" sourceType="{$entry?sourceType}" sourceFilter="{$entry?sourceFilter}">
+                  <xsl:if test="exists($entry?differentiator)">
+                     <xsl:attribute name="differentiator" select="normalize-space($entry?differentiator)"/>
+                  </xsl:if>
                   <xsl:for-each select="$paths">
                      <path attribute="{normalize-space(.?attribute)}" path="{normalize-space(.?path)}"/>
                   </xsl:for-each>
