@@ -147,6 +147,9 @@ public class ImportSwaggerHandler extends AbstractHandler {
         if(swagger.baseUrl() != null) {
             out.append("\nBase URL: ").append(swagger.baseUrl());
         }
+        for(String note : swagger.notes()) {
+            out.append("\n").append(note);
+        }
         if(fromView) {
             if(plan.placed() > 0) {
                 out.append("\n").append(plan.placed()).append(plan.placed() == 1 ? " service was" : " services were").append(" added to the view.");

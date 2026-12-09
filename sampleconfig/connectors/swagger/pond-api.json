@@ -1,0 +1,66 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pond API",
+    "version": "1.0.0",
+    "description": "Sample OpenAPI 3.1 file: a relative server URL, a path item kept in components and referenced with $ref, and a webhook."
+  },
+  "servers": [
+    {
+      "url": "/pond"
+    }
+  ],
+  "paths": {
+    "/ponds/{pondId}/ducks": {
+      "$ref": "#/components/pathItems/PondDucks"
+    },
+    "/ponds/{pondId}/feed": {
+      "post": {
+        "operationId": "feedDucks",
+        "summary": "Throw bread to the ducks of a pond",
+        "responses": {
+          "202": {
+            "description": "Feeding started"
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "duckArrived": {
+      "post": {
+        "operationId": "duckArrived",
+        "summary": "Sent when a duck lands on a pond",
+        "responses": {
+          "200": {
+            "description": "Received"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "pathItems": {
+      "PondDucks": {
+        "get": {
+          "operationId": "listPondDucks",
+          "summary": "List the ducks on a pond",
+          "responses": {
+            "200": {
+              "description": "The ducks"
+            }
+          }
+        },
+        "delete": {
+          "operationId": "shooDucks",
+          "summary": "Shoo every duck off a pond",
+          "responses": {
+            "204": {
+              "description": "Pond empty"
+            }
+          }
+        }
+      }
+    }
+  }
+}

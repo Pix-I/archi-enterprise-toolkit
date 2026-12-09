@@ -195,7 +195,7 @@ public final class SwaggerImport {
     public static Fetched fetch(IApplicationInterface api, Config config, RepositoryConnector connector, Chooser chooser) throws Exception {
         String location = locationOf(api, config);
         if(location != null) {
-            return new Fetched(Swagger.parse(read(location, config)), location, null);
+            return new Fetched(Swagger.parse(read(location, config)).resolvedAgainst(location), location, null);
         }
         Answer answer = ask(api, connector);
         if(answer == null) {
@@ -283,7 +283,7 @@ public final class SwaggerImport {
             String trimmed = text.strip();
             String lower = trimmed.toLowerCase(Locale.ROOT);
             if((lower.startsWith("http://") || lower.startsWith("https://")) && !trimmed.contains("\n")) {
-                return new Fetched(Swagger.parse(read(trimmed, config)), from + " -> " + trimmed, note);
+                return new Fetched(Swagger.parse(read(trimmed, config)).resolvedAgainst(trimmed), from + " -> " + trimmed, note);
             }
             return new Fetched(Swagger.parse(trimmed), from, note); // JSON or YAML text
         }

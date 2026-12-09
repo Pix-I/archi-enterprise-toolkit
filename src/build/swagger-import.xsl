@@ -19,7 +19,8 @@
       "methodColours": { "GET": "#D4EDDA", ... }   fill colour of the services on views, per method (optional)
     }
 
-  Each sample must be a Swagger 2.0 or OpenAPI 3 JSON object with "paths".
+  Each sample must be a Swagger 2.0 or OpenAPI 3.x JSON object with "paths" (or, from
+  OpenAPI 3.1, only "webhooks").
 
   The input document is ignored. XSLT 3.0: run by Saxon-HE at build time (see pom.xml).
 -->
@@ -34,7 +35,8 @@
    <xsl:param name="samplesDir" as="xs:string" required="yes"/>
    <xsl:param name="samples" as="xs:string" required="yes"/>
 
-   <xsl:variable name="methods" select="('GET', 'PUT', 'POST', 'DELETE', 'OPTIONS', 'HEAD', 'PATCH', 'TRACE')"/>
+   <!-- QUERY is new in OpenAPI 3.2 -->
+   <xsl:variable name="methods" select="('GET', 'PUT', 'POST', 'DELETE', 'OPTIONS', 'HEAD', 'PATCH', 'TRACE', 'QUERY')"/>
 
    <xsl:template match="/">
       <xsl:variable name="json" select="parse-json(unparsed-text($config))"/>
@@ -71,8 +73,8 @@
             <xsl:variable name="sample" select="parse-json(unparsed-text($samplesDir || '/' || encode-for-uri($file)))"/>
             <xsl:if test="not($sample instance of map(*))
                           or not($sample?swagger instance of xs:string or $sample?openapi instance of xs:string)
-                          or not($sample?paths instance of map(*))">
-               <xsl:message terminate="yes">swagger/<xsl:value-of select="$file"/>: a sample must be a Swagger 2.0 or OpenAPI 3 JSON object with "swagger" or "openapi" and "paths".</xsl:message>
+                          or not($sample?paths instance of map(*) or ($sample?openapi instance of xs:string and $sample?webhooks instance of map(*)))">
+               <xsl:message terminate="yes">swagger/<xsl:value-of select="$file"/>: a sample must be a Swagger 2.0 or OpenAPI 3 JSON object with "swagger" or "openapi" and "paths" (or, from OpenAPI 3.1, "webhooks").</xsl:message>
             </xsl:if>
             <sample name="{replace($file, '\.json$', '')}" title="{string($sample?info?title)}"/>
          </xsl:for-each>

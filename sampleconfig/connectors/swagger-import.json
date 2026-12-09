@@ -8,6 +8,7 @@
     "POST": "#D6E4F5",
     "PUT": "#FCE5C7",
     "PATCH": "#E9DDF5",
-    "DELETE": "#F7D4D4"
+    "DELETE": "#F7D4D4",
+    "QUERY": "#D4F1F4"
   }
 }
