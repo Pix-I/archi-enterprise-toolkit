@@ -31,6 +31,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.features"
             name="%features.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
+            name="%applyFrameworks.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.setVital"
             name="%setVital.label">
          <!-- The value's name; absent means clear -->
@@ -98,6 +101,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.features"
             class="com.pixlabs.archi.enterprisetoolkit.FeaturesHandler"/>
+      <!-- Model: Apply frameworks (config/model/frameworks.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
+            class="com.pixlabs.archi.enterprisetoolkit.model.ApplyFrameworksHandler"/>
       <!-- Model: Set vital (config/model/vital.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setVital"
@@ -204,6 +211,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Apply frameworks: link elements to their framework's zone (config/model/frameworks.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
+                  label="%applyFrameworks.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Find duplicates: elements of the same type with the same name -->
@@ -342,6 +358,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Apply frameworks: link elements to their framework's zone (config/model/frameworks.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
+                  label="%applyFrameworks.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Find duplicates: elements of the same type with the same name -->

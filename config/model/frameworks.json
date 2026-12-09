@@ -1,0 +1,16 @@
+{
+  "elementType": "application-component",
+  "propertyName": "framework",
+  "frameworks": [
+    {
+      "framework": "Java",
+      "relationship": "serving",
+      "zone": { "elementType": "node", "name": "K8-cluster" }
+    },
+    {
+      "framework": ".NET",
+      "relationship": "serving",
+      "zone": { "elementType": "node", "name": "Windows-servers" }
+    }
+  ]
+}

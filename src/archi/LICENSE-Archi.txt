@@ -1,6 +1,7 @@
-src/archi/viewpoints.xml is copied unchanged from Archi 5.12
-(com.archimatetool.model/model/viewpoints.xml) under the licence below.
-Refresh it when a new Archi version changes its built-in viewpoints.
+src/archi/viewpoints.xml, relationships.xml and relationships-keys.xml are copied
+unchanged from Archi 5.12 (com.archimatetool.model/model/) under the licence below.
+Refresh them when a new Archi version changes its built-in viewpoints or its
+relationship rules.
 
 Copyright (c) 2013-2026 Phillip Beauvoir, Jean-Baptiste Sarrodie, The Open Group
 

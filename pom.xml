@@ -34,7 +34,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.20.0</version>
+  <version>1.21.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -47,6 +47,7 @@
     <default.properties.file>${project.basedir}/config/model/defaultProperties.json</default.properties.file>
     <status.notes.file>${project.basedir}/config/visuals/statusNotes.json</status.notes.file>
     <incompatible.properties.file>${project.basedir}/config/model/incompatible-properties.json</incompatible.properties.file>
+    <frameworks.file>${project.basedir}/config/model/frameworks.json</frameworks.file>
     <rules.file>${project.basedir}/config/model/rules.json</rules.file>
     <vital.file>${project.basedir}/config/model/vital.json</vital.file>
     <swagger.import.file>${project.basedir}/config/connectors/swagger-import.json</swagger.import.file>
@@ -252,6 +253,27 @@
                 <copy todir="${project.build.outputDirectory}/swagger">
                   <fileset dir="${swagger.samples.dir}" includes="*.json"/>
                 </copy>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/model/frameworks.json into frameworks.xml (checked against Archi's relationship rules) -->
+          <execution>
+            <id>frameworks</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${frameworks.file}" property="frameworks.url"/>
+                <makeurl file="${project.basedir}/src/archi/relationships-keys.xml" property="relationships.keys.url"/>
+                <xslt in="${project.basedir}/src/archi/relationships.xml"
+                      out="${project.build.outputDirectory}/frameworks.xml"
+                      style="${project.basedir}/src/build/frameworks.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="frameworks" expression="${frameworks.url}"/>
+                  <param name="keys" expression="${relationships.keys.url}"/>
+                </xslt>
               </target>
             </configuration>
           </execution>

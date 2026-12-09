@@ -22,6 +22,7 @@ public final class Features {
         SET_VITAL("setVital", "Set vital", "Model", "Archi Toolbox > Set vital, with its marker on views"),
         CHECK_RULES("checkRules", "Check rules", "Model", "Archi Toolbox > Check rules (connection rules per viewpoint)"),
         CHECK_PROPERTIES("checkProperties", "Check properties", "Model", "Archi Toolbox > Check properties (incompatible properties)"),
+        FRAMEWORKS("frameworks", "Apply frameworks", "Model", "Archi Toolbox > Apply frameworks (zones from frameworks.json)"),
         DUPLICATE_NAMES("duplicateNames", "Duplicate names", "Model", "Merge offer after a rename, and Archi Toolbox > Find duplicates"),
         STATUS_NOTES("statusNotes", "Status notes", "Visuals", "Archi Toolbox > Status notes"),
         EXPORT_HTML("exportHtml", "Export to HTML", "Visuals", "File > Export and Archi Toolbox > Export to HTML"),

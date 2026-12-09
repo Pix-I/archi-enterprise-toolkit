@@ -77,6 +77,14 @@ Configuration files are in `config/`, grouped by specialisation:
   Importing again updates names and adds new endpoints; removed ones are kept and reported. Property names and
   colours are set in `config/connectors/swagger-import.json`. Undo works as usual.
 * Features: "Features..." in the plugin's top menu opens a window listing the plugin's Java features (default
-  properties, Set vital, Check rules, Check properties, duplicate names, Status notes, Export to HTML, Sync, Import
-  Swagger) with a check box each. A switched-off feature disappears from the menus and stops acting automatically;
-  the choice applies straight away and is kept in Archi's preferences. Everything is on by default.
+  properties, Set vital, Check rules, Check properties, Apply frameworks, duplicate names, Status notes, Export to
+  HTML, Sync, Import Swagger) with a check box each. A switched-off feature disappears from the menus and stops
+  acting automatically; the choice applies straight away and is kept in Archi's preferences. Everything is on by
+  default.
+* Apply frameworks (model): "Archi Toolbox > Apply frameworks" in the right-click menus looks at the selected
+  elements (or those on a view or in a folder) of the type set in `config/model/frameworks.json` that have a
+  `framework` property, e.g. an application component with framework Java. Each configured framework names a zone
+  element (e.g. the node "K8-cluster"), which is reused if it exists (case ignored) or created, and a relationship
+  from the zone to the element (e.g. serving), added unless it is there already. On every view showing the element,
+  the element is put inside the zone, which is drawn around it when the view does not show it yet, or grown to fit.
+  The build checks that Archi allows each relationship. Undo works as usual.
