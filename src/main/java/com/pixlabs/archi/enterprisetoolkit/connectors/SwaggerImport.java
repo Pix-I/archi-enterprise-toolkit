@@ -264,15 +264,30 @@ public final class SwaggerImport {
             }
             found = answer.items().values(answer.answer(), used, path);
             if(found.isEmpty()) {
-                String inside = answer.items().inItem(path);
-                String why = inside == null ? RepositoryConnector.whereMissing(answer.answer(), path) : RepositoryConnector.whereMissing(used.value(), inside);
-                throw logged("\"" + used.label() + "\" has no Swagger at \"" + path + "\"" + (why == null ? "." : ": " + why)
-                        + "\nURL: " + answer.uri(), inside == null ? answer.answer() : used.value());
+                String inside = answer.items().inItem(used.value(), path);
+                String why = RepositoryConnector.whereMissing(used.value(), inside);
+                throw logged("\"" + used.label() + "\" has no Swagger at \"" + inside + "\"" + (why == null ? "." : ": " + why)
+                        + "\nURL: " + answer.uri(), used.value());
             }
             from = from + ", " + used.label();
         }
         else {
             found = RepositoryConnector.values(answer.answer(), path);
+            // no differentiator: read the path from within each object of the answer's list
+            RepositoryConnector.Items list = found.isEmpty() ? RepositoryConnector.firstList(answer.answer()) : null;
+            if(list != null) {
+                found = new ArrayList<>();
+                for(RepositoryConnector.Item each : list.items()) {
+                    found.addAll(RepositoryConnector.inItemValues(each.value(), list.listPath(), path));
+                }
+                if(found.isEmpty() && !list.items().isEmpty()) {
+                    Object first = list.items().get(0).value();
+                    String inside = list.inItem(first, path);
+                    String why = RepositoryConnector.whereMissing(first, inside);
+                    throw logged("The repository's answer has no Swagger at \"" + inside + "\" in its items"
+                            + (why == null ? "." : ": in the first one, " + why) + "\nURL: " + answer.uri(), answer.answer());
+                }
+            }
             if(found.isEmpty()) {
                 String why = RepositoryConnector.whereMissing(answer.answer(), path);
                 throw logged("The repository's answer has no Swagger at \"" + path + "\"" + (why == null ? "." : ": " + why)

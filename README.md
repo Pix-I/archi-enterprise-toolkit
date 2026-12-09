@@ -123,3 +123,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   its items, and if there are several, a pop-up lists them by that value (with a filter) and asks which one to use:
   Import Swagger imports the chosen item's Swagger, and Search repository shows only the chosen item (Cancel shows
   the whole answer). A single item is used without asking.
+* Swagger paths read within each item (connectors): when the repository answers with a list of objects, Import
+  Swagger reads the `paths` from within each object, so `items.metadata.spec.definition` and
+  `metadata.spec.definition` both find the chosen item's `metadata.spec.definition`. This works whether the list
+  is under a name (`"items": [...]`, even deeper down) or is the answer itself, with or without a differentiator,
+  and never takes a Swagger from an item other than the one used.

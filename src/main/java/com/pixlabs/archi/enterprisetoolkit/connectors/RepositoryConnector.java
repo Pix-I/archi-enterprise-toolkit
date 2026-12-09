@@ -72,20 +72,29 @@ public final class RepositoryConnector {
     public record Items(String listPath, List<Item> items) {
 
         /**
-         * Where a path of the whole answer is inside one item: items.metadata.spec.definition
-         * -> metadata.spec.definition. Null when the path is not inside the list.
+         * Where a path is inside one item, read from within the item: items.metadata.spec.definition
+         * -> metadata.spec.definition. See {@link RepositoryConnector#itemPath}.
          */
-        public String inItem(String path) {
-            if(listPath.isEmpty()) {
-                return path;
-            }
-            return path.startsWith(listPath + ".") ? path.substring(listPath.length() + 1) : null;
+        public String inItem(Object item, String path) {
+            return itemPath(item, listPath, path);
         }
 
-        /** The values at a path of the whole answer, looked up only in the given item when the path is inside the list. */
+        /**
+         * The values at a path, read from within the given item: the path may be written from the
+         * item (metadata.spec.definition) or from the answer (items.metadata.spec.definition).
+         * A path that is outside the list is read from the whole answer.
+         */
         public List<Object> values(Object answer, Item item, String path) {
-            String inside = inItem(path);
-            return inside == null ? RepositoryConnector.values(answer, path) : RepositoryConnector.values(item.value(), inside);
+            List<Object> found = inItemValues(item.value(), listPath, path);
+            if(!found.isEmpty()) {
+                return found;
+            }
+            // only a path that starts outside the list (e.g. "total" next to "items") reads the
+            // whole answer: never another item's value
+            String first = path.split("\\.", 2)[0];
+            boolean outside = !listPath.isEmpty() && !first.equals(listPath.split("\\.", 2)[0])
+                    && answer instanceof Map<?, ?> map && map.get(first) != null;
+            return outside ? RepositoryConnector.values(answer, path) : List.of();
         }
     }
 
@@ -328,6 +337,88 @@ public final class RepositoryConnector {
             items.add(new Item(count == 1 ? label : label + " (" + count + ")", value));
         }
         return items;
+    }
+
+    /**
+     * The ways a path can be read from within one item of the list at listPath ("" when the
+     * answer itself is the list), most likely first: with the list's path or name taken off
+     * (items.metadata.spec.definition -> metadata.spec.definition), then as written, then, for an
+     * answer that is a list, without its first name (which then names the list).
+     */
+    static List<String> itemPaths(String listPath, String path) {
+        java.util.LinkedHashSet<String> paths = new java.util.LinkedHashSet<>();
+        if(!listPath.isEmpty() && path.startsWith(listPath + ".")) {
+            paths.add(path.substring(listPath.length() + 1));
+        }
+        String listName = listPath.substring(listPath.lastIndexOf('.') + 1);
+        if(!listName.isEmpty() && path.startsWith(listName + ".")) {
+            paths.add(path.substring(listName.length() + 1));
+        }
+        paths.add(path);
+        if(listPath.isEmpty() && path.contains(".")) {
+            paths.add(path.substring(path.indexOf('.') + 1));
+        }
+        return List.copyOf(paths);
+    }
+
+    /** The values at a path read from within one item (see {@link #itemPaths}): the first way that finds something. */
+    public static List<Object> inItemValues(Object item, String listPath, String path) {
+        for(String inside : itemPaths(listPath, path)) {
+            List<Object> found = values(item, inside);
+            if(!found.isEmpty()) {
+                return found;
+            }
+        }
+        return List.of();
+    }
+
+    /**
+     * The path as read from within the item, for messages: the first way whose first name the
+     * item has, else the first way.
+     */
+    public static String itemPath(Object item, String listPath, String path) {
+        List<String> paths = itemPaths(listPath, path);
+        for(String inside : paths) {
+            if(item instanceof Map<?, ?> map && map.get(inside.split("\\.", 2)[0]) != null) {
+                return inside;
+            }
+        }
+        return paths.get(0);
+    }
+
+    /**
+     * The first list of objects in the answer (the answer itself, or the nearest one inside it),
+     * as items labelled "(item n)"; null when there is none. Used when no differentiator is set.
+     */
+    public static Items firstList(Object answer) {
+        List<Map.Entry<String, Object>> level = new ArrayList<>();
+        level.add(Map.entry("", answer == null ? "" : answer));
+        while(!level.isEmpty()) {
+            List<Map.Entry<String, Object>> next = new ArrayList<>();
+            for(Map.Entry<String, Object> entry : level) {
+                if(entry.getValue() instanceof List<?> list) {
+                    if(list.stream().anyMatch(item -> item instanceof Map<?, ?>)) {
+                        List<Item> items = new ArrayList<>();
+                        for(int i = 0; i < list.size(); i++) {
+                            if(list.get(i) instanceof Map<?, ?>) {
+                                items.add(new Item("(item " + (i + 1) + ")", list.get(i)));
+                            }
+                        }
+                        return new Items(entry.getKey(), items);
+                    }
+                }
+                else if(entry.getValue() instanceof Map<?, ?> map) {
+                    for(Map.Entry<?, ?> child : map.entrySet()) {
+                        if(child.getValue() != null) {
+                            String path = entry.getKey().isEmpty() ? String.valueOf(child.getKey()) : entry.getKey() + "." + child.getKey();
+                            next.add(Map.entry(path, child.getValue()));
+                        }
+                    }
+                }
+            }
+            level = next;
+        }
+        return null;
     }
 
     /**
