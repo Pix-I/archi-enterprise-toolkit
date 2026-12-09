@@ -88,7 +88,7 @@ public class ExportHtmlHandler extends AbstractHandler {
     }
 
     /** The views the command applies to, in model tree order. */
-    static List<IDiagramModel> viewsToExport(IWorkbenchPart part, ISelection selection) {
+    public static List<IDiagramModel> viewsToExport(IWorkbenchPart part, ISelection selection) {
         if(part instanceof IDiagramModelEditor editor && editor.getModel() != null) {
             return List.of(editor.getModel());
         }

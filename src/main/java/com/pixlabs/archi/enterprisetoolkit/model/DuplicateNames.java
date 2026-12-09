@@ -90,27 +90,47 @@ public final class DuplicateNames {
         if(element.getArchimateModel() == null || name.isEmpty()) {
             return List.of();
         }
-        List<String> bracketed = bracketed(element.getName());
         List<IArchimateElement> same = new ArrayList<>();
         List<IArchimateElement> related = new ArrayList<>();
         for(IArchimateElement other : candidates) {
-            if(other == element || other.eClass() != element.eClass() || other.getArchimateModel() != element.getArchimateModel()) {
+            if(other == element || other.getArchimateModel() != element.getArchimateModel()) {
                 continue;
             }
-            String otherName = normalise(other.getName());
-            if(otherName.isEmpty()) {
-                continue;
-            }
-            if(otherName.equals(name)) {
+            Match match = match(element, other);
+            if(match == Match.SAME_NAME) {
                 same.add(other);
             }
-            else if(bracketed.stream().anyMatch(b -> containsWord(otherName, b))
-                    || bracketed(other.getName()).contains(name)) {
+            else if(match == Match.BRACKETS) {
                 related.add(other);
             }
         }
         same.addAll(related);
         return same;
+    }
+
+    /** How two elements' names match (they must also be of the same type). */
+    public enum Match {
+        NONE, SAME_NAME, BRACKETS
+    }
+
+    /** Whether other could be a duplicate of element, in any model: same type and a matching name. */
+    public static Match match(IArchimateElement element, IArchimateElement other) {
+        if(other.eClass() != element.eClass()) {
+            return Match.NONE;
+        }
+        String name = normalise(element.getName());
+        String otherName = normalise(other.getName());
+        if(name.isEmpty() || otherName.isEmpty()) {
+            return Match.NONE;
+        }
+        if(otherName.equals(name)) {
+            return Match.SAME_NAME;
+        }
+        if(bracketed(element.getName()).stream().anyMatch(b -> containsWord(otherName, b))
+                || bracketed(other.getName()).contains(name)) {
+            return Match.BRACKETS;
+        }
+        return Match.NONE;
     }
 
     /** "Customer Relationship Management (CRM) [Sales]" -> ["crm", "sales"] */

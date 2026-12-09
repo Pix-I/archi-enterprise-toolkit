@@ -37,6 +37,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
             name="%applyFrameworks.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
+            name="%importIntoModel.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.setVital"
             name="%setVital.label">
          <!-- The value's name; absent means clear -->
@@ -112,6 +115,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
             class="com.pixlabs.archi.enterprisetoolkit.model.ApplyFrameworksHandler"/>
+      <!-- Model: Import into other model (views, merging possible duplicates) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
+            class="com.pixlabs.archi.enterprisetoolkit.model.ImportIntoModelHandler"/>
       <!-- Model: Set vital (config/model/vital.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setVital"
@@ -245,6 +252,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="duplicateNames" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Import into other model: the open view -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
+                  label="%importIntoModel.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="importIntoModel" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Set vital: only for the element types in config/model/vital.json -->
@@ -392,6 +408,25 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="duplicateNames" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Import into other model: views and folders of views -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
+                  label="%importIntoModel.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="importIntoModel" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <or>
+                              <instanceof value="com.archimatetool.model.IDiagramModel"/>
+                              <instanceof value="com.archimatetool.model.IFolder"/>
+                           </or>
+                        </iterate>
+                     </with>
+                  </and>
                </visibleWhen>
             </command>
             <!-- Set vital: only for the element types in config/model/vital.json -->

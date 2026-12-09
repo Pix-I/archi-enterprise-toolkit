@@ -95,7 +95,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   called with the interface's name, and its `paths` say where the Swagger is in the answer (`"attribute": "swagger"`,
   `"path": "items.metadata.spec.definition"`). The Swagger found there can be JSON, YAML or a URL.
 * Features: "Features..." in the plugin's top menu opens a window listing the plugin's Java features (default
-  properties, Set vital, Check rules, Check properties, Apply frameworks, duplicate names, Status notes, Export to
+  properties, Set vital, Check rules, Check properties, Apply frameworks, duplicate names, Import into other
+  model, Status notes, Export to
   HTML, Sync, Search repository, Import Swagger) with a check box each. A switched-off feature disappears from the
   menus and stops acting automatically; the choice applies straight away and is kept in Archi's preferences.
   Everything is on by default.
@@ -128,3 +129,13 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `metadata.spec.definition` both find the chosen item's `metadata.spec.definition`. This works whether the list
   is under a name (`"items": [...]`, even deeper down) or is the answer itself, with or without a differentiator,
   and never takes a Swagger from an item other than the one used.
+* Import into other model (model): "Archi Toolbox > Import into other model..." on a view, several views or a folder
+  of views (in the model tree), or on an open view, copies the views into another open model. A window asks which
+  model, and lists the elements that look like elements already there (same type, and the same name or a match on
+  the text in brackets, as in Find duplicates, or the same element by id). Ticked ones are merged: the imported view
+  uses the existing element, which gets the properties it does not have and the documentation if it has none.
+  Same name and same element are ticked by default, bracket matches are not, and an element with several matches
+  has a list to pick from. The other elements are copied. A relationship that already exists between the same two
+  elements is reused; the others are copied. Copies keep their folders (created by name if missing),
+  specializations (reused by name and type, or copied) and images. Links to views that are not imported are left
+  out and reported. The import is one step in the other model's Edit > Undo, and the imported views are opened.
