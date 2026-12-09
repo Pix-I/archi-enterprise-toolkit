@@ -2,40 +2,42 @@ package com.pixlabs.archi.enterprisetoolkit.model;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.eclipse.core.runtime.ILog;
-import org.eclipse.draw2d.geometry.Dimension;
+import org.eclipse.gef.EditPart;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.FontData;
-import org.eclipse.gef.EditPart;
+import org.eclipse.swt.widgets.Display;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import com.archimatetool.editor.model.IArchiveManager;
 import com.archimatetool.editor.ui.FontFactory;
-import com.archimatetool.editor.ui.factory.IGraphicalObjectUIProvider;
-import com.archimatetool.editor.ui.factory.ObjectUIFactory;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateFactory;
-import com.archimatetool.model.IBounds;
+import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IDiagramModelArchimateComponent;
 import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IDiagramModelNote;
 import com.archimatetool.model.IDiagramModelObject;
+import com.archimatetool.model.IIconic;
 import com.archimatetool.model.IProperty;
-import com.archimatetool.model.ITextAlignment;
-import com.archimatetool.model.ITextPosition;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
  * "Set vital": sets the vital property (e.g. Vital = global) on elements of the
- * allowed types, and shows the value's marker (e.g. a red heart) in the top-right
- * corner of those elements on every view.
+ * allowed types, and shows the value's marker (e.g. a red heart) as the image of
+ * those elements on every view, in the top-right corner, where Archi keeps it however
+ * the element is resized.
  * <p>
  * The property name, allowed element types and values come from
  * config/model/vital.json, which the build turns into /vital.xml inside this bundle.
@@ -44,14 +46,15 @@ public final class Vital {
 
     static final String CONFIG = "/vital.xml";
 
-    /** Marks the marker notes this feature added, so they can be replaced or removed later. */
+    /**
+     * Marks the elements on views whose image is this feature's marker (its value is the
+     * vital value), so it can be replaced or removed later. Markers from earlier versions
+     * were notes with this mark.
+     */
     static final String FEATURE = "enterprisetoolkit.vitalMarker";
 
     /** How much bigger than normal the marker is drawn: 1.79 = 79% bigger than Archi's view font. */
     static final float MARKER_SCALE = 1.79f;
-    /** The marker's box: 22 px before it was scaled up, now 39 px. */
-    static final int MARKER_SIZE = Math.round(22 * MARKER_SCALE);
-    static final int INSET = 2;
 
     /** One configured value; marker and colour are null when the value has no marker. */
     public record Value(String name, String marker, String colour) {
@@ -149,12 +152,42 @@ public final class Vital {
      * the property, and the marker on every view the elements appear on.
      */
     List<EditsCommand.Edit> editsFor(List<IArchimateElement> elements, Value value) {
+        return editsFor(elements, value, Vital::archiveImage, new ArrayList<>());
+    }
+
+    /**
+     * As above, with the marker image from images; problems gets a line for each place a
+     * marker could not be shown (e.g. the element already has its own image there).
+     */
+    List<EditsCommand.Edit> editsFor(List<IArchimateElement> elements, Value value, Images images, List<String> problems) {
         List<EditsCommand.Edit> edits = new ArrayList<>();
+        Map<IArchimateModel, String> paths = new HashMap<>();
         for(IArchimateElement element : elements) {
             propertyEdit(element, value == null ? null : value.name(), edits);
+            String path = null;
+            if(value != null && value.marker() != null && element.getArchimateModel() != null) {
+                IArchimateModel model = element.getArchimateModel();
+                if(!paths.containsKey(model)) {
+                    String found = null;
+                    try {
+                        found = images.pathFor(model, value);
+                    }
+                    catch(Exception ex) {
+                        try {
+                            ILog.of(Vital.class).error("Could not draw the " + value.name() + " marker", ex);
+                        }
+                        catch(RuntimeException noLog) {
+                            // Eclipse's log is not available (outside Archi)
+                        }
+                        problems.add("Could not draw the " + value.name() + " marker: " + ex.getMessage());
+                    }
+                    paths.put(model, found);
+                }
+                path = paths.get(model);
+            }
             for(IDiagramModelArchimateComponent component : element.getReferencingDiagramComponents()) {
                 if(component instanceof IDiagramModelArchimateObject object) {
-                    markerEdits(object, value, edits);
+                    markerEdits(object, value, path, problems, edits);
                 }
             }
         }
@@ -188,8 +221,10 @@ public final class Vital {
         }
     }
 
-    /** Replaces the element's marker on one view: old markers go, the value's marker (if any) is added top-right. */
-    private void markerEdits(IDiagramModelArchimateObject object, Value value, List<EditsCommand.Edit> edits) {
+    /** Replaces the element's marker on one view: the value's marker (if any) becomes the element's image, top-right. */
+    private void markerEdits(IDiagramModelArchimateObject object, Value value, String imagePath, List<String> problems,
+            List<EditsCommand.Edit> edits) {
+        // Markers from earlier versions were notes inside the element: remove them
         for(IDiagramModelObject child : List.copyOf(object.getChildren())) {
             if(child instanceof IDiagramModelNote note && note.getFeatures().getString(FEATURE, null) != null) {
                 int[] index = new int[1];
@@ -199,29 +234,77 @@ public final class Vital {
                 }, () -> object.getChildren().add(Math.min(index[0], object.getChildren().size()), note)));
             }
         }
-        if(value != null && value.marker() != null) {
-            IDiagramModelNote marker = createMarker(value, widthOf(object));
-            edits.add(new EditsCommand.Edit(() -> object.getChildren().add(marker), () -> object.getChildren().remove(marker)));
+
+        String oldFeature = object.getFeatures().getString(FEATURE, null);
+        boolean ours = oldFeature != null;
+        String oldPath = object.getImagePath();
+        int oldPosition = object.getImagePosition();
+        int oldSource = object.getImageSource();
+        boolean wanted = value != null && value.marker() != null && imagePath != null;
+        if(wanted) {
+            if(!ours && ((oldPath != null && !oldPath.isBlank()) || showsSpecializationImage(object))) {
+                String view = object.getDiagramModel() == null ? "a view" : "\"" + object.getDiagramModel().getName() + "\"";
+                problems.add(object.getArchimateElement().getName() + " already has its own image on " + view + ": no marker added there.");
+                return;
+            }
+            if(imagePath.equals(oldPath) && oldPosition == IIconic.ICON_POSITION_TOP_RIGHT
+                    && oldSource == IDiagramModelArchimateObject.IMAGE_SOURCE_CUSTOM && value.name().equals(oldFeature)) {
+                return; // already showing this marker
+            }
+            edits.add(new EditsCommand.Edit(() -> {
+                object.setImageSource(IDiagramModelArchimateObject.IMAGE_SOURCE_CUSTOM);
+                object.setImagePath(imagePath);
+                object.setImagePosition(IIconic.ICON_POSITION_TOP_RIGHT);
+                object.getFeatures().putString(FEATURE, value.name());
+            }, () -> restore(object, oldSource, oldPath, oldPosition, oldFeature)));
+        }
+        else if(ours) {
+            edits.add(new EditsCommand.Edit(() -> {
+                object.setImagePath(null);
+                object.getFeatures().remove(FEATURE);
+            }, () -> restore(object, oldSource, oldPath, oldPosition, oldFeature)));
         }
     }
 
-    static IDiagramModelNote createMarker(Value value, int elementWidth) {
-        IDiagramModelNote note = IArchimateFactory.eINSTANCE.createDiagramModelNote();
-        note.setContent(value.marker());
-        note.setBounds(Math.max(0, elementWidth - MARKER_SIZE - INSET), INSET, MARKER_SIZE, MARKER_SIZE);
-        note.setFont(markerFont());
-        note.setFontColor(value.colour());
-        note.setTextAlignment(ITextAlignment.TEXT_ALIGNMENT_CENTER);
-        note.setTextPosition(ITextPosition.TEXT_POSITION_CENTRE);
-        note.setBorderType(IDiagramModelNote.BORDER_NONE);
-        note.setAlpha(0); // no fill: only the symbol shows
-        note.setLineAlpha(0);
-        note.getFeatures().putString(FEATURE, value.name());
-        return note;
+    /** True when the element shows its specialization's image on this view (Archi's default when there is one). */
+    static boolean showsSpecializationImage(IDiagramModelArchimateObject object) {
+        return object.getImageSource() == IDiagramModelArchimateObject.IMAGE_SOURCE_PROFILE
+                && object.getArchimateElement() != null && object.getArchimateElement().getPrimaryProfile() != null
+                && object.getArchimateElement().getPrimaryProfile().getImagePath() != null;
+    }
+
+    private static void restore(IDiagramModelArchimateObject object, int source, String path, int position, String feature) {
+        object.setImageSource(source);
+        object.setImagePath(path);
+        object.setImagePosition(position);
+        if(feature == null) {
+            object.getFeatures().remove(FEATURE);
+        }
+        else {
+            object.getFeatures().putString(FEATURE, feature);
+        }
+    }
+
+    // ---------------------------------------------------------------- marker images
+
+    /** The image path, in a model, of a value's marker image (adding the image to the model when needed). */
+    public interface Images {
+        String pathFor(IArchimateModel model, Value value) throws Exception;
+    }
+
+    /** Draws the marker and stores it in the model's images, where Archi keeps images added to views. Call on the UI thread. */
+    static String archiveImage(IArchimateModel model, Value value) throws Exception {
+        if(!(model.getAdapter(IArchiveManager.class) instanceof IArchiveManager archive)) {
+            throw new IllegalStateException("the model has no image store");
+        }
+        Display display = Display.getCurrent() != null ? Display.getCurrent() : Display.getDefault();
+        byte[] png = MarkerImage.png(display, value.marker(), value.colour(), markerFont());
+        // Same image, same name: Archi keeps one copy however many elements show it
+        return archive.addByteContentEntry("images/" + UUID.nameUUIDFromBytes(png) + ".png", png);
     }
 
     /** Archi's default view font, MARKER_SCALE times its size (e.g. 9 pt -> 16 pt). */
-    static String markerFont() {
+    static FontData markerFont() {
         FontData base;
         try {
             base = FontFactory.getDefaultUserViewFontData();
@@ -229,26 +312,6 @@ public final class Vital {
         catch(RuntimeException | LinkageError ex) {
             base = new FontData("Segoe UI", 9, SWT.NORMAL); // outside Archi: Archi's usual default
         }
-        return new FontData(base.getName(), Math.round(base.getHeight() * MARKER_SCALE), base.getStyle()).toString();
-    }
-
-    /** The element's width on the view; -1 in the model means Archi's default size for that type. */
-    static int widthOf(IDiagramModelArchimateObject object) {
-        IBounds bounds = object.getBounds();
-        if(bounds != null && bounds.getWidth() > 0) {
-            return bounds.getWidth();
-        }
-        try {
-            if(ObjectUIFactory.INSTANCE.getProvider(object.getArchimateElement()) instanceof IGraphicalObjectUIProvider provider) {
-                Dimension size = provider.getDefaultSize();
-                if(size != null && size.width > 0) {
-                    return size.width;
-                }
-            }
-        }
-        catch(RuntimeException ex) {
-            // Archi's UI factory not available (e.g. outside Archi): use the usual default width
-        }
-        return 120;
+        return new FontData(base.getName(), Math.round(base.getHeight() * MARKER_SCALE), base.getStyle());
     }
 }

@@ -51,7 +51,10 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Set vital (model): "Archi Toolbox > Set vital" in the right-click menus, shown only for the element types listed
   in `config/model/vital.json` (read when the plugin is built), sets the vital property to one of the configured
   values or clears it. A value can have a marker: "global" puts a red heart in the top-right corner of the element
-  on every view, "scope" has none. Undo works as usual.
+  on every view, "scope" has none. The marker is the element's image (Archi's image setting, top-right), so it
+  stays in the corner however the element is resized, and Archi hides the small ArchiMate icon while it is shown.
+  An element that already has its own image on a view keeps it there (Set vital says so). Hearts added as notes by
+  earlier versions are replaced when Set vital is run again. Undo works as usual.
 * Check rules (model): "Archi Toolbox > Check rules" in the right-click menus checks the connections on a view (or
   on every view in a folder) against the rules for the view's viewpoint in `config/model/rules.json`, read when
   the plugin is built. A rule gives the source element type and properties, the connection type, the target

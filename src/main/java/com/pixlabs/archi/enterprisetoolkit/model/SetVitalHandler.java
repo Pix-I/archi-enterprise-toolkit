@@ -44,12 +44,16 @@ public class SetVitalHandler extends AbstractHandler {
             }
         }
         String label = value == null ? "Clear " + vital.propertyName() : "Set " + vital.propertyName() + " to " + value.name();
+        List<String> problems = new java.util.ArrayList<>();
         for(Map.Entry<IArchimateModel, List<IArchimateElement>> entry : byModel.entrySet()) {
-            EditsCommand command = new EditsCommand(label, vital.editsFor(entry.getValue(), value));
+            EditsCommand command = new EditsCommand(label, vital.editsFor(entry.getValue(), value, Vital::archiveImage, problems));
             CommandStack stack = (CommandStack)entry.getKey().getAdapter(CommandStack.class);
             if(command.canExecute() && stack != null) {
                 stack.execute(command);
             }
+        }
+        if(!problems.isEmpty()) {
+            org.eclipse.jface.dialogs.MessageDialog.openWarning(HandlerUtil.getActiveShell(event), label, String.join("\n", problems));
         }
         return null;
     }
