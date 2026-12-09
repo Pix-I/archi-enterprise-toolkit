@@ -68,3 +68,11 @@ Configuration files are in `config/`, grouped by specialisation:
   searches Archi's usual folder (`C:\Program Files\Archimate Tool` on Windows, `/Applications/Archi.app` on
   macOS, `~/Archi` on Linux) and uses the newest Archi version it finds there. To search another folder, build
   with `-Darchi.home=<folder>`; to use one install directly, build with `-Darchi.plugins=<Archi's plugins folder>`.
+* Import Swagger (connectors): "Archi Toolbox > Import Swagger" on an application interface reads the Swagger
+  (2.0 or OpenAPI 3, JSON) named in its `swagger` property: an http(s) URL, a file path, or a sample bundled from
+  `config/connectors/swagger/` (`demo-api`, `deco-api`). Each endpoint becomes an application service, named after
+  its operation id (else its summary), with `http-method` and `path` properties and an assignment from the
+  interface; the API's base URL is written to the interface's `base-url` property. Run from a view, the services
+  are laid out in a grid below the interface, coloured by HTTP method and labelled with method and path.
+  Importing again updates names and adds new endpoints; removed ones are kept and reported. Property names and
+  colours are set in `config/connectors/swagger-import.json`. Undo works as usual.

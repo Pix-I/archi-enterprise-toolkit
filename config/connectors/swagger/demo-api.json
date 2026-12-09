@@ -1,0 +1,35 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Demo API",
+    "description": "Sample Swagger 2.0 API about ducks, bundled with the plugin for trying the Swagger import.",
+    "version": "1.0.0"
+  },
+  "schemes": ["https"],
+  "host": "demo.example.com",
+  "basePath": "/v1",
+  "produces": ["application/json"],
+  "paths": {
+    "/ducks": {
+      "get": {
+        "operationId": "listDucks",
+        "summary": "List all ducks in the pond",
+        "responses": { "200": { "description": "The ducks" } }
+      },
+      "post": {
+        "operationId": "adoptDuck",
+        "summary": "Adopt a new duck",
+        "parameters": [ { "in": "body", "name": "duck", "required": true, "schema": { "type": "object" } } ],
+        "responses": { "201": { "description": "The adopted duck" } }
+      }
+    },
+    "/ducks/{duckId}/quack": {
+      "get": {
+        "operationId": "getDuckQuack",
+        "summary": "Hear a duck quack",
+        "parameters": [ { "in": "path", "name": "duckId", "required": true, "type": "string" } ],
+        "responses": { "200": { "description": "The quack" } }
+      }
+    }
+  }
+}

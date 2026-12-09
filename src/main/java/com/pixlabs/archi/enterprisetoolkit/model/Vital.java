@@ -27,6 +27,7 @@ import com.archimatetool.model.IDiagramModelObject;
 import com.archimatetool.model.IProperty;
 import com.archimatetool.model.ITextAlignment;
 import com.archimatetool.model.ITextPosition;
+import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
  * "Set vital": sets the vital property (e.g. Vital = global) on elements of the
@@ -50,9 +51,6 @@ public final class Vital {
     public record Value(String name, String marker, String colour) {
     }
 
-    /** A reversible change to the model, applied by {@link VitalCommand}. */
-    record Edit(Runnable apply, Runnable revert) {
-    }
 
     private static Vital instance;
 
@@ -144,8 +142,8 @@ public final class Vital {
      * The edits that give the elements this value (or clear it when value is null):
      * the property, and the marker on every view the elements appear on.
      */
-    List<Edit> editsFor(List<IArchimateElement> elements, Value value) {
-        List<Edit> edits = new ArrayList<>();
+    List<EditsCommand.Edit> editsFor(List<IArchimateElement> elements, Value value) {
+        List<EditsCommand.Edit> edits = new ArrayList<>();
         for(IArchimateElement element : elements) {
             propertyEdit(element, value == null ? null : value.name(), edits);
             for(IDiagramModelArchimateComponent component : element.getReferencingDiagramComponents()) {
@@ -157,7 +155,7 @@ public final class Vital {
         return edits;
     }
 
-    private void propertyEdit(IArchimateElement element, String newValue, List<Edit> edits) {
+    private void propertyEdit(IArchimateElement element, String newValue, List<EditsCommand.Edit> edits) {
         IProperty existing = null;
         for(IProperty property : element.getProperties()) {
             if(propertyName.equals(property.getKey())) {
@@ -167,12 +165,12 @@ public final class Vital {
         }
         if(existing == null && newValue != null) {
             IProperty added = IArchimateFactory.eINSTANCE.createProperty(propertyName, newValue);
-            edits.add(new Edit(() -> element.getProperties().add(added), () -> element.getProperties().remove(added)));
+            edits.add(new EditsCommand.Edit(() -> element.getProperties().add(added), () -> element.getProperties().remove(added)));
         }
         else if(existing != null && newValue == null) {
             IProperty removed = existing;
             int[] index = new int[1];
-            edits.add(new Edit(() -> {
+            edits.add(new EditsCommand.Edit(() -> {
                 index[0] = element.getProperties().indexOf(removed);
                 element.getProperties().remove(removed);
             }, () -> element.getProperties().add(Math.min(index[0], element.getProperties().size()), removed)));
@@ -180,16 +178,16 @@ public final class Vital {
         else if(existing != null && !newValue.equals(existing.getValue())) {
             IProperty changed = existing;
             String oldValue = existing.getValue();
-            edits.add(new Edit(() -> changed.setValue(newValue), () -> changed.setValue(oldValue)));
+            edits.add(new EditsCommand.Edit(() -> changed.setValue(newValue), () -> changed.setValue(oldValue)));
         }
     }
 
     /** Replaces the element's marker on one view: old markers go, the value's marker (if any) is added top-right. */
-    private void markerEdits(IDiagramModelArchimateObject object, Value value, List<Edit> edits) {
+    private void markerEdits(IDiagramModelArchimateObject object, Value value, List<EditsCommand.Edit> edits) {
         for(IDiagramModelObject child : List.copyOf(object.getChildren())) {
             if(child instanceof IDiagramModelNote note && note.getFeatures().getString(FEATURE, null) != null) {
                 int[] index = new int[1];
-                edits.add(new Edit(() -> {
+                edits.add(new EditsCommand.Edit(() -> {
                     index[0] = object.getChildren().indexOf(note);
                     object.getChildren().remove(note);
                 }, () -> object.getChildren().add(Math.min(index[0], object.getChildren().size()), note)));
@@ -197,7 +195,7 @@ public final class Vital {
         }
         if(value != null && value.marker() != null) {
             IDiagramModelNote marker = createMarker(value, widthOf(object));
-            edits.add(new Edit(() -> object.getChildren().add(marker), () -> object.getChildren().remove(marker)));
+            edits.add(new EditsCommand.Edit(() -> object.getChildren().add(marker), () -> object.getChildren().remove(marker)));
         }
     }
 

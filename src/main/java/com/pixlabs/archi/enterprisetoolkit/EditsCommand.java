@@ -1,15 +1,22 @@
-package com.pixlabs.archi.enterprisetoolkit.model;
+package com.pixlabs.archi.enterprisetoolkit;
 
 import java.util.List;
 
 import org.eclipse.gef.commands.Command;
 
-/** Applies the Set vital edits as one step on Archi's undo stack. */
-class VitalCommand extends Command {
+/**
+ * A list of model changes applied as one step on Archi's undo stack.
+ * Used by Set vital, the duplicate merge and the Swagger import.
+ */
+public class EditsCommand extends Command {
 
-    private final List<Vital.Edit> edits;
+    /** One reversible change to the model. */
+    public record Edit(Runnable apply, Runnable revert) {
+    }
 
-    VitalCommand(String label, List<Vital.Edit> edits) {
+    private final List<Edit> edits;
+
+    public EditsCommand(String label, List<Edit> edits) {
         super(label); // shown in Edit > Undo / Redo
         this.edits = List.copyOf(edits);
     }

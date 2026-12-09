@@ -1,0 +1,32 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Deco API",
+    "description": "Sample OpenAPI 3 API about decoy ducks, bundled with the plugin for trying the Swagger import.",
+    "version": "2.1.0"
+  },
+  "servers": [
+    { "url": "https://{environment}.deco.example.com/api", "variables": { "environment": { "default": "prod" } } }
+  ],
+  "paths": {
+    "/decoys/{decoyId}": {
+      "get": {
+        "operationId": "getDecoy",
+        "summary": "Get a decoy duck",
+        "parameters": [ { "in": "path", "name": "decoyId", "required": true, "schema": { "type": "string" } } ],
+        "responses": { "200": { "description": "The decoy" } }
+      },
+      "put": {
+        "summary": "Repaint a decoy duck",
+        "parameters": [ { "in": "path", "name": "decoyId", "required": true, "schema": { "type": "string" } } ],
+        "responses": { "200": { "description": "The repainted decoy" } }
+      },
+      "delete": {
+        "operationId": "retireDecoy",
+        "summary": "Retire a decoy duck",
+        "parameters": [ { "in": "path", "name": "decoyId", "required": true, "schema": { "type": "string" } } ],
+        "responses": { "204": { "description": "Retired" } }
+      }
+    }
+  }
+}

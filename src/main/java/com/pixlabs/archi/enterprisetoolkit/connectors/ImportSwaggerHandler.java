@@ -1,0 +1,152 @@
+package com.pixlabs.archi.enterprisetoolkit.connectors;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.eclipse.core.commands.AbstractHandler;
+import org.eclipse.core.commands.ExecutionEvent;
+import org.eclipse.core.runtime.ILog;
+import org.eclipse.gef.EditPart;
+import org.eclipse.gef.commands.CommandStack;
+import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.jface.viewers.ISelection;
+import org.eclipse.jface.viewers.IStructuredSelection;
+import org.eclipse.swt.custom.BusyIndicator;
+import org.eclipse.swt.widgets.Shell;
+import org.eclipse.ui.handlers.HandlerUtil;
+
+import com.archimatetool.model.IApplicationInterface;
+import com.archimatetool.model.IApplicationService;
+import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+
+/**
+ * "Import Swagger" in the Archi Toolbox submenu, for application interfaces:
+ * imports each selected interface's Swagger (see {@link SwaggerImport}) as one
+ * undoable step per interface, and reports what changed.
+ */
+public class ImportSwaggerHandler extends AbstractHandler {
+
+    @Override
+    public Object execute(ExecutionEvent event) {
+        Shell shell = HandlerUtil.getActiveShell(event);
+        SwaggerImport.Config config;
+        try {
+            config = SwaggerImport.config();
+        }
+        catch(Exception ex) {
+            ILog.of(ImportSwaggerHandler.class).error("Could not read the Swagger import configuration", ex);
+            MessageDialog.openError(shell, "Import Swagger", "Could not read the Swagger import configuration:\n" + ex.getMessage());
+            return null;
+        }
+
+        Map<IApplicationInterface, IDiagramModelArchimateObject> interfaces = interfaces(HandlerUtil.getCurrentSelection(event));
+        if(interfaces.isEmpty()) {
+            MessageDialog.openInformation(shell, "Import Swagger", "Select an application interface.");
+            return null;
+        }
+
+        List<String> report = new ArrayList<>();
+        for(Map.Entry<IApplicationInterface, IDiagramModelArchimateObject> entry : interfaces.entrySet()) {
+            report.add(importOne(entry.getKey(), entry.getValue(), config, shell));
+        }
+        String text = String.join("\n\n", report);
+        if(text.contains("Could not") || text.contains("has no")) {
+            MessageDialog.openWarning(shell, "Import Swagger", text);
+        }
+        else {
+            MessageDialog.openInformation(shell, "Import Swagger", text);
+        }
+        return null;
+    }
+
+    private static String importOne(IApplicationInterface api, IDiagramModelArchimateObject onView, SwaggerImport.Config config, Shell shell) {
+        String name = "\"" + api.getName() + "\"";
+        String location = SwaggerImport.locationOf(api, config);
+        if(location == null) {
+            return name + " has no \"" + config.swaggerProperty() + "\" property. Add one with the Swagger's URL, a file path"
+                    + (config.samples().isEmpty() ? "." : ", or a bundled sample: " + String.join(", ", config.samples()) + ".");
+        }
+
+        Object[] result = new Object[1];
+        BusyIndicator.showWhile(shell.getDisplay(), () -> {
+            try {
+                result[0] = Swagger.parse(SwaggerImport.read(location, config));
+            }
+            catch(InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                result[0] = ex;
+            }
+            catch(Exception ex) {
+                result[0] = ex;
+            }
+        });
+        if(result[0] instanceof Exception ex) {
+            return "Could not import " + name + " from " + location + ":\n" + ex.getMessage();
+        }
+
+        SwaggerImport.Plan plan = SwaggerImport.plan(api, (Swagger)result[0], onView, config);
+        if(!plan.edits().isEmpty()) {
+            EditsCommand command = new EditsCommand("Import Swagger into " + api.getName(), plan.edits());
+            if(api.getArchimateModel().getAdapter(CommandStack.class) instanceof CommandStack stack) {
+                stack.execute(command);
+            }
+            else {
+                command.execute();
+            }
+        }
+        return summary(name, location, plan, onView != null);
+    }
+
+    static String summary(String name, String location, SwaggerImport.Plan plan, boolean fromView) {
+        StringBuilder out = new StringBuilder();
+        Swagger swagger = plan.swagger();
+        out.append(name).append(": ").append(swagger.endpoints().size()).append(swagger.endpoints().size() == 1 ? " endpoint" : " endpoints")
+           .append(" in ").append(swagger.title() == null ? location : swagger.title()).append(" - ")
+           .append(plan.added()).append(" added, ").append(plan.updated()).append(" updated, ").append(plan.unchanged()).append(" unchanged.");
+        if(swagger.baseUrl() != null) {
+            out.append("\nBase URL: ").append(swagger.baseUrl());
+        }
+        if(fromView) {
+            if(plan.placed() > 0) {
+                out.append("\n").append(plan.placed()).append(plan.placed() == 1 ? " service was" : " services were").append(" added to the view.");
+            }
+        }
+        else if(plan.added() > 0) {
+            out.append("\nRun it from a view to place the services on that view.");
+        }
+        if(!plan.gone().isEmpty()) {
+            out.append("\nNo longer in the Swagger (kept in the model): ")
+               .append(String.join(", ", plan.gone().stream().map(IApplicationService::getName).toList())).append(".");
+        }
+        return out.toString();
+    }
+
+    /** The selected application interfaces, each with its place on the view when selected on a view. */
+    static Map<IApplicationInterface, IDiagramModelArchimateObject> interfaces(ISelection selection) {
+        Map<IApplicationInterface, IDiagramModelArchimateObject> result = new LinkedHashMap<>();
+        if(selection instanceof IStructuredSelection structured) {
+            for(Object item : structured.toList()) {
+                IApplicationInterface api = interfaceOf(item);
+                if(api != null) {
+                    Object object = item instanceof EditPart part ? part.getModel() : item;
+                    IDiagramModelArchimateObject onView = object instanceof IDiagramModelArchimateObject o ? o : null;
+                    if(!result.containsKey(api) || result.get(api) == null) {
+                        result.put(api, onView);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    static IApplicationInterface interfaceOf(Object item) {
+        Object object = item instanceof EditPart part ? part.getModel() : item;
+        if(object instanceof IDiagramModelArchimateObject diagramObject) {
+            object = diagramObject.getArchimateConcept();
+        }
+        return object instanceof IApplicationInterface api ? api : null;
+    }
+}

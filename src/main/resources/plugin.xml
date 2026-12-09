@@ -25,6 +25,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
             name="%findDuplicates.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.importSwagger"
+            name="%importSwagger.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.setVital"
             name="%setVital.label">
          <!-- The value's name; absent means clear -->
@@ -43,6 +46,13 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="vitalApplicable"
             class="com.pixlabs.archi.enterprisetoolkit.model.VitalPropertyTester"/>
+      <!-- Connectors: "swaggerImportable" is true for application interfaces -->
+      <propertyTester
+            id="com.pixlabs.archi.enterprisetoolkit.swaggerPropertyTester"
+            type="java.lang.Object"
+            namespace="com.pixlabs.archi.enterprisetoolkit"
+            properties="swaggerImportable"
+            class="com.pixlabs.archi.enterprisetoolkit.connectors.SwaggerPropertyTester"/>
    </extension>
 
    <extension point="org.eclipse.ui.handlers">
@@ -70,6 +80,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
             class="com.pixlabs.archi.enterprisetoolkit.model.FindDuplicatesHandler"/>
+      <!-- Connectors: Import Swagger (config/connectors/swagger-import.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
+            class="com.pixlabs.archi.enterprisetoolkit.connectors.ImportSwaggerHandler"/>
       <!-- Model: Set vital (config/model/vital.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setVital"
@@ -123,6 +137,19 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.sync"
                   label="%sync.label"
                   style="push"/>
+            <!-- Import Swagger: application interfaces (config/connectors/swagger-import.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
+                  label="%importSwagger.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.swaggerImportable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </visibleWhen>
+            </command>
             <!-- Check rules: the view's connections against config/model/rules.json -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
@@ -210,6 +237,19 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.sync"
                   label="%sync.label"
                   style="push"/>
+            <!-- Import Swagger: application interfaces (config/connectors/swagger-import.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
+                  label="%importSwagger.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.swaggerImportable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </visibleWhen>
+            </command>
             <!-- Check rules: ArchiMate views and folders of views -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"

@@ -34,6 +34,7 @@ import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IFolder;
 import com.archimatetool.model.IProperty;
 import com.archimatetool.model.util.IModelContentListener;
+import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
  * Finds elements of the same type with the same name, and merges them.
@@ -143,8 +144,8 @@ public final class DuplicateNames {
      * appended, and duplicate is deleted. Relationships between the two are deleted
      * (they would connect keep to itself).
      */
-    static List<Vital.Edit> mergeEdits(IArchimateElement duplicate, IArchimateElement keep) {
-        List<Vital.Edit> edits = new ArrayList<>();
+    static List<EditsCommand.Edit> mergeEdits(IArchimateElement duplicate, IArchimateElement keep) {
+        List<EditsCommand.Edit> edits = new ArrayList<>();
 
         Set<IArchimateRelationship> relationships = new LinkedHashSet<>(duplicate.getSourceRelationships());
         relationships.addAll(duplicate.getTargetRelationships());
@@ -157,13 +158,13 @@ public final class DuplicateNames {
                 deleteRelationship(relationship, edits);
             }
             else {
-                edits.add(new Vital.Edit(() -> relationship.connect(newSource, newTarget), () -> relationship.connect(source, target)));
+                edits.add(new EditsCommand.Edit(() -> relationship.connect(newSource, newTarget), () -> relationship.connect(source, target)));
             }
         }
 
         for(IDiagramModelArchimateComponent component : List.copyOf(duplicate.getReferencingDiagramComponents())) {
             if(component instanceof IDiagramModelArchimateObject object) {
-                edits.add(new Vital.Edit(() -> object.setArchimateElement(keep), () -> object.setArchimateElement(duplicate)));
+                edits.add(new EditsCommand.Edit(() -> object.setArchimateElement(keep), () -> object.setArchimateElement(duplicate)));
             }
         }
 
@@ -171,7 +172,7 @@ public final class DuplicateNames {
             boolean has = keep.getProperties().stream().anyMatch(p -> p.getKey() != null && p.getKey().equals(property.getKey()));
             if(!has) {
                 IProperty copy = IArchimateFactory.eINSTANCE.createProperty(property.getKey(), property.getValue());
-                edits.add(new Vital.Edit(() -> keep.getProperties().add(copy), () -> keep.getProperties().remove(copy)));
+                edits.add(new EditsCommand.Edit(() -> keep.getProperties().add(copy), () -> keep.getProperties().remove(copy)));
             }
         }
 
@@ -179,26 +180,26 @@ public final class DuplicateNames {
         String keepDocumentation = keep.getDocumentation() == null ? "" : keep.getDocumentation();
         if(!documentation.isEmpty() && !keepDocumentation.contains(documentation)) {
             String merged = keepDocumentation.isBlank() ? documentation : keepDocumentation.stripTrailing() + "\n\n" + documentation;
-            edits.add(new Vital.Edit(() -> keep.setDocumentation(merged), () -> keep.setDocumentation(keepDocumentation)));
+            edits.add(new EditsCommand.Edit(() -> keep.setDocumentation(merged), () -> keep.setDocumentation(keepDocumentation)));
         }
 
         removeFromFolder(duplicate, edits);
         return edits;
     }
 
-    private static void deleteRelationship(IArchimateRelationship relationship, List<Vital.Edit> edits) {
+    private static void deleteRelationship(IArchimateRelationship relationship, List<EditsCommand.Edit> edits) {
         for(IDiagramModelArchimateComponent component : List.copyOf(relationship.getReferencingDiagramComponents())) {
             if(component instanceof IDiagramModelArchimateConnection connection) {
-                edits.add(new Vital.Edit(connection::disconnect, connection::reconnect));
+                edits.add(new EditsCommand.Edit(connection::disconnect, connection::reconnect));
             }
         }
         removeFromFolder(relationship, edits);
     }
 
-    private static void removeFromFolder(IArchimateConcept concept, List<Vital.Edit> edits) {
+    private static void removeFromFolder(IArchimateConcept concept, List<EditsCommand.Edit> edits) {
         if(concept.eContainer() instanceof IFolder folder) {
             int[] index = new int[1];
-            edits.add(new Vital.Edit(() -> {
+            edits.add(new EditsCommand.Edit(() -> {
                 index[0] = folder.getElements().indexOf(concept);
                 folder.getElements().remove(concept);
             }, () -> folder.getElements().add(Math.min(index[0], folder.getElements().size()), concept)));
@@ -208,7 +209,7 @@ public final class DuplicateNames {
     /** Runs the merge as one undoable command on the model's command stack. */
     static void merge(IArchimateElement duplicate, IArchimateElement keep) {
         CommandStack stack = (CommandStack)keep.getArchimateModel().getAdapter(CommandStack.class);
-        VitalCommand command = new VitalCommand("Merge \"" + duplicate.getName() + "\" into \"" + keep.getName() + "\"",
+        EditsCommand command = new EditsCommand("Merge \"" + duplicate.getName() + "\" into \"" + keep.getName() + "\"",
                 mergeEdits(duplicate, keep));
         if(stack != null) {
             stack.execute(command);

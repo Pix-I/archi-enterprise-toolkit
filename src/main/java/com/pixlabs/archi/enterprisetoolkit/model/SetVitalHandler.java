@@ -13,6 +13,7 @@ import org.eclipse.ui.handlers.HandlerUtil;
 
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
+import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
  * Archi Toolbox > Set vital > (value): gives the selected elements of the allowed
@@ -44,7 +45,7 @@ public class SetVitalHandler extends AbstractHandler {
         }
         String label = value == null ? "Clear " + vital.propertyName() : "Set " + vital.propertyName() + " to " + value.name();
         for(Map.Entry<IArchimateModel, List<IArchimateElement>> entry : byModel.entrySet()) {
-            VitalCommand command = new VitalCommand(label, vital.editsFor(entry.getValue(), value));
+            EditsCommand command = new EditsCommand(label, vital.editsFor(entry.getValue(), value));
             CommandStack stack = (CommandStack)entry.getKey().getAdapter(CommandStack.class);
             if(command.canExecute() && stack != null) {
                 stack.execute(command);

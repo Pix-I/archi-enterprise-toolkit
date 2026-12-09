@@ -1,0 +1,332 @@
+package com.pixlabs.archi.enterprisetoolkit.connectors;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.eclipse.draw2d.geometry.Rectangle;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+import com.archimatetool.model.IApplicationInterface;
+import com.archimatetool.model.IApplicationService;
+import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IArchimateFactory;
+import com.archimatetool.model.IArchimateModel;
+import com.archimatetool.model.IArchimateRelationship;
+import com.archimatetool.model.IAssignmentRelationship;
+import com.archimatetool.model.IDiagramModel;
+import com.archimatetool.model.IDiagramModelArchimateComponent;
+import com.archimatetool.model.IDiagramModelArchimateConnection;
+import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IDiagramModelObject;
+import com.archimatetool.model.IFolder;
+import com.archimatetool.model.IProperty;
+import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+import com.pixlabs.archi.enterprisetoolkit.ViewGeometry;
+
+/**
+ * Imports the endpoints of an application interface's Swagger as application services.
+ * <p>
+ * The interface's "swagger" property (see config/connectors/swagger-import.json) says
+ * where the Swagger is: an http(s) URL, a file path, or the name of a sample bundled
+ * with the plugin (config/connectors/swagger, e.g. demo-api). Each endpoint becomes an
+ * application service named after its operation id (else its summary), with the HTTP
+ * method and path as properties, assigned from the interface. The API's base URL is
+ * written to the interface. Importing again updates names and adds new endpoints;
+ * services whose endpoint has gone are kept and reported.
+ * <p>
+ * Run from a view, the services not yet on it are laid out in a grid below the
+ * interface, coloured by HTTP method and labelled with the method and path.
+ */
+public final class SwaggerImport {
+
+    static final String CONFIG = "/swagger-import.xml";
+    static final String SAMPLES = "/swagger/";
+
+    static final int SERVICE_WIDTH = 200;
+    static final int SERVICE_HEIGHT = 60;
+    static final int GAP = 20;
+    static final int COLUMNS = 3;
+    static final int DROP = 50; // space between the interface and the first row
+
+    public record Config(String swaggerProperty, String baseUrlProperty, String methodProperty, String pathProperty,
+            Map<String, String> colours, List<String> samples) {
+    }
+
+    /** What an import did (or will do, before the edits run). */
+    public record Plan(IApplicationInterface api, Swagger swagger, List<EditsCommand.Edit> edits,
+            int added, int updated, int unchanged, int placed, List<IApplicationService> gone) {
+    }
+
+    private static Config config;
+
+    private SwaggerImport() {
+    }
+
+    /** The configuration built into this bundle (read once). */
+    public static synchronized Config config() throws Exception {
+        if(config == null) {
+            config = loadConfig();
+        }
+        return config;
+    }
+
+    static Config loadConfig() throws Exception {
+        try(InputStream in = SwaggerImport.class.getResourceAsStream(CONFIG)) {
+            if(in == null) {
+                throw new IOException(CONFIG + " is missing from the plugin");
+            }
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Map<String, String> colours = new LinkedHashMap<>();
+            NodeList colourNodes = root.getElementsByTagName("colour");
+            for(int i = 0; i < colourNodes.getLength(); i++) {
+                Element colour = (Element)colourNodes.item(i);
+                colours.put(colour.getAttribute("method"), colour.getAttribute("value"));
+            }
+            List<String> samples = new ArrayList<>();
+            NodeList sampleNodes = root.getElementsByTagName("sample");
+            for(int i = 0; i < sampleNodes.getLength(); i++) {
+                samples.add(((Element)sampleNodes.item(i)).getAttribute("name"));
+            }
+            return new Config(root.getAttribute("swaggerProperty"), root.getAttribute("baseUrlProperty"),
+                    root.getAttribute("methodProperty"), root.getAttribute("pathProperty"), colours, samples);
+        }
+    }
+
+    // ---------------------------------------------------------------- reading the Swagger
+
+    /** The interface's Swagger location (its swagger property), or null. */
+    public static String locationOf(IArchimateElement element, Config config) {
+        String value = property(element, config.swaggerProperty());
+        return value == null || value.isBlank() ? null : value.strip();
+    }
+
+    /** Reads the Swagger text from a URL, a file or a bundled sample. */
+    public static String read(String location, Config config) throws IOException, InterruptedException {
+        String lower = location.toLowerCase(Locale.ROOT);
+        if(lower.startsWith("http://") || lower.startsWith("https://")) {
+            HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+                    .followRedirects(HttpClient.Redirect.NORMAL).build();
+            HttpRequest request = HttpRequest.newBuilder(URI.create(location)).timeout(Duration.ofSeconds(30))
+                    .header("Accept", "application/json").GET().build();
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if(response.statusCode() / 100 != 2) {
+                throw new IOException("GET " + location + " returned HTTP " + response.statusCode());
+            }
+            return response.body();
+        }
+        if(lower.startsWith("file:")) {
+            return Files.readString(Path.of(URI.create(location)), StandardCharsets.UTF_8);
+        }
+        try {
+            Path path = Path.of(location);
+            if(Files.isRegularFile(path)) {
+                return Files.readString(path, StandardCharsets.UTF_8);
+            }
+        }
+        catch(InvalidPathException ex) {
+            // not a file path: try a bundled sample
+        }
+        String name = location.endsWith(".json") ? location.substring(0, location.length() - 5) : location;
+        try(InputStream in = SwaggerImport.class.getResourceAsStream(SAMPLES + name + ".json")) {
+            if(in != null) {
+                return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+        }
+        throw new IOException("Swagger not found: \"" + location + "\" is not an http(s) URL, an existing file or a bundled sample"
+                + (config.samples().isEmpty() ? "." : " (" + String.join(", ", config.samples()) + ")."));
+    }
+
+    // ---------------------------------------------------------------- planning the import
+
+    /**
+     * The edits that import the Swagger into the interface. When onView is the interface
+     * on a view, services not yet on that view are added to it below the interface.
+     */
+    public static Plan plan(IApplicationInterface api, Swagger swagger, IDiagramModelArchimateObject onView, Config config) {
+        IArchimateModel model = api.getArchimateModel();
+        IArchimateFactory factory = IArchimateFactory.eINSTANCE;
+        List<EditsCommand.Edit> edits = new ArrayList<>();
+
+        if(swagger.baseUrl() != null) {
+            setProperty(api, config.baseUrlProperty(), swagger.baseUrl(), edits);
+        }
+
+        // Services already imported for this interface, by "METHOD path"
+        Map<String, IApplicationService> existing = new LinkedHashMap<>();
+        Map<IApplicationService, IArchimateRelationship> assignments = new LinkedHashMap<>();
+        for(IArchimateRelationship relationship : api.getSourceRelationships()) {
+            if(relationship instanceof IAssignmentRelationship && relationship.getTarget() instanceof IApplicationService service) {
+                String method = property(service, config.methodProperty());
+                String path = property(service, config.pathProperty());
+                if(method != null && path != null) {
+                    existing.putIfAbsent(method.toUpperCase(Locale.ROOT) + " " + path, service);
+                    assignments.putIfAbsent(service, relationship);
+                }
+            }
+        }
+
+        int added = 0;
+        int updated = 0;
+        int unchanged = 0;
+        List<IApplicationService> services = new ArrayList<>(); // in Swagger order, for the layout
+        for(Swagger.Endpoint endpoint : swagger.endpoints()) {
+            IApplicationService service = existing.remove(endpoint.key());
+            if(service == null) {
+                IApplicationService created = factory.createApplicationService();
+                created.setName(endpoint.name());
+                created.getProperties().add(factory.createProperty(config.methodProperty(), endpoint.method()));
+                created.getProperties().add(factory.createProperty(config.pathProperty(), endpoint.path()));
+                IAssignmentRelationship assignment = factory.createAssignmentRelationship();
+                IFolder serviceFolder = model.getDefaultFolderForObject(created);
+                IFolder relationFolder = model.getDefaultFolderForObject(assignment);
+                edits.add(new EditsCommand.Edit(() -> serviceFolder.getElements().add(created), () -> serviceFolder.getElements().remove(created)));
+                edits.add(new EditsCommand.Edit(() -> {
+                    relationFolder.getElements().add(assignment);
+                    assignment.connect(api, created);
+                }, () -> {
+                    assignment.disconnect();
+                    relationFolder.getElements().remove(assignment);
+                }));
+                assignments.put(created, assignment);
+                services.add(created);
+                added++;
+            }
+            else {
+                int before = edits.size();
+                if(!endpoint.name().equals(service.getName())) {
+                    String oldName = service.getName();
+                    edits.add(new EditsCommand.Edit(() -> service.setName(endpoint.name()), () -> service.setName(oldName)));
+                }
+                setProperty(service, config.methodProperty(), endpoint.method(), edits);
+                setProperty(service, config.pathProperty(), endpoint.path(), edits);
+                if(edits.size() > before) {
+                    updated++;
+                }
+                else {
+                    unchanged++;
+                }
+                services.add(service);
+            }
+        }
+
+        int placed = 0;
+        if(onView != null && onView.getDiagramModel() != null) {
+            placed = layout(onView, services, assignments, config, edits);
+        }
+        return new Plan(api, swagger, edits, added, updated, unchanged, placed, List.copyOf(existing.values()));
+    }
+
+    /** Adds the services that are not on the view yet, in a grid below the interface. Returns how many. */
+    static int layout(IDiagramModelArchimateObject apiObject, List<IApplicationService> services,
+            Map<IApplicationService, IArchimateRelationship> assignments, Config config, List<EditsCommand.Edit> edits) {
+        IDiagramModel view = apiObject.getDiagramModel();
+        List<IApplicationService> missing = services.stream().filter(s -> !isOnView(s, view)).toList();
+        if(missing.isEmpty()) {
+            return 0;
+        }
+
+        Rectangle api = ViewGeometry.absoluteBounds(apiObject);
+        int columns = Math.min(COLUMNS, missing.size());
+        int rows = (missing.size() + columns - 1) / columns;
+        int blockWidth = columns * SERVICE_WIDTH + (columns - 1) * GAP;
+        int blockHeight = rows * SERVICE_HEIGHT + (rows - 1) * GAP;
+        Rectangle block = new Rectangle(Math.max(12, api.x + api.width / 2 - blockWidth / 2), api.bottom() + DROP, blockWidth, blockHeight);
+
+        // Move the block down until it overlaps nothing already on the view
+        List<Rectangle> taken = new ArrayList<>();
+        for(IDiagramModelObject child : view.getChildren()) {
+            taken.add(ViewGeometry.absoluteBounds(child));
+        }
+        for(int tries = 0; tries < 200; tries++) {
+            Rectangle hit = null;
+            for(Rectangle rectangle : taken) {
+                if(rectangle.intersects(block)) {
+                    hit = rectangle;
+                    break;
+                }
+            }
+            if(hit == null) {
+                break;
+            }
+            block.y = hit.bottom() + GAP;
+        }
+
+        String label = "${name}\n${property:" + config.methodProperty() + "} ${property:" + config.pathProperty() + "}";
+        IArchimateFactory factory = IArchimateFactory.eINSTANCE;
+        for(int i = 0; i < missing.size(); i++) {
+            IApplicationService service = missing.get(i);
+            IDiagramModelArchimateObject object = factory.createDiagramModelArchimateObject();
+            object.setArchimateElement(service);
+            object.setBounds(block.x + (i % columns) * (SERVICE_WIDTH + GAP), block.y + (i / columns) * (SERVICE_HEIGHT + GAP),
+                    SERVICE_WIDTH, SERVICE_HEIGHT);
+            String colour = config.colours().get(String.valueOf(property(service, config.methodProperty())).toUpperCase(Locale.ROOT));
+            if(colour != null) {
+                object.setFillColor(colour);
+            }
+            object.getFeatures().putString("labelExpression", label); // Archi's label expression (TextRenderer.FEATURE_NAME)
+            edits.add(new EditsCommand.Edit(() -> view.getChildren().add(object), () -> view.getChildren().remove(object)));
+
+            IArchimateRelationship assignment = assignments.get(service);
+            if(assignment != null) {
+                IDiagramModelArchimateConnection connection = factory.createDiagramModelArchimateConnection();
+                connection.setArchimateRelationship(assignment);
+                edits.add(new EditsCommand.Edit(() -> connection.connect(apiObject, object), connection::disconnect));
+            }
+        }
+        return missing.size();
+    }
+
+    private static boolean isOnView(IApplicationService service, IDiagramModel view) {
+        for(IDiagramModelArchimateComponent component : service.getReferencingDiagramComponents()) {
+            if(component.getDiagramModel() == view) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ---------------------------------------------------------------- properties
+
+    static String property(IArchimateElement element, String key) {
+        for(IProperty property : element.getProperties()) {
+            if(key.equals(property.getKey())) {
+                return property.getValue();
+            }
+        }
+        return null;
+    }
+
+    private static void setProperty(IArchimateElement element, String key, String value, List<EditsCommand.Edit> edits) {
+        for(IProperty property : element.getProperties()) {
+            if(key.equals(property.getKey())) {
+                if(!value.equals(property.getValue())) {
+                    String old = property.getValue();
+                    edits.add(new EditsCommand.Edit(() -> property.setValue(value), () -> property.setValue(old)));
+                }
+                return;
+            }
+        }
+        IProperty added = IArchimateFactory.eINSTANCE.createProperty(key, value);
+        edits.add(new EditsCommand.Edit(() -> element.getProperties().add(added), () -> element.getProperties().remove(added)));
+    }
+}

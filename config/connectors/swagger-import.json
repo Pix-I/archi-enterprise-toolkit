@@ -1,0 +1,13 @@
+{
+  "swaggerProperty": "swagger",
+  "baseUrlProperty": "base-url",
+  "methodProperty": "http-method",
+  "pathProperty": "path",
+  "methodColours": {
+    "GET": "#D4EDDA",
+    "POST": "#D6E4F5",
+    "PUT": "#FCE5C7",
+    "PATCH": "#E9DDF5",
+    "DELETE": "#F7D4D4"
+  }
+}
