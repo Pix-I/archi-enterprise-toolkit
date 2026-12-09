@@ -34,6 +34,7 @@ import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IFolder;
 import com.archimatetool.model.IProperty;
 import com.archimatetool.model.util.IModelContentListener;
+import com.pixlabs.archi.enterprisetoolkit.Features;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
@@ -245,6 +246,9 @@ public final class DuplicateNames {
     }
 
     private static void notifyChanged(Notification notification) {
+        if(!Features.isEnabled(Features.Feature.DUPLICATE_NAMES)) {
+            return; // switched off in the Features window
+        }
         if(notification.getEventType() == Notification.SET
                 && notification.getFeature() == IArchimatePackage.Literals.NAMEABLE__NAME
                 && notification.getNotifier() instanceof IArchimateElement element
@@ -281,7 +285,7 @@ public final class DuplicateNames {
 
     /** Asks whether to merge the element into a duplicate, if it has one. Returns the element kept, or null. */
     static IArchimateElement askToMerge(IArchimateElement element) {
-        if(element.getArchimateModel() == null || isDefaultName(element)) {
+        if(element.getArchimateModel() == null || isDefaultName(element) || !Features.isEnabled(Features.Feature.DUPLICATE_NAMES)) {
             return null;
         }
         List<IArchimateElement> duplicates = duplicatesOf(element);

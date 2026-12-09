@@ -22,6 +22,7 @@ import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IProperty;
 import com.archimatetool.model.util.IModelContentListener;
+import com.pixlabs.archi.enterprisetoolkit.Features;
 
 /**
  * Adds default properties to new elements.
@@ -74,6 +75,9 @@ public final class DefaultProperties {
     }
 
     private static void notifyChanged(Notification notification) {
+        if(!Features.isEnabled(Features.Feature.DEFAULT_PROPERTIES)) {
+            return; // switched off in the Features window
+        }
         switch(notification.getEventType()) {
             case Notification.ADD -> apply(notification.getNewValue());
             case Notification.ADD_MANY -> {

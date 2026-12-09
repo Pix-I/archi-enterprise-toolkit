@@ -28,6 +28,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.importSwagger"
             name="%importSwagger.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.features"
+            name="%features.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.setVital"
             name="%setVital.label">
          <!-- The value's name; absent means clear -->
@@ -46,6 +49,13 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="vitalApplicable"
             class="com.pixlabs.archi.enterprisetoolkit.model.VitalPropertyTester"/>
+      <!-- "featureEnabled" is true when the feature given in args is switched on (Features window) -->
+      <propertyTester
+            id="com.pixlabs.archi.enterprisetoolkit.featurePropertyTester"
+            type="java.lang.Object"
+            namespace="com.pixlabs.archi.enterprisetoolkit"
+            properties="featureEnabled"
+            class="com.pixlabs.archi.enterprisetoolkit.FeaturePropertyTester"/>
       <!-- Connectors: "swaggerImportable" is true for application interfaces -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.swaggerPropertyTester"
@@ -84,6 +94,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.ImportSwaggerHandler"/>
+      <!-- Features window (switches the Java features on and off) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.features"
+            class="com.pixlabs.archi.enterprisetoolkit.FeaturesHandler"/>
       <!-- Model: Set vital (config/model/vital.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setVital"
@@ -102,6 +116,11 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.showVersion"
                   label="%command.label"
                   style="push"/>
+            <!-- Opens the window to switch the plugin's Java features on and off -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.features"
+                  label="%features.label"
+                  style="push"/>
             <!-- Items are generated at build time from config/useful-links.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.usefulLinks"
@@ -115,7 +134,11 @@
          <command
                commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
                label="%exportHtml.label"
-               style="push"/>
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
+            </visibleWhen>
+         </command>
       </menuContribution>
 
       <!-- Right-click on a view: Archi Toolbox submenu. Applies to the selected
@@ -128,53 +151,83 @@
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
                   label="%statusNotes.label"
-                  style="push"/>
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="statusNotes" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
                   label="%exportHtml.label"
-                  style="push"/>
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.sync"
                   label="%sync.label"
-                  style="push"/>
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="sync" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Import Swagger: application interfaces (config/connectors/swagger-import.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
                   label="%importSwagger.label"
                   style="push">
                <visibleWhen checkEnabled="false">
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.swaggerImportable" forcePluginActivation="true"/>
-                     </iterate>
-                  </with>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="swaggerImport" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.swaggerImportable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
                </visibleWhen>
             </command>
             <!-- Check rules: the view's connections against config/model/rules.json -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
                   label="%checkRules.label"
-                  style="push"/>
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkRules" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Check properties: incompatible property combinations (config/model/incompatible-properties.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
                   label="%checkProperties.label"
-                  style="push"/>
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Find duplicates: elements of the same type with the same name -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
                   label="%findDuplicates.label"
-                  style="push"/>
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="duplicateNames" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Set vital: only for the element types in config/model/vital.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram"
                   label="%setVital.label">
                <visibleWhen checkEnabled="false">
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
-                     </iterate>
-                  </with>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
                </visibleWhen>
                <dynamic
                      id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram.items"
@@ -206,14 +259,17 @@
                   label="%statusNotes.label"
                   style="push">
                <visibleWhen checkEnabled="false">
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <or>
-                           <instanceof value="com.archimatetool.model.IArchimateElement"/>
-                           <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
-                        </or>
-                     </iterate>
-                  </with>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="statusNotes" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <or>
+                              <instanceof value="com.archimatetool.model.IArchimateElement"/>
+                              <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
+                           </or>
+                        </iterate>
+                     </with>
+                  </and>
                </visibleWhen>
             </command>
             <!-- Export to HTML: views and folders of views -->
@@ -222,32 +278,42 @@
                   label="%exportHtml.label"
                   style="push">
                <visibleWhen checkEnabled="false">
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <or>
-                           <instanceof value="com.archimatetool.model.IDiagramModel"/>
-                           <instanceof value="com.archimatetool.model.IFolder"/>
-                        </or>
-                     </iterate>
-                  </with>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <or>
+                              <instanceof value="com.archimatetool.model.IDiagramModel"/>
+                              <instanceof value="com.archimatetool.model.IFolder"/>
+                           </or>
+                        </iterate>
+                     </with>
+                  </and>
                </visibleWhen>
             </command>
             <!-- Sync: elements, views (their elements) and folders (their elements) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.sync"
                   label="%sync.label"
-                  style="push"/>
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="sync" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Import Swagger: application interfaces (config/connectors/swagger-import.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
                   label="%importSwagger.label"
                   style="push">
                <visibleWhen checkEnabled="false">
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.swaggerImportable" forcePluginActivation="true"/>
-                     </iterate>
-                  </with>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="swaggerImport" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.swaggerImportable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
                </visibleWhen>
             </command>
             <!-- Check rules: ArchiMate views and folders of views -->
@@ -256,36 +322,50 @@
                   label="%checkRules.label"
                   style="push">
                <visibleWhen checkEnabled="false">
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <or>
-                           <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
-                           <instanceof value="com.archimatetool.model.IFolder"/>
-                        </or>
-                     </iterate>
-                  </with>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkRules" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <or>
+                              <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
+                              <instanceof value="com.archimatetool.model.IFolder"/>
+                           </or>
+                        </iterate>
+                     </with>
+                  </and>
                </visibleWhen>
             </command>
             <!-- Check properties: incompatible property combinations (config/model/incompatible-properties.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
                   label="%checkProperties.label"
-                  style="push"/>
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Find duplicates: elements of the same type with the same name -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
                   label="%findDuplicates.label"
-                  style="push"/>
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="duplicateNames" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Set vital: only for the element types in config/model/vital.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.setVital.tree"
                   label="%setVital.label">
                <visibleWhen checkEnabled="false">
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
-                     </iterate>
-                  </with>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
                </visibleWhen>
                <dynamic
                      id="com.pixlabs.archi.enterprisetoolkit.setVital.tree.items"

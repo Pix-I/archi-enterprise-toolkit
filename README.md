@@ -76,3 +76,7 @@ Configuration files are in `config/`, grouped by specialisation:
   are laid out in a grid below the interface, coloured by HTTP method and labelled with method and path.
   Importing again updates names and adds new endpoints; removed ones are kept and reported. Property names and
   colours are set in `config/connectors/swagger-import.json`. Undo works as usual.
+* Features: "Features..." in the plugin's top menu opens a window listing the plugin's Java features (default
+  properties, Set vital, Check rules, Check properties, duplicate names, Status notes, Export to HTML, Sync, Import
+  Swagger) with a check box each. A switched-off feature disappears from the menus and stops acting automatically;
+  the choice applies straight away and is kept in Archi's preferences. Everything is on by default.
