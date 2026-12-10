@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/rules.json ($rules, a URL) into rules.xml, which the plugin
-  reads at runtime:
+  Turns the files of config/model/rules/ ($rulesDir, a URL, and $rulesFiles, their
+  names separated by "/") into rules.xml, which the plugin reads at runtime:
 
     <rules>
        <diagramType name="Application Architecture Diagram">
@@ -15,27 +15,23 @@
        </diagramType>
     </rules>
 
-  The JSON file is an array of diagram types; see rules.md for the full description:
+  Each file is one diagram type: its name without .json is the diagram type (shown in
+  the Validate menu), and it holds an array of rules; see rules.md for the full description:
     [
       {
-        "diagramType": "Application Architecture Diagram",
-        "rules": [
-          {
-            "elementType": "application-component",
-            "elementProperties": [ { "key": "Vital", "value": "global" } ],
-            "connectionType": "serving-relationship",
-            "targetElementType": "application-component",
-            "targetProperties": [],
-            "severity": "info" | "warning" | "error",
-            "reason": "...",
-            "fix": { "type": "remove" }
-          }
-        ]
+        "elementType": "application-component",
+        "elementProperties": [ { "key": "Vital", "value": "global" } ],
+        "connectionType": "serving-relationship",
+        "targetElementType": "application-component",
+        "targetProperties": [],
+        "severity": "info" | "warning" | "error",
+        "reason": "...",
+        "description": "...",
+        "fix": { "type": "remove" }
       }
     ]
 
-  Each rule describes a connection that breaks the rules. diagramType is a free
-  name: each one becomes an item of the Validate submenu. Element types take Archi
+  Each rule describes a connection that breaks the rules. Element types take Archi
   names in PascalCase or kebab-case, groups such as $ApplicationElements$, or "any".
   connectionType takes a relationship name (serving, serving-relationship or
   ServingRelationship), an array of them, "any", or { "except": [ ... ] }.
@@ -56,13 +52,16 @@
       xmlns:map="http://www.w3.org/2005/xpath-functions/map"
       xmlns:array="http://www.w3.org/2005/xpath-functions/array"
       xmlns:f="urn:local"
+      xmlns:err="http://www.w3.org/2005/xqt-errors"
       exclude-result-prefixes="#all">
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
 
    <!-- $groups and $allElements: Archi's element names -->
    <xsl:include href="archi-elements.xsl"/>
 
-   <xsl:param name="rules" as="xs:string" required="yes"/>
+   <!-- The rules folder (a URL ending in /) and its file names, separated by "/" -->
+   <xsl:param name="rulesDir" as="xs:string" required="yes"/>
+   <xsl:param name="rulesFiles" as="xs:string" required="yes"/>
 
    <xsl:variable name="types" select="($allElements, 'Grouping', 'Junction')"/>
    <xsl:variable name="relationships" select="('AccessRelationship', 'AggregationRelationship', 'AssignmentRelationship',
@@ -83,13 +82,13 @@
       <xsl:variable name="group" select="if (starts-with($raw, '$')) then $raw else '$' || $pascal || '$'"/>
       <xsl:choose>
          <xsl:when test="$raw = ''">
-            <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> is missing (text).</xsl:message>
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> is missing (text).</xsl:message>
          </xsl:when>
          <xsl:when test="lower-case($raw) = 'any'"><xsl:sequence select="$types"/></xsl:when>
          <xsl:when test="$pascal = $types"><xsl:sequence select="$pascal"/></xsl:when>
          <xsl:when test="map:contains($groups, $group)"><xsl:sequence select="$groups($group)"/></xsl:when>
          <xsl:otherwise>
-            <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi element type. Use a name such as application-component or ApplicationComponent, a group such as $ApplicationElements$, or "any".</xsl:message>
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi element type. Use a name such as application-component or ApplicationComponent, a group such as $ApplicationElements$, or "any".</xsl:message>
          </xsl:otherwise>
       </xsl:choose>
    </xsl:function>
@@ -103,7 +102,7 @@
       <xsl:choose>
          <xsl:when test="$full = $relationships"><xsl:sequence select="$full"/></xsl:when>
          <xsl:otherwise>
-            <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi relationship. Use "any" or one of: <xsl:value-of select="for $r in $relationships return lower-case(replace(substring-before($r, 'Relationship'), '([a-z])([A-Z])', '$1-$2')) || '-relationship'" separator=", "/>.</xsl:message>
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi relationship. Use "any" or one of: <xsl:value-of select="for $r in $relationships return lower-case(replace(substring-before($r, 'Relationship'), '([a-z])([A-Z])', '$1-$2')) || '-relationship'" separator=", "/>.</xsl:message>
          </xsl:otherwise>
       </xsl:choose>
    </xsl:function>
@@ -118,17 +117,17 @@
          </xsl:when>
          <xsl:when test="$value instance of map(*)">
             <xsl:if test="not(map:keys($value) = 'except') or count(map:keys($value)) ne 1">
-               <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> as an object must be { "except": [ ... ] }.</xsl:message>
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> as an object must be { "except": [ ... ] }.</xsl:message>
             </xsl:if>
             <xsl:variable name="left" select="$relationships[not(. = f:relationships($value?except, $where || ' except'))]"/>
             <xsl:if test="empty($left)">
-               <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> excepts every relationship.</xsl:message>
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> excepts every relationship.</xsl:message>
             </xsl:if>
             <xsl:sequence select="$left"/>
          </xsl:when>
          <xsl:when test="$value instance of array(*)">
             <xsl:if test="array:size($value) = 0">
-               <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> is an empty array.</xsl:message>
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> is an empty array.</xsl:message>
             </xsl:if>
             <xsl:sequence select="distinct-values(for $v in $value?* return f:relationship($v, $where))"/>
          </xsl:when>
@@ -145,7 +144,7 @@
       <xsl:variable name="raw" select="if ($value instance of xs:string) then normalize-space($value) else ''"/>
       <xsl:variable name="pascal" select="f:pascal($raw)"/>
       <xsl:if test="not($pascal = $allElements)">
-         <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" must be one Archi element type, such as application-service.</xsl:message>
+         <xsl:message terminate="yes"><xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" must be one Archi element type, such as application-service.</xsl:message>
       </xsl:if>
       <xsl:sequence select="$pascal"/>
    </xsl:function>
@@ -155,10 +154,10 @@
       <xsl:param name="where" as="xs:string"/>
       <xsl:param name="required" as="xs:boolean"/>
       <xsl:if test="exists($value) and not($value instance of xs:string)">
-         <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> must be text.</xsl:message>
+         <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be text.</xsl:message>
       </xsl:if>
       <xsl:if test="$required and normalize-space(string($value)) = ''">
-         <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> is missing (text).</xsl:message>
+         <xsl:message terminate="yes"><xsl:value-of select="$where"/> is missing (text).</xsl:message>
       </xsl:if>
       <xsl:sequence select="if (exists($value)) then string($value) else ()"/>
    </xsl:function>
@@ -169,7 +168,7 @@
       <xsl:param name="where" as="xs:string"/>
       <xsl:if test="exists($fix)">
          <xsl:if test="not($fix instance of map(*)) or not($fix?type instance of xs:string)">
-            <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> must be an object with a "type".</xsl:message>
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an object with a "type".</xsl:message>
          </xsl:if>
          <xsl:variable name="type" select="replace(lower-case(normalize-space($fix?type)), '[\s_]+', '-')"/>
          <fix type="{$type}">
@@ -180,7 +179,7 @@
                <xsl:when test="$type = 'update-property'">
                   <xsl:variable name="element" select="lower-case(normalize-space(string(($fix?element, 'source')[1])))"/>
                   <xsl:if test="not($element = ('source', 'target'))">
-                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "element" must be "source" or "target".</xsl:message>
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> "element" must be "source" or "target".</xsl:message>
                   </xsl:if>
                   <xsl:attribute name="element" select="$element"/>
                   <xsl:attribute name="key" select="normalize-space(f:text($fix?key, $where || ' key', true()))"/>
@@ -194,7 +193,7 @@
                <xsl:when test="$type = 'create-object'">
                   <xsl:variable name="object" select="$fix?object"/>
                   <xsl:if test="not($object instance of map(*))">
-                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> needs an "object" with "name", "elementType", and optionally "source" and "target".</xsl:message>
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> needs an "object" with "name", "elementType", and optionally "source" and "target".</xsl:message>
                   </xsl:if>
                   <xsl:attribute name="name" select="normalize-space(f:text($object?name, $where || ' object name', true()))"/>
                   <xsl:attribute name="elementType" select="f:elementType($object?elementType, $where || ' object elementType')"/>
@@ -206,7 +205,7 @@
                   </xsl:if>
                </xsl:when>
                <xsl:otherwise>
-                  <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> type "<xsl:value-of select="$fix?type"/>" is not supported. Use "remove", "update-property", "update-relationship" or "create-object".</xsl:message>
+                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> type "<xsl:value-of select="$fix?type"/>" is not supported. Use "remove", "update-property", "update-relationship" or "create-object".</xsl:message>
                </xsl:otherwise>
             </xsl:choose>
          </fix>
@@ -218,12 +217,12 @@
       <xsl:param name="end" as="xs:string"/>
       <xsl:param name="where" as="xs:string"/>
       <xsl:if test="exists($value) and not($value instance of array(*))">
-         <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> must be an array of { "key": ..., "value": ... } objects.</xsl:message>
+         <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an array of { "key": ..., "value": ... } objects.</xsl:message>
       </xsl:if>
       <xsl:for-each select="$value?*">
          <xsl:if test="not(. instance of map(*)) or not(.?key instance of xs:string) or normalize-space(.?key) = ''
                        or not(.?value instance of xs:string)">
-            <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> must be an array of { "key": ..., "value": ... } objects with text values.</xsl:message>
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an array of { "key": ..., "value": ... } objects with text values.</xsl:message>
          </xsl:if>
          <xsl:element name="{$end}">
             <xsl:attribute name="key" select="normalize-space(.?key)"/>
@@ -233,42 +232,56 @@
    </xsl:function>
 
    <xsl:template match="/">
-      <xsl:variable name="config" select="parse-json(unparsed-text($rules))"/>
-      <xsl:if test="not($config instance of array(*))">
-         <xsl:message terminate="yes">rules.json: the file must be an array of { "diagramType": ..., "rules": [...] } objects.</xsl:message>
-      </xsl:if>
-
+      <!-- One file per diagram type, in name order -->
+      <xsl:variable name="files" select="sort(tokenize($rulesFiles, '/')[ends-with(lower-case(.), '.json')], (), function($f) { lower-case($f) })"/>
       <rules>
-         <xsl:for-each select="$config?*">
-            <xsl:variable name="i" select="position()"/>
-            <xsl:if test="not(. instance of map(*)) or not(.?diagramType instance of xs:string) or normalize-space(.?diagramType) = ''
-                          or not(.?rules instance of array(*))">
-               <xsl:message terminate="yes">rules.json: entry <xsl:value-of select="$i"/> needs a "diagramType" (text) and a "rules" array.</xsl:message>
+         <xsl:for-each select="$files">
+            <xsl:variable name="file" select="."/>
+            <xsl:variable name="name" select="normalize-space(replace($file, '\.[jJ][sS][oO][nN]$', ''))"/>
+            <xsl:variable name="label" select="'rules/' || $file"/>
+            <xsl:if test="$name = ''">
+               <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the file name is the diagram type, so it can't be empty.</xsl:message>
             </xsl:if>
-            <xsl:variable name="name" select="normalize-space(.?diagramType)"/>
-            <xsl:if test="exists($config?*[position() lt $i][. instance of map(*)][lower-case(normalize-space(string(.?diagramType))) = lower-case($name)])">
-               <xsl:message terminate="yes">rules.json: diagram type "<xsl:value-of select="$name"/>" is listed more than once; put all its rules in one entry.</xsl:message>
+            <xsl:if test="count($files[lower-case(normalize-space(replace(., '\.[jJ][sS][oO][nN]$', ''))) = lower-case($name)]) gt 1">
+               <xsl:message terminate="yes"><xsl:value-of select="$label"/>: another file has the same name (upper and lower case count as the same).</xsl:message>
+            </xsl:if>
+            <xsl:variable name="text" as="xs:string">
+               <xsl:try select="unparsed-text(resolve-uri(encode-for-uri($file), $rulesDir), 'UTF-8')">
+                  <xsl:catch>
+                     <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the file can't be read as UTF-8 text.</xsl:message>
+                  </xsl:catch>
+               </xsl:try>
+            </xsl:variable>
+            <xsl:variable name="rulesOfType" as="item()?">
+               <xsl:try select="parse-json($text)">
+                  <xsl:catch>
+                     <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the file is not valid JSON: <xsl:value-of select="$err:description"/></xsl:message>
+                  </xsl:catch>
+               </xsl:try>
+            </xsl:variable>
+            <xsl:if test="not($rulesOfType instance of array(*))">
+               <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the file must be an array of rules: [ { "elementType": ..., "connectionType": ..., "targetElementType": ... } ].</xsl:message>
             </xsl:if>
 
             <diagramType name="{$name}">
-               <xsl:for-each select=".?rules?*">
+               <xsl:for-each select="$rulesOfType?*">
                   <xsl:variable name="n" select="position()"/>
-                  <xsl:variable name="where" select="'&quot;' || $name || '&quot; rule ' || $n"/>
+                  <xsl:variable name="where" select="$label || ': rule ' || $n"/>
                   <xsl:if test="not(. instance of map(*))">
-                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> must be an object.</xsl:message>
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an object.</xsl:message>
                   </xsl:if>
                   <xsl:if test="exists(.?allowed)">
-                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> uses "allowed", which is replaced by "severity": "info", "warning" or "error". Each rule now describes a connection that breaks the rules (see rules.md).</xsl:message>
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> uses "allowed", which is replaced by "severity": "info", "warning" or "error". Each rule now describes a connection that breaks the rules (see rules.md).</xsl:message>
                   </xsl:if>
                   <xsl:variable name="severity" select="if (exists(.?severity)) then lower-case(normalize-space(string(.?severity))) else 'error'"/>
                   <xsl:if test="not($severity = ('info', 'warning', 'error'))">
-                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "severity" must be "info", "warning" or "error".</xsl:message>
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> "severity" must be "info", "warning" or "error".</xsl:message>
                   </xsl:if>
                   <xsl:if test="exists(.?description) and not(.?description instance of xs:string)">
-                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "description" must be text.</xsl:message>
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> "description" must be text.</xsl:message>
                   </xsl:if>
                   <xsl:if test="exists(.?reason) and not(.?reason instance of xs:string)">
-                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "reason" must be text.</xsl:message>
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> "reason" must be text.</xsl:message>
                   </xsl:if>
                   <rule number="{$n}"
                         sourceTypes="{f:elementTypes(.?elementType, $where || ' elementType')}"

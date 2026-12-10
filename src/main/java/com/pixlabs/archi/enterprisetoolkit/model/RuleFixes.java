@@ -159,7 +159,7 @@ final class RuleFixes {
         }
         if(!allowed(relationship.getSource(), relationship.getTarget(), type)) {
             throw new FixException("ArchiMate doesn't allow " + article(type(type)) + " relationship from " + label(relationship.getSource())
-                    + " to " + label(relationship.getTarget()) + ". Change the fix in rules.json.");
+                    + " to " + label(relationship.getTarget()) + ". Change the fix in the rules file.");
         }
         noRelationshipsOn(relationship, "changed");
         List<EditsCommand.Edit> edits = new ArrayList<>();

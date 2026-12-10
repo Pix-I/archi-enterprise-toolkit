@@ -25,7 +25,7 @@ import com.archimatetool.model.IProperties;
 import com.archimatetool.model.IProperty;
 
 /**
- * Connection rules per diagram type, built from config/model/rules.json (turned into
+ * Connection rules per diagram type, built from config/model/rules/ (one file per type, turned into
  * /rules.xml inside this bundle by the build). See rules.md.
  * <p>
  * A diagram type is a free name, not tied to an Archi viewpoint: "Validate" has one

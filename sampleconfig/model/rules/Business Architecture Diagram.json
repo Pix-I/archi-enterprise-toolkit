@@ -1,0 +1,17 @@
+[
+  {
+    "elementType": "business-actor",
+    "elementProperties": [],
+    "connectionType": "serving-relationship",
+    "targetElementType": "business-role",
+    "targetProperties": [
+      {
+        "key": "Status",
+        "value": "Out of scope"
+      }
+    ],
+    "severity": "info",
+    "reason": "This role is out of scope",
+    "description": "Information only: highlights actors serving roles that are out of scope, for review."
+  }
+]

@@ -232,3 +232,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Rule descriptions (model): a rule in `config/model/rules.json` can have a `"description"`, a note for whoever
   writes the rules (what the rule is for, why it exists). It is checked when the plugin is built but never shown in
   Archi. See `rules.md`.
+* Rules folder (model): the connection rules are now in `config/model/rules/`, one file per diagram type. The file
+  name, without `.json`, is the diagram type shown in the Validate menu, and the file holds that type's array of
+  rules (no more `"diagramType"`). The sample rules are copied only on the first build, so a deleted diagram type
+  doesn't come back. The build stops with a message if the old `config/model/rules.json` is still there. See
+  `rules.md`.

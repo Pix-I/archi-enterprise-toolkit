@@ -1,44 +1,52 @@
 # Validation rules
 
-`config/model/rules.json` describes the connections that break your modelling rules.
-Archi Toolbox > **Validate** has one item per diagram type in the file. Choosing one
-checks the selected views (or every view in the selected folders) against that diagram
-type's rules, and lists every broken rule in a window. A rule can come with a **fix**,
-which is applied with one click.
+The folder `config/model/rules/` describes the connections that break your modelling
+rules, with **one file per diagram type**. Archi Toolbox > **Validate** has one item per
+file. Choosing one checks the selected views (or every view in the selected folders)
+against that diagram type's rules, and lists every broken rule in a window. A rule can
+come with a **fix**, which is applied with one click.
 
-The file is read when the plugin is built: rebuild and reinstall the plugin after a
-change. The build stops with a clear message when the file has a mistake.
+The files are read when the plugin is built: rebuild and reinstall the plugin after a
+change. The build stops with a clear message (naming the file and the rule) when a file
+has a mistake.
 
-## The file
+## The files
 
-The file is an array of diagram types. Each one has a name and its rules:
+The file name, without `.json`, is the diagram type shown in the Validate menu; for
+example `config/model/rules/Application Architecture Diagram.json`. Spaces and accents
+are fine. The menu lists the diagram types in file name order. Files that don't end in
+`.json` are ignored.
+
+Each file is an array of rules:
 
 ```json
 [
   {
-    "diagramType": "Application Architecture Diagram",
-    "rules": [
-      {
-        "elementType": "application-component",
-        "elementProperties": [],
-        "connectionType": ["triggering-relationship", "serving-relationship", "flow-relationship"],
-        "targetElementType": "application-function",
-        "targetProperties": [],
-        "severity": "error",
-        "reason": "A function can't be triggered, served or fed by another application component",
-        "description": "A component reaches its own function through assignment, so this comes from another component.",
-        "fix": { "type": "remove" }
-      }
-    ]
+    "elementType": "application-component",
+    "elementProperties": [],
+    "connectionType": ["triggering-relationship", "serving-relationship", "flow-relationship"],
+    "targetElementType": "application-function",
+    "targetProperties": [],
+    "severity": "error",
+    "reason": "A function can't be triggered, served or fed by another application component",
+    "description": "A component reaches its own function through assignment, so this comes from another component.",
+    "fix": { "type": "remove" }
   }
 ]
 ```
 
-### Diagram type
+A diagram type is not linked to Archi's viewpoints: you choose which rules a view is
+checked against when you run Validate. To add a diagram type, add a file; to remove one,
+delete its file; to rename one, rename its file.
 
-`diagramType` is a free name, shown in the Validate menu. It is not linked to Archi's
-viewpoints: you choose which rules a view is checked against when you run Validate. Each
-name can be used once (upper and lower case count as the same).
+The sample rules are in `sampleconfig/model/rules/`. They are copied into `config/` only
+on the first build, when `config/model/rules/` doesn't exist yet, so a diagram type you
+delete doesn't come back.
+
+**Before 1.50.0**, all the rules were in `config/model/rules.json`, with a
+`"diagramType"` and a `"rules"` array per entry. The build now stops while that file is
+there: put each entry's `"rules"` array in its own file named after its `"diagramType"`,
+then delete `rules.json`.
 
 ### What a rule matches
 
@@ -187,7 +195,7 @@ moved automatically. The window says so; fix it by hand.
 
 ## Examples
 
-These are in `sampleconfig/model/rules.json`, under "Application Architecture Diagram".
+These are in `sampleconfig/model/rules/Application Architecture Diagram.json`.
 
 **A function can't be triggered, served or fed by another application component:**
 remove the connection.
@@ -252,8 +260,8 @@ application collaboration in between.
 }
 ```
 
-**Only serving, triggering and flow between application components** ("Application
-Integration Diagram"): anything else is an error, and the fix changes it to a flow.
+**Only serving, triggering and flow between application components** (in
+`Application Integration Diagram.json`): anything else is an error, and the fix changes it to a flow.
 
 ```json
 {
@@ -265,7 +273,7 @@ Integration Diagram"): anything else is an error, and the fix changes it to a fl
 }
 ```
 
-**Deleted system software assigned to a node** ("Technical Architecture Diagram"): a
+**Deleted system software assigned to a node** (in `Technical Architecture Diagram.json`): a
 warning, and the fix proposes to set its Status to Active.
 
 ```json

@@ -1,0 +1,92 @@
+[
+  {
+    "elementType": "application-component",
+    "elementProperties": [],
+    "connectionType": [
+      "triggering-relationship",
+      "serving-relationship",
+      "flow-relationship"
+    ],
+    "targetElementType": "application-function",
+    "targetProperties": [],
+    "severity": "error",
+    "reason": "A function can't be triggered, served or fed by another application component",
+    "description": "A component reaches its own function through assignment, so any trigger, serving or flow to a function comes from another component. The other component should go through the function's service instead.",
+    "fix": {
+      "type": "remove"
+    }
+  },
+  {
+    "elementType": "application-component",
+    "elementProperties": [],
+    "connectionType": [
+      "triggering-relationship",
+      "serving-relationship",
+      "flow-relationship"
+    ],
+    "targetElementType": "application-component",
+    "targetProperties": [],
+    "severity": "warning",
+    "reason": "Application components connect through a service of the target component",
+    "description": "Instead of component-to-component links, the target component realizes a service named after it, and the source component uses that service. The service is reused when several components connect to the same target.",
+    "fix": {
+      "type": "create-object",
+      "object": {
+        "name": "{target} service",
+        "elementType": "application-service",
+        "source": "serving-relationship",
+        "target": "realization-relationship"
+      }
+    }
+  },
+  {
+    "elementType": "$BusinessElements$",
+    "elementProperties": [],
+    "connectionType": "any",
+    "targetElementType": "$TechnologyElements$",
+    "targetProperties": [],
+    "severity": "error",
+    "reason": "The business layer doesn't connect directly to the technology layer",
+    "description": "Business elements reach technology through the application layer. This rule covers business to technology; the next one covers the other direction.",
+    "fix": {
+      "type": "remove"
+    }
+  },
+  {
+    "elementType": "$TechnologyElements$",
+    "elementProperties": [],
+    "connectionType": "any",
+    "targetElementType": "$BusinessElements$",
+    "targetProperties": [],
+    "severity": "error",
+    "reason": "The technology layer doesn't connect directly to the business layer",
+    "description": "The other direction of the previous rule.",
+    "fix": {
+      "type": "remove"
+    }
+  },
+  {
+    "elementType": "any",
+    "elementProperties": [
+      {
+        "key": "framework",
+        "value": "old"
+      }
+    ],
+    "connectionType": "any",
+    "targetElementType": "communication-network",
+    "targetProperties": [],
+    "severity": "warning",
+    "reason": "Objects on the old framework reach the network through an application collaboration",
+    "description": "Anything tagged framework=old must not be linked straight to a network: the collaboration groups it and is the one that connects to the network.",
+    "fix": {
+      "type": "create-object",
+      "object": {
+        "name": "{source} collaboration",
+        "elementType": "application-collaboration",
+        "source": "aggregation-relationship",
+        "target": "serving-relationship"
+      }
+    }
+  }
+]

@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.49.0</version>
+  <version>1.50.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -54,7 +54,7 @@
     <incompatible.properties.file>${config.dir}/model/incompatible-properties.json</incompatible.properties.file>
     <snakeyaml.version>2.7</snakeyaml.version>
     <frameworks.file>${config.dir}/model/frameworks.json</frameworks.file>
-    <rules.file>${config.dir}/model/rules.json</rules.file>
+    <rules.dir>${config.dir}/model/rules</rules.dir>
     <vital.file>${config.dir}/model/vital.json</vital.file>
     <status.file>${config.dir}/model/status.json</status.file>
     <swagger.import.file>${config.dir}/connectors/swagger-import.json</swagger.import.file>
@@ -130,9 +130,17 @@
                 <fail message="${config.dir}/visuals/statusNotes.json is no longer read: status notes are now set in model/status.json. Move each note into that file's &quot;values&quot; as { &quot;name&quot;: &lt;status&gt;, &quot;letter&quot;: ..., &quot;colour&quot;: ... } (see sampleconfig/model/status.json), then delete visuals/statusNotes.json.">
                   <condition><available file="${config.dir}/visuals/statusNotes.json"/></condition>
                 </fail>
+                <!-- Connection rules moved into model/rules/, one file per diagram type: an old model/rules.json would be ignored -->
+                <fail message="${config.dir}/model/rules.json is no longer read: the rules are now in the folder model/rules/, one file per diagram type, named after it (e.g. model/rules/Application Architecture Diagram.json). Put each entry's &quot;rules&quot; array in its own file (see sampleconfig/model/rules/ and rules.md), then delete model/rules.json.">
+                  <condition><available file="${config.dir}/model/rules.json"/></condition>
+                </fail>
                 <mkdir dir="${config.dir}"/>
+                <!-- model/rules/ is copied only when config/ has no rules folder yet, so a diagram
+                     type a client deleted doesn't come back -->
+                <condition property="config.rules.present"><available file="${config.dir}/model/rules" type="dir"/></condition>
                 <fileset id="config.missing" dir="${sampleconfig.dir}">
                   <present present="srconly" targetdir="${config.dir}"/>
+                  <exclude name="model/rules/**" if:set="config.rules.present"/>
                 </fileset>
                 <pathconvert property="config.missing.list" refid="config.missing" pathsep="${line.separator}  ">
                   <map from="${sampleconfig.dir}${file.separator}" to=""/>
@@ -221,21 +229,29 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/rules.json into rules.xml in the jar (one Validate item per diagram type) -->
+          <!-- Expands config/model/rules/*.json into rules.xml in the jar (one Validate item per file:
+               the file name, without .json, is the diagram type) -->
           <execution>
             <id>rules</id>
             <phase>process-resources</phase>
             <goals><goal>run</goal></goals>
             <configuration>
               <target>
-                <makeurl file="${rules.file}" property="rules.url"/>
+                <mkdir dir="${rules.dir}"/>
+                <makeurl file="${rules.dir}" property="rules.dir.url" validate="false"/>
+                <!-- the file names, separated by "/" (a file name can't contain one) -->
+                <pathconvert property="rules.files" pathsep="/">
+                  <fileset dir="${rules.dir}" includes="*.json"/>
+                  <flattenmapper/>
+                </pathconvert>
                 <xslt in="${project.basedir}/src/build/rules.xsl"
                       out="${project.build.outputDirectory}/rules.xml"
                       style="${project.basedir}/src/build/rules.xsl"
                       force="true"
                       classpathref="maven.plugin.classpath">
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
-                  <param name="rules" expression="${rules.url}"/>
+                  <param name="rulesDir" expression="${rules.dir.url}"/>
+                  <param name="rulesFiles" expression="${rules.files}"/>
                 </xslt>
               </target>
             </configuration>

@@ -18,7 +18,7 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.checkRules"
             name="%checkRules.label">
-         <!-- The diagram type's name in config/model/rules.json -->
+         <!-- The diagram type: a file name in config/model/rules/, without .json -->
          <commandParameter
                id="com.pixlabs.archi.enterprisetoolkit.checkRules.diagramType"
                name="Diagram type"
@@ -112,7 +112,7 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.sync"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.SyncHandler"/>
-      <!-- Model: Validate (config/model/rules.json) -->
+      <!-- Model: Validate (config/model/rules/) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
             class="com.pixlabs.archi.enterprisetoolkit.model.CheckRulesHandler"/>
@@ -344,7 +344,7 @@
                </visibleWhen>
             </command>
             <separator name="group1" visible="true"/>
-            <!-- Validate: the view's connections against a diagram type in config/model/rules.json -->
+            <!-- Validate: the view's connections against a diagram type in config/model/rules/ -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.validate.diagram"
                   label="%checkRules.label">

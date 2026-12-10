@@ -1,0 +1,23 @@
+[
+  {
+    "elementType": "node",
+    "elementProperties": [],
+    "connectionType": "assignment-relationship",
+    "targetElementType": "system-software",
+    "targetProperties": [
+      {
+        "key": "Status",
+        "value": "Deleted"
+      }
+    ],
+    "severity": "warning",
+    "reason": "Deleted system software should not stay assigned to a node",
+    "description": "Usually the Status was set by mistake, or the assignment should be removed. The fix proposes setting the Status back to Active; change the value in the dialog if needed.",
+    "fix": {
+      "type": "update-property",
+      "element": "target",
+      "key": "Status",
+      "value": "Active"
+    }
+  }
+]

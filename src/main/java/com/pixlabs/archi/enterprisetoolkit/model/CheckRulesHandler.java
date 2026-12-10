@@ -23,7 +23,7 @@ import com.archimatetool.model.IFolder;
 /**
  * "Validate > (diagram type)" in the Archi Toolbox submenu: checks the connections
  * on the selected views against the rules of the chosen diagram type in
- * config/model/rules.json (see {@link ConnectionRules}).
+ * config/model/rules/ (see {@link ConnectionRules}).
  * <ul>
  * <li>On a view (its background or anything on it): that view.</li>
  * <li>Views in the model tree: those views.</li>
@@ -53,7 +53,7 @@ public class CheckRulesHandler extends AbstractHandler {
             return null;
         }
         if(rules.isEmpty()) {
-            MessageDialog.openInformation(shell, TITLE, "No diagram types are configured (config/model/rules.json).");
+            MessageDialog.openInformation(shell, TITLE, "No rules are configured: add a file per diagram type in config/model/rules/.");
             return null;
         }
         String diagramType = event.getParameter(DIAGRAM_TYPE_PARAMETER);

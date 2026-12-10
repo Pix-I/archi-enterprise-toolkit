@@ -12,7 +12,7 @@ import org.eclipse.ui.menus.CommandContributionItemParameter;
 import org.eclipse.ui.menus.IWorkbenchContribution;
 import org.eclipse.ui.services.IServiceLocator;
 
-/** The items of the Validate submenu: one per diagram type in config/model/rules.json. */
+/** The items of the Validate submenu: one per file in config/model/rules/ (the file name is the diagram type). */
 public class ValidateMenuItems extends CompoundContributionItem implements IWorkbenchContribution {
 
     static final String COMMAND = "com.pixlabs.archi.enterprisetoolkit.checkRules";
@@ -50,7 +50,7 @@ public class ValidateMenuItems extends CompoundContributionItem implements IWork
         if(items.isEmpty()) {
             CommandContributionItemParameter none = new CommandContributionItemParameter(locator,
                     COMMAND + ".none", COMMAND, CommandContributionItem.STYLE_PUSH);
-            none.label = "No diagram types in rules.json";
+            none.label = "No rules in config/model/rules/";
             items.add(new CommandContributionItem(none));
         }
         return items.toArray(new IContributionItem[0]);

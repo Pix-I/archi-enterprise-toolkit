@@ -1,0 +1,22 @@
+[
+  {
+    "elementType": "application-component",
+    "elementProperties": [],
+    "connectionType": {
+      "except": [
+        "serving-relationship",
+        "triggering-relationship",
+        "flow-relationship"
+      ]
+    },
+    "targetElementType": "application-component",
+    "targetProperties": [],
+    "severity": "error",
+    "reason": "Only serving, triggering and flow are allowed between application components",
+    "description": "Any other relationship type between two components is a modelling mistake here; flow is the most common intent, so the fix proposes it.",
+    "fix": {
+      "type": "update-relationship",
+      "relationship": "flow-relationship"
+    }
+  }
+]
