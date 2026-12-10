@@ -29,7 +29,8 @@ import com.archimatetool.model.IFolder;
  * <li>Views in the model tree: those views.</li>
  * <li>A folder in the model tree: every view in it.</li>
  * </ul>
- * The model is not changed.
+ * The broken rules are listed in a window, with a Fix button for the rules that have
+ * a fix (see {@link BrokenRulesDialog}).
  */
 public class CheckRulesHandler extends AbstractHandler {
 
@@ -72,11 +73,7 @@ public class CheckRulesHandler extends AbstractHandler {
             return null;
         }
 
-        List<ConnectionRules.ViewResult> results = new ArrayList<>();
-        for(IArchimateDiagramModel view : views) {
-            results.add(rules.check(view, diagramType));
-        }
-        new RulesResultsDialog(shell, diagramType, results).open();
+        new BrokenRulesDialog(shell, diagramType, new ArrayList<>(views), rules).open();
         return null;
     }
 

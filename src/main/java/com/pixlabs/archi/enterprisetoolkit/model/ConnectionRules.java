@@ -26,33 +26,68 @@ import com.archimatetool.model.IProperty;
 
 /**
  * Connection rules per diagram type, built from config/model/rules.json (turned into
- * /rules.xml inside this bundle by the build).
+ * /rules.xml inside this bundle by the build). See rules.md.
  * <p>
  * A diagram type is a free name, not tied to an Archi viewpoint: "Validate" has one
  * item per diagram type, and checks every connection drawn on the selected views
- * against that type's rules. The first rule that matches (in file order) decides:
- * <ul>
- * <li>"yes": allowed;</li>
- * <li>"no": not allowed;</li>
- * <li>"exception": allowed as an exception, reported so it can be reviewed.</li>
- * </ul>
- * A rule matches when the relationship type (one of the rule's), the source and target element types
- * and all the listed source and target properties (key and value) match.
- * Connections no rule matches are allowed, and reported as not covered.
+ * against that type's rules. Each rule describes a connection that breaks the rules:
+ * it matches when the relationship type (one of the rule's), the source and target
+ * element types and all the listed source and target properties (key and value)
+ * match. Every rule a connection matches is reported, with the rule's severity
+ * (info, warning or error) and, when the rule has one, a fix (see {@link RuleFixes}).
  */
 public final class ConnectionRules {
 
     static final String CONFIG = "/rules.xml";
 
-    public enum Allowed {
-        YES, NO, EXCEPTION
+    public enum Severity {
+        INFO, WARNING, ERROR;
+
+        /** "Error" */
+        public String label() {
+            return name().charAt(0) + name().substring(1).toLowerCase();
+        }
     }
 
     public record Property(String key, String value) {
     }
 
+    public enum FixType {
+        REMOVE("Remove"),
+        UPDATE_PROPERTY("Update property"),
+        UPDATE_RELATIONSHIP("Update relationship"),
+        CREATE_OBJECT("Create object");
+
+        private final String label;
+
+        FixType(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+
+        static FixType of(String type) {
+            return valueOf(type.toUpperCase().replace('-', '_'));
+        }
+    }
+
+    /**
+     * A rule's fix. Which fields are used depends on the type:
+     * <ul>
+     * <li>UPDATE_PROPERTY: element ("source" or "target"), key, value (proposed, may be null);</li>
+     * <li>UPDATE_RELATIONSHIP: relationship (the type to change to);</li>
+     * <li>CREATE_OBJECT: name ("{source}" and "{target}" are replaced by the ends' names),
+     *     elementType, sourceRelationship and targetRelationship (null: the relationship's own type).</li>
+     * </ul>
+     */
+    public record Fix(FixType type, String element, String key, String value, String relationship,
+            String name, String elementType, String sourceRelationship, String targetRelationship) {
+    }
+
     public record Rule(int number, Set<String> sourceTypes, Set<String> relationships, Set<String> targetTypes,
-            List<Property> sourceProperties, List<Property> targetProperties, Allowed allowed, String reason) {
+            List<Property> sourceProperties, List<Property> targetProperties, Severity severity, String reason, Fix fix) {
 
         boolean matches(IArchimateRelationship relationship) {
             return relationships.contains(relationship.eClass().getName())
@@ -81,28 +116,12 @@ public final class ConnectionRules {
         }
     }
 
-    /** The outcome for one relationship on a view; rule is null when no rule covers it. */
+    /** A rule broken by a relationship drawn on a view. */
     public record Finding(IArchimateRelationship relationship, Rule rule) {
-
-        public Allowed allowed() {
-            return rule == null ? Allowed.YES : rule.allowed();
-        }
-
-        public boolean covered() {
-            return rule != null;
-        }
     }
 
-    /** The outcome for one view, checked against the rules of a diagram type. */
+    /** The broken rules on one view, checked against a diagram type. */
     public record ViewResult(IArchimateDiagramModel view, String diagramType, List<Finding> findings) {
-
-        public List<Finding> with(Allowed allowed) {
-            return findings.stream().filter(f -> f.covered() && f.allowed() == allowed).toList();
-        }
-
-        public List<Finding> notCovered() {
-            return findings.stream().filter(f -> !f.covered()).toList();
-        }
     }
 
     private static ConnectionRules instance;
@@ -141,8 +160,9 @@ public final class ConnectionRules {
                             Set.of(rule.getAttribute("targetTypes").split(" ")),
                             properties(rule, "source"),
                             properties(rule, "target"),
-                            Allowed.valueOf(rule.getAttribute("allowed").toUpperCase()),
-                            rule.hasAttribute("reason") ? rule.getAttribute("reason") : null));
+                            Severity.valueOf(rule.getAttribute("severity").toUpperCase()),
+                            rule.hasAttribute("reason") ? rule.getAttribute("reason") : null,
+                            fix(rule)));
                 }
                 diagramTypes.put(diagramType.getAttribute("name"), List.copyOf(rules));
             }
@@ -159,6 +179,21 @@ public final class ConnectionRules {
             }
         }
         return result;
+    }
+
+    private static Fix fix(Element rule) {
+        List<Element> fixes = children(rule, "fix");
+        if(fixes.isEmpty()) {
+            return null;
+        }
+        Element fix = fixes.get(0);
+        return new Fix(FixType.of(fix.getAttribute("type")), attribute(fix, "element"), attribute(fix, "key"),
+                attribute(fix, "value"), attribute(fix, "relationship"), attribute(fix, "name"), attribute(fix, "elementType"),
+                attribute(fix, "sourceRelationship"), attribute(fix, "targetRelationship"));
+    }
+
+    private static String attribute(Element element, String name) {
+        return element.hasAttribute(name) ? element.getAttribute(name) : null;
     }
 
     private static List<Property> properties(Element rule, String end) {
@@ -180,17 +215,12 @@ public final class ConnectionRules {
         return rules == null ? List.of() : rules;
     }
 
-    /** The first rule (in file order) of the diagram type that decides this relationship, or null. */
-    public Rule ruleFor(String diagramType, IArchimateRelationship relationship) {
-        for(Rule rule : rulesFor(diagramType)) {
-            if(rule.matches(relationship)) {
-                return rule;
-            }
-        }
-        return null;
+    /** The rules of the diagram type this relationship breaks, in file order. */
+    public List<Rule> broken(String diagramType, IArchimateRelationship relationship) {
+        return rulesFor(diagramType).stream().filter(rule -> rule.matches(relationship)).toList();
     }
 
-    /** Checks every connection between elements drawn on the view (each relationship once) against a diagram type. */
+    /** The rules broken by the connections between elements drawn on the view (each relationship once). */
     public ViewResult check(IArchimateDiagramModel view, String diagramType) {
         Set<IArchimateRelationship> relationships = new LinkedHashSet<>();
         for(var it = view.eAllContents(); it.hasNext();) {
@@ -204,7 +234,9 @@ public final class ConnectionRules {
         }
         List<Finding> findings = new ArrayList<>();
         for(IArchimateRelationship relationship : relationships) {
-            findings.add(new Finding(relationship, ruleFor(diagramType, relationship)));
+            for(Rule rule : broken(diagramType, relationship)) {
+                findings.add(new Finding(relationship, rule));
+            }
         }
         return new ViewResult(view, diagramType, List.copyOf(findings));
     }

@@ -223,3 +223,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   but keeps relationships ArchiMate 3 no longer allows between their ends. Each of those is copied as the closest
   allowed type (e.g. Assignment → Realization or Aggregation), or else as an Association, keeping its name,
   documentation and properties; the import report lists them. Undo removes the whole import as before.
+* Broken rules and fixes (model): Validate lists every broken rule in a window (severity, rule and reason, the
+  connection, the views it is on), errors first. In `config/model/rules.json`, each rule now describes a broken
+  connection with a `severity` (`info`, `warning` or `error`) instead of `allowed`; element types also take `"any"`
+  and connection types `{ "except": [...] }`. A rule can have a `fix`, applied with its Fix button (Edit > Undo
+  reverts it): remove the relationship, update a property (the value is asked), update the relationship type, or
+  create an object between the two elements and move the relationship to it. See `rules.md`.

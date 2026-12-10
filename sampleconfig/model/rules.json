@@ -3,24 +3,9 @@
     "diagramType": "Technical Architecture Diagram",
     "rules": [
       {
-        "elementType": "application-component",
-        "elementProperties": [
-          {
-            "key": "Vital",
-            "value": "global"
-          }
-        ],
-        "connectionType": "serving-relationship",
-        "allowed": "yes",
-        "targetElementType": "application-component",
-        "targetProperties": [],
-        "reason": "not good bimbo"
-      },
-      {
         "elementType": "node",
         "elementProperties": [],
         "connectionType": "assignment-relationship",
-        "allowed": "exception",
         "targetElementType": "system-software",
         "targetProperties": [
           {
@@ -28,7 +13,14 @@
             "value": "Deleted"
           }
         ],
-        "reason": "not good bimbo"
+        "severity": "warning",
+        "reason": "Deleted system software should not stay assigned to a node",
+        "fix": {
+          "type": "update-property",
+          "element": "target",
+          "key": "Status",
+          "value": "Active"
+        }
       }
     ]
   },
@@ -39,7 +31,6 @@
         "elementType": "business-actor",
         "elementProperties": [],
         "connectionType": "serving-relationship",
-        "allowed": "no",
         "targetElementType": "business-role",
         "targetProperties": [
           {
@@ -47,7 +38,8 @@
             "value": "Out of scope"
           }
         ],
-        "reason": "not good bimbo"
+        "severity": "info",
+        "reason": "This role is out of scope"
       }
     ]
   },
@@ -57,24 +49,111 @@
       {
         "elementType": "application-component",
         "elementProperties": [],
-        "connectionType": [
-          "serving-relationship",
-          "triggering-relationship",
-          "flow-relationship"
-        ],
-        "allowed": "yes",
+        "connectionType": {
+          "except": [
+            "serving-relationship",
+            "triggering-relationship",
+            "flow-relationship"
+          ]
+        },
         "targetElementType": "application-component",
         "targetProperties": [],
-        "reason": "Application components may only serve, trigger or flow to each other"
+        "severity": "error",
+        "reason": "Only serving, triggering and flow are allowed between application components",
+        "fix": {
+          "type": "update-relationship",
+          "relationship": "flow-relationship"
+        }
+      }
+    ]
+  },
+  {
+    "diagramType": "Application Architecture Diagram",
+    "rules": [
+      {
+        "elementType": "application-component",
+        "elementProperties": [],
+        "connectionType": [
+          "triggering-relationship",
+          "serving-relationship",
+          "flow-relationship"
+        ],
+        "targetElementType": "application-function",
+        "targetProperties": [],
+        "severity": "error",
+        "reason": "A function can't be triggered, served or fed by another application component",
+        "fix": {
+          "type": "remove"
+        }
       },
       {
         "elementType": "application-component",
         "elementProperties": [],
-        "connectionType": "any",
-        "allowed": "no",
+        "connectionType": [
+          "triggering-relationship",
+          "serving-relationship",
+          "flow-relationship"
+        ],
         "targetElementType": "application-component",
         "targetProperties": [],
-        "reason": "Only serving, triggering and flow are allowed between application components"
+        "severity": "warning",
+        "reason": "Application components connect through a service of the target component",
+        "fix": {
+          "type": "create-object",
+          "object": {
+            "name": "{target} service",
+            "elementType": "application-service",
+            "source": "serving-relationship",
+            "target": "realization-relationship"
+          }
+        }
+      },
+      {
+        "elementType": "$BusinessElements$",
+        "elementProperties": [],
+        "connectionType": "any",
+        "targetElementType": "$TechnologyElements$",
+        "targetProperties": [],
+        "severity": "error",
+        "reason": "The business layer doesn't connect directly to the technology layer",
+        "fix": {
+          "type": "remove"
+        }
+      },
+      {
+        "elementType": "$TechnologyElements$",
+        "elementProperties": [],
+        "connectionType": "any",
+        "targetElementType": "$BusinessElements$",
+        "targetProperties": [],
+        "severity": "error",
+        "reason": "The technology layer doesn't connect directly to the business layer",
+        "fix": {
+          "type": "remove"
+        }
+      },
+      {
+        "elementType": "any",
+        "elementProperties": [
+          {
+            "key": "framework",
+            "value": "old"
+          }
+        ],
+        "connectionType": "any",
+        "targetElementType": "communication-network",
+        "targetProperties": [],
+        "severity": "warning",
+        "reason": "Objects on the old framework reach the network through an application collaboration",
+        "fix": {
+          "type": "create-object",
+          "object": {
+            "name": "{source} collaboration",
+            "elementType": "application-collaboration",
+            "source": "aggregation-relationship",
+            "target": "serving-relationship"
+          }
+        }
       }
     ]
   }

@@ -22,7 +22,7 @@ public final class Features {
         DEFAULT_PROPERTIES("defaultProperties", "Default properties", "Model", "New elements get the properties in defaultProperties.json"),
         SET_VITAL("setVital", "Set vital", "Model", "Right-click > Set vital (next to Set status), with its marker on views"),
         SET_STATUS("setStatus", "Set status", "Model", "Set status menu next to Set Concept Type (values from status.json)"),
-        CHECK_RULES("checkRules", "Validate", "Model", "Archi Toolbox > Validate > (diagram type): connection rules per diagram type"),
+        CHECK_RULES("checkRules", "Validate", "Model", "Archi Toolbox > Validate > (diagram type): lists the broken connection rules, with fixes"),
         CHECK_PROPERTIES("checkProperties", "Check properties", "Model", "Archi Toolbox > Check properties (incompatible properties)"),
         FRAMEWORKS("frameworks", "Apply frameworks", "Model", "Archi Toolbox > Apply frameworks (zones from frameworks.json)"),
         DUPLICATE_NAMES("duplicateNames", "Duplicate names", "Model", "Merge offer after a rename, and Archi Toolbox > Find duplicates"),

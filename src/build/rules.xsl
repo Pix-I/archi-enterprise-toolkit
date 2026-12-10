@@ -4,39 +4,48 @@
   reads at runtime:
 
     <rules>
-       <diagramType name="Technical Architecture Diagram">
+       <diagramType name="Application Architecture Diagram">
           <rule number="1" sourceTypes="ApplicationComponent" relationships="ServingRelationship"
-                targetTypes="ApplicationComponent" allowed="yes" reason="...">
+                targetTypes="ApplicationComponent" severity="error" reason="...">
              <source key="Vital" value="global"/>
              <target key="Status" value="New"/>
+             <fix type="create-object" name="{target} service" elementType="ApplicationService"
+                  sourceRelationship="ServingRelationship" targetRelationship="RealizationRelationship"/>
           </rule>
        </diagramType>
     </rules>
 
-  The JSON file is an array of diagram types:
+  The JSON file is an array of diagram types; see rules.md for the full description:
     [
       {
-        "diagramType": "Technical Architecture Diagram",
+        "diagramType": "Application Architecture Diagram",
         "rules": [
           {
             "elementType": "application-component",
             "elementProperties": [ { "key": "Vital", "value": "global" } ],
             "connectionType": "serving-relationship",
-            "allowed": "yes" | "no" | "exception",
             "targetElementType": "application-component",
             "targetProperties": [],
-            "reason": "..."
+            "severity": "info" | "warning" | "error",
+            "reason": "...",
+            "fix": { "type": "remove" }
           }
         ]
       }
     ]
 
-  diagramType is a free name: it is not tied to an Archi viewpoint. Each one becomes
-  an item of the Validate submenu, which checks the selected views against its rules.
-  Element types take Archi names in PascalCase or kebab-case, or groups such as
-  $ApplicationElements$. connectionType takes a relationship name (serving,
-  serving-relationship or ServingRelationship), an array of them, or "any".
-  elementProperties, targetProperties and reason are optional.
+  Each rule describes a connection that breaks the rules. diagramType is a free
+  name: each one becomes an item of the Validate submenu. Element types take Archi
+  names in PascalCase or kebab-case, groups such as $ApplicationElements$, or "any".
+  connectionType takes a relationship name (serving, serving-relationship or
+  ServingRelationship), an array of them, "any", or { "except": [ ... ] }.
+  severity defaults to "error". elementProperties, targetProperties, reason and fix
+  are optional. fix is one of:
+    { "type": "remove" }
+    { "type": "update-property", "element": "source" | "target", "key": "...", "value": "..." }
+    { "type": "update-relationship", "relationship": "serving" }
+    { "type": "create-object", "object": { "name": "...", "elementType": "...",
+                                           "source": "serving", "target": "realization" } }
 
   XSLT 3.0: run by Saxon-HE at build time (see pom.xml).
 -->
@@ -75,10 +84,11 @@
          <xsl:when test="$raw = ''">
             <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> is missing (text).</xsl:message>
          </xsl:when>
+         <xsl:when test="lower-case($raw) = 'any'"><xsl:sequence select="$types"/></xsl:when>
          <xsl:when test="$pascal = $types"><xsl:sequence select="$pascal"/></xsl:when>
          <xsl:when test="map:contains($groups, $group)"><xsl:sequence select="$groups($group)"/></xsl:when>
          <xsl:otherwise>
-            <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi element type. Use a name such as application-component or ApplicationComponent, or a group such as $ApplicationElements$.</xsl:message>
+            <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi element type. Use a name such as application-component or ApplicationComponent, a group such as $ApplicationElements$, or "any".</xsl:message>
          </xsl:otherwise>
       </xsl:choose>
    </xsl:function>
@@ -97,13 +107,23 @@
       </xsl:choose>
    </xsl:function>
 
-   <!-- connectionType: one relationship, an array of them, or "any" -->
+   <!-- connectionType: one relationship, an array of them, "any", or { "except": [...] } -->
    <xsl:function name="f:relationships" as="xs:string+">
       <xsl:param name="value"/>
       <xsl:param name="where" as="xs:string"/>
       <xsl:choose>
          <xsl:when test="$value instance of xs:string and lower-case(normalize-space($value)) = 'any'">
             <xsl:sequence select="$relationships"/>
+         </xsl:when>
+         <xsl:when test="$value instance of map(*)">
+            <xsl:if test="not(map:keys($value) = 'except') or count(map:keys($value)) ne 1">
+               <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> as an object must be { "except": [ ... ] }.</xsl:message>
+            </xsl:if>
+            <xsl:variable name="left" select="$relationships[not(. = f:relationships($value?except, $where || ' except'))]"/>
+            <xsl:if test="empty($left)">
+               <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> excepts every relationship.</xsl:message>
+            </xsl:if>
+            <xsl:sequence select="$left"/>
          </xsl:when>
          <xsl:when test="$value instance of array(*)">
             <xsl:if test="array:size($value) = 0">
@@ -115,6 +135,81 @@
             <xsl:sequence select="f:relationship($value, $where)"/>
          </xsl:otherwise>
       </xsl:choose>
+   </xsl:function>
+
+   <!-- One element type, not a group (the type of an object to create) -->
+   <xsl:function name="f:elementType" as="xs:string">
+      <xsl:param name="value"/>
+      <xsl:param name="where" as="xs:string"/>
+      <xsl:variable name="raw" select="if ($value instance of xs:string) then normalize-space($value) else ''"/>
+      <xsl:variable name="pascal" select="f:pascal($raw)"/>
+      <xsl:if test="not($pascal = $allElements)">
+         <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" must be one Archi element type, such as application-service.</xsl:message>
+      </xsl:if>
+      <xsl:sequence select="$pascal"/>
+   </xsl:function>
+
+   <xsl:function name="f:text" as="xs:string?">
+      <xsl:param name="value"/>
+      <xsl:param name="where" as="xs:string"/>
+      <xsl:param name="required" as="xs:boolean"/>
+      <xsl:if test="exists($value) and not($value instance of xs:string)">
+         <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> must be text.</xsl:message>
+      </xsl:if>
+      <xsl:if test="$required and normalize-space(string($value)) = ''">
+         <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> is missing (text).</xsl:message>
+      </xsl:if>
+      <xsl:sequence select="if (exists($value)) then string($value) else ()"/>
+   </xsl:function>
+
+   <!-- The optional fix: "Update property" and update-property are both accepted -->
+   <xsl:function name="f:fix" as="element()?">
+      <xsl:param name="fix"/>
+      <xsl:param name="where" as="xs:string"/>
+      <xsl:if test="exists($fix)">
+         <xsl:if test="not($fix instance of map(*)) or not($fix?type instance of xs:string)">
+            <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> must be an object with a "type".</xsl:message>
+         </xsl:if>
+         <xsl:variable name="type" select="replace(lower-case(normalize-space($fix?type)), '[\s_]+', '-')"/>
+         <fix type="{$type}">
+            <xsl:choose>
+               <xsl:when test="$type = ('remove', 'remove-relationship')">
+                  <xsl:attribute name="type" select="'remove'"/>
+               </xsl:when>
+               <xsl:when test="$type = 'update-property'">
+                  <xsl:variable name="element" select="lower-case(normalize-space(string(($fix?element, 'source')[1])))"/>
+                  <xsl:if test="not($element = ('source', 'target'))">
+                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "element" must be "source" or "target".</xsl:message>
+                  </xsl:if>
+                  <xsl:attribute name="element" select="$element"/>
+                  <xsl:attribute name="key" select="normalize-space(f:text($fix?key, $where || ' key', true()))"/>
+                  <xsl:if test="exists($fix?value)">
+                     <xsl:attribute name="value" select="f:text($fix?value, $where || ' value', false())"/>
+                  </xsl:if>
+               </xsl:when>
+               <xsl:when test="$type = 'update-relationship'">
+                  <xsl:attribute name="relationship" select="f:relationship($fix?relationship, $where || ' relationship')"/>
+               </xsl:when>
+               <xsl:when test="$type = 'create-object'">
+                  <xsl:variable name="object" select="$fix?object"/>
+                  <xsl:if test="not($object instance of map(*))">
+                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> needs an "object" with "name", "elementType", and optionally "source" and "target".</xsl:message>
+                  </xsl:if>
+                  <xsl:attribute name="name" select="normalize-space(f:text($object?name, $where || ' object name', true()))"/>
+                  <xsl:attribute name="elementType" select="f:elementType($object?elementType, $where || ' object elementType')"/>
+                  <xsl:if test="exists($object?source)">
+                     <xsl:attribute name="sourceRelationship" select="f:relationship($object?source, $where || ' object source')"/>
+                  </xsl:if>
+                  <xsl:if test="exists($object?target)">
+                     <xsl:attribute name="targetRelationship" select="f:relationship($object?target, $where || ' object target')"/>
+                  </xsl:if>
+               </xsl:when>
+               <xsl:otherwise>
+                  <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> type "<xsl:value-of select="$fix?type"/>" is not supported. Use "remove", "update-property", "update-relationship" or "create-object".</xsl:message>
+               </xsl:otherwise>
+            </xsl:choose>
+         </fix>
+      </xsl:if>
    </xsl:function>
 
    <xsl:function name="f:properties" as="element()*">
@@ -161,9 +256,12 @@
                   <xsl:if test="not(. instance of map(*))">
                      <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> must be an object.</xsl:message>
                   </xsl:if>
-                  <xsl:variable name="allowed" select="if (.?allowed instance of xs:string) then lower-case(normalize-space(.?allowed)) else ''"/>
-                  <xsl:if test="not($allowed = ('yes', 'no', 'exception'))">
-                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "allowed" must be "yes", "no" or "exception".</xsl:message>
+                  <xsl:if test="exists(.?allowed)">
+                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> uses "allowed", which is replaced by "severity": "info", "warning" or "error". Each rule now describes a connection that breaks the rules (see rules.md).</xsl:message>
+                  </xsl:if>
+                  <xsl:variable name="severity" select="if (exists(.?severity)) then lower-case(normalize-space(string(.?severity))) else 'error'"/>
+                  <xsl:if test="not($severity = ('info', 'warning', 'error'))">
+                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "severity" must be "info", "warning" or "error".</xsl:message>
                   </xsl:if>
                   <xsl:if test="exists(.?reason) and not(.?reason instance of xs:string)">
                      <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "reason" must be text.</xsl:message>
@@ -172,12 +270,13 @@
                         sourceTypes="{f:elementTypes(.?elementType, $where || ' elementType')}"
                         relationships="{f:relationships(.?connectionType, $where || ' connectionType')}"
                         targetTypes="{f:elementTypes(.?targetElementType, $where || ' targetElementType')}"
-                        allowed="{$allowed}">
+                        severity="{$severity}">
                      <xsl:if test="exists(.?reason)">
                         <xsl:attribute name="reason" select="normalize-space(.?reason)"/>
                      </xsl:if>
                      <xsl:sequence select="f:properties(.?elementProperties, 'source', $where || ' elementProperties')"/>
                      <xsl:sequence select="f:properties(.?targetProperties, 'target', $where || ' targetProperties')"/>
+                     <xsl:sequence select="f:fix(.?fix, $where || ' fix')"/>
                   </rule>
                </xsl:for-each>
             </diagramType>
