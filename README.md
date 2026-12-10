@@ -149,3 +149,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   Markdown editor, with a live preview beside it and buttons for bold, italic, headings, lists, task lists, quotes,
   links, code, tables and rules (Ctrl+B, Ctrl+I, Ctrl+K). "Save" puts the text back in the model (Edit > Undo
   reverts it) and "Export .md..." saves it as a `.md` file, named after the selected object
+* Merge and combine relationships (model): The merge question (after a rename, or from "Find duplicates") has a
+  "Merge and combine relationships" button next to "Merge" and "Keep both". It is available when the element kept
+  already has some of the same relationships (same type, same other end, same access type, strength or direction,
+  and the same name or no name on one side), and says how many. Instead of keeping both, each pair becomes one
+  relationship: the lines on views move to it, and it gets the properties it does not have, the documentation and,
+  if it has none, the name. "Merge" still keeps both relationships. Undo works as usual

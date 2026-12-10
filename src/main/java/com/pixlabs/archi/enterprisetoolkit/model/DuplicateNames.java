@@ -166,17 +166,35 @@ public final class DuplicateNames {
      * (they would connect keep to itself).
      */
     static List<EditsCommand.Edit> mergeEdits(IArchimateElement duplicate, IArchimateElement keep) {
+        return mergeEdits(duplicate, keep, false);
+    }
+
+    /**
+     * As {@link #mergeEdits(IArchimateElement, IArchimateElement)}; with combine, a
+     * relationship that keep already has (see {@link #sameRelationship}) is not moved
+     * but combined with keep's: its lines on views, the properties keep's does not
+     * have, its documentation (and its name, if keep's has none) go to keep's, and it
+     * is deleted.
+     */
+    static List<EditsCommand.Edit> mergeEdits(IArchimateElement duplicate, IArchimateElement keep, boolean combine) {
         List<EditsCommand.Edit> edits = new ArrayList<>();
 
         Set<IArchimateRelationship> relationships = new LinkedHashSet<>(duplicate.getSourceRelationships());
         relationships.addAll(duplicate.getTargetRelationships());
+        Set<IArchimateRelationship> removed = new LinkedHashSet<>();
         for(IArchimateRelationship relationship : relationships) {
             IArchimateConcept source = relationship.getSource();
             IArchimateConcept target = relationship.getTarget();
             IArchimateConcept newSource = source == duplicate ? keep : source;
             IArchimateConcept newTarget = target == duplicate ? keep : target;
+            IArchimateRelationship existing = combine ? sameRelationship(relationship, newSource, newTarget, removed) : null;
             if(newSource == keep && newTarget == keep) {
+                removed.add(relationship);
                 deleteRelationship(relationship, edits);
+            }
+            else if(existing != null) {
+                removed.add(relationship);
+                combineRelationship(relationship, existing, edits);
             }
             else {
                 edits.add(new EditsCommand.Edit(() -> relationship.connect(newSource, newTarget), () -> relationship.connect(source, target)));
@@ -189,23 +207,115 @@ public final class DuplicateNames {
             }
         }
 
-        for(IProperty property : duplicate.getProperties()) {
-            boolean has = keep.getProperties().stream().anyMatch(p -> p.getKey() != null && p.getKey().equals(property.getKey()));
-            if(!has) {
-                IProperty copy = IArchimateFactory.eINSTANCE.createProperty(property.getKey(), property.getValue());
-                edits.add(new EditsCommand.Edit(() -> keep.getProperties().add(copy), () -> keep.getProperties().remove(copy)));
-            }
-        }
-
-        String documentation = duplicate.getDocumentation() == null ? "" : duplicate.getDocumentation().strip();
-        String keepDocumentation = keep.getDocumentation() == null ? "" : keep.getDocumentation();
-        if(!documentation.isEmpty() && !keepDocumentation.contains(documentation)) {
-            String merged = keepDocumentation.isBlank() ? documentation : keepDocumentation.stripTrailing() + "\n\n" + documentation;
-            edits.add(new EditsCommand.Edit(() -> keep.setDocumentation(merged), () -> keep.setDocumentation(keepDocumentation)));
-        }
-
+        copyMissingProperties(duplicate, keep, edits);
+        appendDocumentation(duplicate, keep, edits);
         removeFromFolder(duplicate, edits);
         return edits;
+    }
+
+    /** How many of duplicate's relationships keep already has (what "combine" would combine). */
+    static int sameRelationships(IArchimateElement duplicate, IArchimateElement keep) {
+        Set<IArchimateRelationship> relationships = new LinkedHashSet<>(duplicate.getSourceRelationships());
+        relationships.addAll(duplicate.getTargetRelationships());
+        Set<IArchimateRelationship> used = new LinkedHashSet<>();
+        int count = 0;
+        for(IArchimateRelationship relationship : relationships) {
+            IArchimateConcept newSource = relationship.getSource() == duplicate ? keep : relationship.getSource();
+            IArchimateConcept newTarget = relationship.getTarget() == duplicate ? keep : relationship.getTarget();
+            if(!(newSource == keep && newTarget == keep) && sameRelationship(relationship, newSource, newTarget, used) != null) {
+                used.add(relationship);
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Another relationship of the same type (and the same access type, strength, direction...)
+     * from source to target, whose name is the same or empty on one side; null if none.
+     * A relationship with the same name wins over one with an empty name.
+     */
+    static IArchimateRelationship sameRelationship(IArchimateRelationship relationship, IArchimateConcept source,
+            IArchimateConcept target, Collection<IArchimateRelationship> excluded) {
+        String name = normalise(relationship.getName());
+        IArchimateRelationship unnamed = null;
+        for(IArchimateRelationship other : source.getSourceRelationships()) {
+            if(other == relationship || excluded.contains(other) || other.eClass() != relationship.eClass()
+                    || other.getTarget() != target || !sameValues(relationship, other)) {
+                continue;
+            }
+            String otherName = normalise(other.getName());
+            if(otherName.equals(name)) {
+                return other;
+            }
+            if(unnamed == null && (name.isEmpty() || otherName.isEmpty())) {
+                unnamed = other;
+            }
+        }
+        return unnamed;
+    }
+
+    /** The same values for the relationship's own attributes (access type, strength, directed), not id, name or documentation. */
+    private static boolean sameValues(IArchimateRelationship a, IArchimateRelationship b) {
+        for(org.eclipse.emf.ecore.EAttribute attribute : a.eClass().getEAllAttributes()) {
+            if(attribute == IArchimatePackage.Literals.IDENTIFIER__ID || attribute == IArchimatePackage.Literals.NAMEABLE__NAME
+                    || attribute == IArchimatePackage.Literals.DOCUMENTABLE__DOCUMENTATION || attribute.isDerived() || attribute.isTransient()) {
+                continue;
+            }
+            if(!java.util.Objects.equals(a.eGet(attribute), b.eGet(attribute))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Moves the relationship's lines on views, properties, documentation and links to existing, then deletes it. */
+    private static void combineRelationship(IArchimateRelationship relationship, IArchimateRelationship existing, List<EditsCommand.Edit> edits) {
+        for(IDiagramModelArchimateComponent component : List.copyOf(relationship.getReferencingDiagramComponents())) {
+            if(component instanceof IDiagramModelArchimateConnection connection) {
+                edits.add(new EditsCommand.Edit(() -> connection.setArchimateRelationship(existing),
+                        () -> connection.setArchimateRelationship(relationship)));
+            }
+        }
+        // Relationships to or from this relationship (e.g. an association to it) move to existing
+        Set<IArchimateRelationship> attached = new LinkedHashSet<>(relationship.getSourceRelationships());
+        attached.addAll(relationship.getTargetRelationships());
+        for(IArchimateRelationship other : attached) {
+            IArchimateConcept[] ends = new IArchimateConcept[2];
+            edits.add(new EditsCommand.Edit(() -> {
+                ends[0] = other.getSource();
+                ends[1] = other.getTarget();
+                other.connect(ends[0] == relationship ? existing : ends[0], ends[1] == relationship ? existing : ends[1]);
+            }, () -> other.connect(ends[0], ends[1])));
+        }
+        String name = relationship.getName() == null ? "" : relationship.getName();
+        String existingName = existing.getName() == null ? "" : existing.getName();
+        if(existingName.isBlank() && !name.isBlank()) {
+            edits.add(new EditsCommand.Edit(() -> existing.setName(name), () -> existing.setName(existingName)));
+        }
+        copyMissingProperties(relationship, existing, edits);
+        appendDocumentation(relationship, existing, edits);
+        edits.add(new EditsCommand.Edit(relationship::disconnect, relationship::reconnect));
+        removeFromFolder(relationship, edits);
+    }
+
+    private static void copyMissingProperties(IArchimateConcept from, IArchimateConcept to, List<EditsCommand.Edit> edits) {
+        for(IProperty property : from.getProperties()) {
+            boolean has = to.getProperties().stream().anyMatch(p -> p.getKey() != null && p.getKey().equals(property.getKey()));
+            if(!has) {
+                IProperty copy = IArchimateFactory.eINSTANCE.createProperty(property.getKey(), property.getValue());
+                edits.add(new EditsCommand.Edit(() -> to.getProperties().add(copy), () -> to.getProperties().remove(copy)));
+            }
+        }
+    }
+
+    private static void appendDocumentation(IArchimateConcept from, IArchimateConcept to, List<EditsCommand.Edit> edits) {
+        String documentation = from.getDocumentation() == null ? "" : from.getDocumentation().strip();
+        String toDocumentation = to.getDocumentation() == null ? "" : to.getDocumentation();
+        if(!documentation.isEmpty() && !toDocumentation.contains(documentation)) {
+            String merged = toDocumentation.isBlank() ? documentation : toDocumentation.stripTrailing() + "\n\n" + documentation;
+            edits.add(new EditsCommand.Edit(() -> to.setDocumentation(merged), () -> to.setDocumentation(toDocumentation)));
+        }
     }
 
     private static void deleteRelationship(IArchimateRelationship relationship, List<EditsCommand.Edit> edits) {
@@ -214,6 +324,7 @@ public final class DuplicateNames {
                 edits.add(new EditsCommand.Edit(connection::disconnect, connection::reconnect));
             }
         }
+        edits.add(new EditsCommand.Edit(relationship::disconnect, relationship::reconnect));
         removeFromFolder(relationship, edits);
     }
 
@@ -229,9 +340,14 @@ public final class DuplicateNames {
 
     /** Runs the merge as one undoable command on the model's command stack. */
     static void merge(IArchimateElement duplicate, IArchimateElement keep) {
+        merge(duplicate, keep, false);
+    }
+
+    /** Runs the merge as one undoable command; with combine, relationships keep already has are combined. */
+    static void merge(IArchimateElement duplicate, IArchimateElement keep, boolean combine) {
         CommandStack stack = (CommandStack)keep.getArchimateModel().getAdapter(CommandStack.class);
         EditsCommand command = new EditsCommand("Merge \"" + duplicate.getName() + "\" into \"" + keep.getName() + "\"",
-                mergeEdits(duplicate, keep));
+                mergeEdits(duplicate, keep, combine));
         if(stack != null) {
             stack.execute(command);
         }
@@ -312,11 +428,12 @@ public final class DuplicateNames {
         if(duplicates.isEmpty()) {
             return null;
         }
-        IArchimateElement keep = MergeDialog.ask(Display.getCurrent().getActiveShell(), element, duplicates);
-        if(keep != null) {
-            merge(element, keep);
+        MergeDialog.Choice choice = MergeDialog.ask(Display.getCurrent().getActiveShell(), element, duplicates);
+        if(choice == null) {
+            return null;
         }
-        return keep;
+        merge(element, choice.keep(), choice.combineRelationships());
+        return choice.keep();
     }
 
     /** A new element still has Archi's default name ("Application Component"): not worth asking about. */

@@ -8,6 +8,7 @@ import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
@@ -17,15 +18,25 @@ import com.archimatetool.editor.ui.ArchiLabelProvider;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IFolder;
 
-/** Asks whether to merge an element into one of its possible duplicates. */
+/**
+ * Asks whether to merge an element into one of its possible duplicates, and whether
+ * relationships the other element already has are combined with its own ("Merge and
+ * combine relationships") or kept side by side ("Merge").
+ */
 class MergeDialog extends Dialog {
 
+    /** The element to merge into, and whether to combine the relationships it already has. */
+    record Choice(IArchimateElement keep, boolean combineRelationships) {
+    }
+
     private static final int KEEP_BOTH = IDialogConstants.CLIENT_ID + 1;
+    private static final int COMBINE = IDialogConstants.CLIENT_ID + 2;
 
     private final IArchimateElement element;
     private final List<IArchimateElement> duplicates;
     private org.eclipse.swt.widgets.List list;
-    private IArchimateElement chosen;
+    private Label same;
+    private Choice chosen;
 
     private MergeDialog(Shell parent, IArchimateElement element, List<IArchimateElement> duplicates) {
         super(parent);
@@ -34,8 +45,8 @@ class MergeDialog extends Dialog {
         setShellStyle(getShellStyle() | SWT.RESIZE);
     }
 
-    /** The element to merge into, or null to keep both. */
-    static IArchimateElement ask(Shell parent, IArchimateElement element, List<IArchimateElement> duplicates) {
+    /** The element to merge into and how, or null to keep both. */
+    static Choice ask(Shell parent, IArchimateElement element, List<IArchimateElement> duplicates) {
         MergeDialog dialog = new MergeDialog(parent, element, duplicates);
         return dialog.open() == OK ? dialog.chosen : null;
     }
@@ -69,6 +80,12 @@ class MergeDialog extends Dialog {
             list.add(duplicate.getName() + "    (" + path(duplicate) + ")");
         }
         list.select(0);
+        list.addListener(SWT.Selection, e -> updateSame());
+
+        same = new Label(area, SWT.WRAP);
+        GridData sameData = new GridData(SWT.FILL, SWT.TOP, true, false);
+        sameData.widthHint = 520;
+        same.setLayoutData(sameData);
         return area;
     }
 
@@ -81,16 +98,34 @@ class MergeDialog extends Dialog {
         return String.join(" / ", names);
     }
 
+    /** Says how many relationships the selected element already has, and enables "combine" when there are some. */
+    private void updateSame() {
+        IArchimateElement keep = duplicates.get(Math.max(0, list.getSelectionIndex()));
+        int count = DuplicateNames.sameRelationships(element, keep);
+        same.setText(count == 0 ? "\"" + keep.getName() + "\" has none of the same relationships."
+                : "\"" + keep.getName() + "\" already has " + (count == 1 ? "1 of the same relationships" : count + " of the same relationships")
+                        + " (same type, same other end, same or no name). \"Merge and combine relationships\" keeps one of each,"
+                        + " with the lines on views, properties and documentation of both; \"Merge\" keeps both.");
+        Button combine = getButton(COMBINE);
+        if(combine != null) {
+            combine.setEnabled(count > 0);
+            getShell().setDefaultButton(count > 0 ? combine : getButton(IDialogConstants.OK_ID));
+        }
+        same.getParent().layout(true, true);
+    }
+
     @Override
     protected void createButtonsForButtonBar(Composite parent) {
+        createButton(parent, COMBINE, "Merge and combine relationships", false);
         createButton(parent, IDialogConstants.OK_ID, "Merge", true);
         createButton(parent, KEEP_BOTH, "Keep both", false);
+        updateSame();
     }
 
     @Override
     protected void buttonPressed(int buttonId) {
-        if(buttonId == IDialogConstants.OK_ID) {
-            chosen = duplicates.get(Math.max(0, list.getSelectionIndex()));
+        if(buttonId == IDialogConstants.OK_ID || buttonId == COMBINE) {
+            chosen = new Choice(duplicates.get(Math.max(0, list.getSelectionIndex())), buttonId == COMBINE);
             okPressed();
         }
         else {

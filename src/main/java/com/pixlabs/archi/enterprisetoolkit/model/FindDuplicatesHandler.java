@@ -62,9 +62,9 @@ public class FindDuplicatesHandler extends AbstractHandler {
                 continue;
             }
             found++;
-            IArchimateElement keep = MergeDialog.ask(shell, element, duplicates);
-            if(keep != null) {
-                DuplicateNames.merge(element, keep);
+            MergeDialog.Choice choice = MergeDialog.ask(shell, element, duplicates);
+            if(choice != null) {
+                DuplicateNames.merge(element, choice.keep(), choice.combineRelationships());
                 merged++;
             }
             else {
