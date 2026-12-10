@@ -150,8 +150,9 @@ public final class WindowsSignIn {
         }
         List<String> asked = answer.headers().getOrDefault("www-authenticate", List.of());
         String schemes = asked.isEmpty() ? "nothing" : String.join(", ", asked.stream().map(s -> s.split(" ", 2)[0]).distinct().toList());
-        return "The server refused the Windows sign-in (it asks for: " + schemes + "). Check that you are signed in to the"
-                + " company domain, that the server's name is the one it is known by (Kerberos needs it), and, for NTLM,"
-                + " that the host is in Windows' Local intranet zone.";
+        return "The server refused the Windows sign-in (it asks for: " + schemes + "). Check that:\n"
+                + "- you are signed in to the company domain;\n"
+                + "- the URL uses the server's real name, not an alias or IP address (Kerberos needs it);\n"
+                + "- for NTLM, the host is in Windows' Local intranet zone.";
     }
 }

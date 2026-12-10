@@ -46,6 +46,10 @@ public final class SearchRepositoryDialog extends Dialog {
     private static final String CURL_URL = "\u0000curl.url";
     private static final String CURL_HEADERS = "\u0000curl.headers";
     private static final String CURL_BODY = "\u0000curl.body";
+    private static final String CURL_AUTH = "\u0000curl.auth";
+    /** Curl's authentication choices, in the order shown. */
+    private static final String AUTH_NONE = "None";
+    private static final String AUTH_WINDOWS = "Windows sign-in (Negotiate)";
 
     private final RepositoryConnector connector;
     private final List<RepositoryConnector.Rule> entries;
@@ -169,6 +173,11 @@ public final class SearchRepositoryDialog extends Dialog {
         return debug && entry.getSelectionIndex() == entries.size();
     }
 
+    /** Whether Curl signs in as the Windows user (the choice in its Authentication field). */
+    private boolean curlSignsIn() {
+        return AUTH_WINDOWS.equals(values.get(CURL_AUTH));
+    }
+
     private boolean curlSelected() {
         return curl && entry.getSelectionIndex() == entries.size() + (debug ? 1 : 0);
     }
@@ -177,8 +186,9 @@ public final class SearchRepositoryDialog extends Dialog {
     private void showCurl() {
         values.putIfAbsent(CURL_METHOD, "GET");
         values.putIfAbsent(CURL_URL, connector.source());
-        values.putIfAbsent(CURL_HEADERS, Curl.headerText(connector.headers()));
+        values.putIfAbsent(CURL_HEADERS, Curl.headerText(connector.configuredHeaders()));
         values.putIfAbsent(CURL_BODY, "");
+        values.putIfAbsent(CURL_AUTH, connector.windowsSignIn() ? AUTH_WINDOWS : AUTH_NONE);
 
         new Label(parameters, SWT.NONE).setText("Method:");
         Combo method = new Combo(parameters, SWT.DROP_DOWN);
@@ -200,6 +210,20 @@ public final class SearchRepositoryDialog extends Dialog {
             showUrl();
         });
         address.addListener(SWT.DefaultSelection, e -> search());
+
+        new Label(parameters, SWT.NONE).setText("Authentication:");
+        Combo authentication = new Combo(parameters, SWT.READ_ONLY | SWT.DROP_DOWN);
+        authentication.add(AUTH_NONE);
+        authentication.add(AUTH_WINDOWS);
+        authentication.setText(values.get(CURL_AUTH));
+        authentication.setToolTipText("Windows sign-in: when the server asks for it (WWW-Authenticate: Negotiate), sign in as the"
+                + " Windows user (Kerberos, or NTLM for intranet hosts). An Authorization header line is then not sent."
+                + " Starts from \"authentication\" in repository-connector.json.");
+        GridDataFactory.fillDefaults().applyTo(authentication);
+        authentication.addListener(SWT.Selection, e -> {
+            values.put(CURL_AUTH, authentication.getText());
+            showUrl();
+        });
 
         Text headers = multiLine("Headers:", CURL_HEADERS, "Name: value, one per line");
         headers.setToolTipText("One header per line, \"Name: value\". The configured headers are filled in to start with.");
@@ -273,6 +297,7 @@ public final class SearchRepositoryDialog extends Dialog {
     private void showUrl() {
         RepositoryConnector.Rule rule = selected();
         url.setText(curlSelected() ? values.get(CURL_METHOD).strip().toUpperCase(java.util.Locale.ROOT) + " " + values.get(CURL_URL).strip()
+                + (curlSignsIn() ? "  (Windows sign-in)" : "")
                 : debugSelected() ? RepositorySearch.debugUrl(connector, values.get(DEBUG_FIELD))
                 : rule == null ? "" : RepositorySearch.preview(connector, rule, values));
         updateButtons();
@@ -331,6 +356,7 @@ public final class SearchRepositoryDialog extends Dialog {
     private void send() {
         java.net.http.HttpRequest request;
         String body = values.get(CURL_BODY);
+        boolean signIn = curlSignsIn();
         try {
             request = Curl.request(values.get(CURL_METHOD), values.get(CURL_URL), values.get(CURL_HEADERS), values.get(CURL_BODY));
         }
@@ -349,7 +375,7 @@ public final class SearchRepositoryDialog extends Dialog {
         result.setText("Sending " + request.method() + " " + request.uri() + " ...");
         var display = getShell().getDisplay();
         Thread worker = new Thread(() -> {
-            Curl.Response answer = Curl.send(request, body, connector.windowsSignIn());
+            Curl.Response answer = Curl.send(request, body, signIn);
             display.asyncExec(() -> {
                 running = false;
                 if(result != null && !result.isDisposed()) {

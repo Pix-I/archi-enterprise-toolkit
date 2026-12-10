@@ -209,3 +209,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   in Windows' Local intranet zone, with no password asked. It is used by Sync, Search repository (Curl included) and
   Import Swagger (Swagger URLs too); a configured `Authorization` header is then not sent. When the server still
   refuses, the answer says why it may be. PATCH can't be sent with it (Java's own client doesn't know it).
+* Curl authentication (connectors): the Curl entry of Search repository has an "Authentication" choice, None or
+  Windows sign-in (Negotiate), starting from `"authentication"` in `repository-connector.json`, so each request can be
+  tried with or without the sign-in. Its headers start from all the configured ones, `Authorization` included (not
+  sent with Windows sign-in).

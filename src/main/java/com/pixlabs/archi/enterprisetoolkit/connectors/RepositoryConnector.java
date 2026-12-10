@@ -162,6 +162,8 @@ public final class RepositoryConnector {
 
     private final String source;
     private final Map<String, String> headers;
+    /** All the headers in sourceConfig, Authorization included even with Windows sign-in (for Curl). */
+    private final Map<String, String> configuredHeaders;
     private final Map<String, List<Rule>> rules = new LinkedHashMap<>();
     private final HttpClient client;
     /** "authentication": "windows": calls sign in as the Windows user (see {@link WindowsSignIn}). */
@@ -185,6 +187,7 @@ public final class RepositoryConnector {
     public RepositoryConnector(String source, Map<String, String> headers, List<Rule> rules, boolean windowsSignIn) {
         this.source = source;
         this.windowsSignIn = windowsSignIn;
+        this.configuredHeaders = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(headers));
         Map<String, String> sent = new LinkedHashMap<>(headers);
         if(windowsSignIn) {
             sent.keySet().removeIf(name -> name.equalsIgnoreCase("Authorization"));
@@ -248,6 +251,11 @@ public final class RepositoryConnector {
     /** Whether calls sign in as the Windows user ("authentication": "windows"). */
     public boolean windowsSignIn() {
         return windowsSignIn;
+    }
+
+    /** All the headers in sourceConfig, in the order written, Authorization included even with Windows sign-in. */
+    public Map<String, String> configuredHeaders() {
+        return configuredHeaders;
     }
 
     /** The headers sent with every call (sourceConfig), in the order written. */
