@@ -301,8 +301,10 @@ public final class RepositoryConnector {
     /**
      * The values at a path in parsed JSON ({@link Json#parse}): names separated by dots.
      * Where a list is met, the rest of the path is looked up in every item, so
-     * items.metadata.spec.definition gives one value per item. Missing names and null
-     * values give nothing.
+     * items.metadata.spec.definition gives one value per item. A name like type_apiProvided
+     * keeps only the objects whose "type" is "apiProvided" (see {@link #filter}), so
+     * metadata.relations.type_apiProvided.target reads the target of those relations only.
+     * Missing names and null values give nothing.
      */
     public static List<Object> values(Object json, String path) {
         List<Object> current = new ArrayList<>();
@@ -495,8 +497,19 @@ public final class RepositoryConnector {
         }
         else if(value instanceof Map<?, ?> map) {
             String child = label.equals("the answer") ? name : label + "." + name;
+            String[] filter = filter(map, name);
             if(map.get(name) != null) {
                 next.add(Map.entry(child, map.get(name)));
+            }
+            else if(filter != null) {
+                if(kept(map, filter)) {
+                    next.add(Map.entry(label, map));
+                }
+                else {
+                    Object actual = map.get(filter[0]);
+                    why.add(label + "." + filter[0] + " is " + (plain(actual) != null ? "\"" + plain(actual) + "\"" : actual instanceof List ? "a list without it" : "not text")
+                            + ", not \"" + filter[1] + "\"");
+                }
             }
             else {
                 List<String> keys = new ArrayList<>();
@@ -518,9 +531,50 @@ public final class RepositoryConnector {
                 collect(item, name, into);
             }
         }
-        else if(value instanceof Map<?, ?> map && map.get(name) != null) {
-            into.add(map.get(name));
+        else if(value instanceof Map<?, ?> map) {
+            if(map.get(name) != null) {
+                into.add(map.get(name));
+            }
+            else {
+                String[] filter = filter(map, name);
+                if(filter != null && kept(map, filter)) {
+                    into.add(map);
+                }
+            }
         }
+    }
+
+    /**
+     * A name like type_apiProvided, on an object that has no such name, is a filter: the object
+     * is kept only when its "type" is "apiProvided". Returns the key and the value, or null when
+     * the name is not a filter there. When the name has several "_", the first key the object
+     * has is used (relation_type_x: "relation" if it has one, else "relation_type").
+     */
+    static String[] filter(Map<?, ?> map, String name) {
+        if(map.get(name) != null) {
+            return null;
+        }
+        for(int i = name.indexOf('_'); i >= 0; i = name.indexOf('_', i + 1)) {
+            if(i > 0 && map.get(name.substring(0, i)) != null) {
+                return new String[] { name.substring(0, i), name.substring(i + 1) };
+            }
+        }
+        return null;
+    }
+
+    /** Whether the object passes the filter: its value is the one asked for (or, for a list, one of its values is). */
+    static boolean kept(Map<?, ?> map, String[] filter) {
+        Object value = map.get(filter[0]);
+        if(value instanceof List<?> list) {
+            return list.stream().anyMatch(each -> filter[1].equals(plain(each)));
+        }
+        return filter[1].equals(plain(value));
+    }
+
+    /** Text, a number or true/false as text; null for objects, lists and null. */
+    private static String plain(Object value) {
+        return value instanceof java.math.BigDecimal n ? n.toPlainString()
+                : value instanceof String || value instanceof Boolean || value instanceof Number ? String.valueOf(value) : null;
     }
 
     public boolean supports(IArchimateElement element) {

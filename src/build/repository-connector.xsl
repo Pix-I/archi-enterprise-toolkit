@@ -39,6 +39,9 @@
   the path is read from within the item used. The attribute "swagger" is used by Import
   Swagger on application interfaces. With "sync": true (false by default), Sync writes the
   value onto the element as a property named after the attribute.
+  A name written key_value in a path keeps only the objects whose key has that value:
+  metadata.relations.type_apiProvided.target reads the target of the relations whose
+  "type" is "apiProvided" (a name the object really has is always read as a name).
 
   Every sourceConfig entry other than "source" is sent as an HTTP header.
   elementType is an Archi element name in PascalCase (ApplicationComponent) or
@@ -114,14 +117,14 @@
                <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "properties" must be an array of { "attribute": ..., "path": ..., "sync": true or false }.</xsl:message>
             </xsl:if>
             <xsl:if test="exists($entry?differentiator) and (not($entry?differentiator instance of xs:string)
-                          or not(matches(normalize-space($entry?differentiator), '^[^.\s]+(\.[^.\s]+)*$')))">
+                          or not(matches(normalize-space($entry?differentiator), '^[^.\s]([^.]*[^.\s])?(\.[^.\s]([^.]*[^.\s])?)*$')))">
                <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "differentiator" must be names separated by dots, such as metadata.name.</xsl:message>
             </xsl:if>
             <xsl:if test="exists($entry?displayName) and (not($entry?displayName instance of xs:string) or normalize-space($entry?displayName) = '')">
                <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "displayName" must be some text.</xsl:message>
             </xsl:if>
             <xsl:if test="exists($entry?itemName) and (not($entry?itemName instance of xs:string)
-                          or not(matches(normalize-space($entry?itemName), '^[^.\s]+(\.[^.\s]+)*$')))">
+                          or not(matches(normalize-space($entry?itemName), '^[^.\s]([^.]*[^.\s])?(\.[^.\s]([^.]*[^.\s])?)*$')))">
                <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "itemName" must be names separated by dots, such as metadata.name.</xsl:message>
             </xsl:if>
             <xsl:variable name="paths" select="if (exists($entry?properties)) then $entry?properties?* else ()"/>
@@ -134,8 +137,8 @@
                <xsl:if test="exists(.?sync) and not(.?sync instance of xs:boolean)">
                   <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "sync" for "<xsl:value-of select=".?attribute"/>" must be true or false (without quotes).</xsl:message>
                </xsl:if>
-               <xsl:if test="not(matches(normalize-space(.?path), '^[^.\s]+(\.[^.\s]+)*$'))">
-                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: path "<xsl:value-of select=".?path"/>" for "<xsl:value-of select=".?attribute"/>" must be names separated by dots, such as items.metadata.spec.definition.</xsl:message>
+               <xsl:if test="not(matches(normalize-space(.?path), '^[^.\s]([^.]*[^.\s])?(\.[^.\s]([^.]*[^.\s])?)*$'))">
+                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: path "<xsl:value-of select=".?path"/>" for "<xsl:value-of select=".?attribute"/>" must be names separated by dots, such as items.metadata.spec.definition or metadata.relations.type_apiProvided.target.</xsl:message>
                </xsl:if>
                <xsl:variable name="attribute" select="normalize-space(.?attribute)"/>
                <xsl:if test="exists($paths[position() lt $n][normalize-space(string(.?attribute)) = $attribute])">

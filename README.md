@@ -180,3 +180,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   items, the one named like the element is used (by the `differentiator`, else the `itemName`); if none or several
   are, Sync asks which one. Several values are joined with ", ". The results window lists each property written,
   with its old value, and the ones not found
+* Filters in paths (connectors): a name written `key_value` in a path of
+  `config/connectors/repository-connector.json` keeps only the objects whose `key` is `value`, so
+  `metadata.relations.type_apiProvided.target` reads the `target` of the relations whose `type` is `apiProvided`
+  (several matches are joined with ", " by Sync). It works in `properties`, `itemName` and `differentiator`, in lists
+  and on single objects, and matches a number, true/false, or one of a list's values. A name the object really has
+  (such as `api_version`) is always read as a plain name. The value can't contain a dot.
