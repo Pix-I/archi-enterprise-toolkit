@@ -229,3 +229,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   and connection types `{ "except": [...] }`. A rule can have a `fix`, applied with its Fix button (Edit > Undo
   reverts it): remove the relationship, update a property (the value is asked), update the relationship type, or
   create an object between the two elements and move the relationship to it. See `rules.md`.
+* Rule descriptions (model): a rule in `config/model/rules.json` can have a `"description"`, a note for whoever
+  writes the rules (what the rule is for, why it exists). It is checked when the plugin is built but never shown in
+  Archi. See `rules.md`.

@@ -39,8 +39,9 @@
   names in PascalCase or kebab-case, groups such as $ApplicationElements$, or "any".
   connectionType takes a relationship name (serving, serving-relationship or
   ServingRelationship), an array of them, "any", or { "except": [ ... ] }.
-  severity defaults to "error". elementProperties, targetProperties, reason and fix
-  are optional. fix is one of:
+  severity defaults to "error". elementProperties, targetProperties, reason, fix and
+  description are optional. description is a note for whoever writes the rules: it is
+  checked (text) but left out of rules.xml, so Archi never shows it. fix is one of:
     { "type": "remove" }
     { "type": "update-property", "element": "source" | "target", "key": "...", "value": "..." }
     { "type": "update-relationship", "relationship": "serving" }
@@ -262,6 +263,9 @@
                   <xsl:variable name="severity" select="if (exists(.?severity)) then lower-case(normalize-space(string(.?severity))) else 'error'"/>
                   <xsl:if test="not($severity = ('info', 'warning', 'error'))">
                      <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "severity" must be "info", "warning" or "error".</xsl:message>
+                  </xsl:if>
+                  <xsl:if test="exists(.?description) and not(.?description instance of xs:string)">
+                     <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "description" must be text.</xsl:message>
                   </xsl:if>
                   <xsl:if test="exists(.?reason) and not(.?reason instance of xs:string)">
                      <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "reason" must be text.</xsl:message>

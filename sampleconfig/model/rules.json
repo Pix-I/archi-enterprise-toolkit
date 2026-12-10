@@ -15,6 +15,7 @@
         ],
         "severity": "warning",
         "reason": "Deleted system software should not stay assigned to a node",
+        "description": "Usually the Status was set by mistake, or the assignment should be removed. The fix proposes setting the Status back to Active; change the value in the dialog if needed.",
         "fix": {
           "type": "update-property",
           "element": "target",
@@ -39,7 +40,8 @@
           }
         ],
         "severity": "info",
-        "reason": "This role is out of scope"
+        "reason": "This role is out of scope",
+        "description": "Information only: highlights actors serving roles that are out of scope, for review."
       }
     ]
   },
@@ -60,6 +62,7 @@
         "targetProperties": [],
         "severity": "error",
         "reason": "Only serving, triggering and flow are allowed between application components",
+        "description": "Any other relationship type between two components is a modelling mistake here; flow is the most common intent, so the fix proposes it.",
         "fix": {
           "type": "update-relationship",
           "relationship": "flow-relationship"
@@ -82,6 +85,7 @@
         "targetProperties": [],
         "severity": "error",
         "reason": "A function can't be triggered, served or fed by another application component",
+        "description": "A component reaches its own function through assignment, so any trigger, serving or flow to a function comes from another component. The other component should go through the function's service instead.",
         "fix": {
           "type": "remove"
         }
@@ -98,6 +102,7 @@
         "targetProperties": [],
         "severity": "warning",
         "reason": "Application components connect through a service of the target component",
+        "description": "Instead of component-to-component links, the target component realizes a service named after it, and the source component uses that service. The service is reused when several components connect to the same target.",
         "fix": {
           "type": "create-object",
           "object": {
@@ -116,6 +121,7 @@
         "targetProperties": [],
         "severity": "error",
         "reason": "The business layer doesn't connect directly to the technology layer",
+        "description": "Business elements reach technology through the application layer. This rule covers business to technology; the next one covers the other direction.",
         "fix": {
           "type": "remove"
         }
@@ -128,6 +134,7 @@
         "targetProperties": [],
         "severity": "error",
         "reason": "The technology layer doesn't connect directly to the business layer",
+        "description": "The other direction of the previous rule.",
         "fix": {
           "type": "remove"
         }
@@ -145,6 +152,7 @@
         "targetProperties": [],
         "severity": "warning",
         "reason": "Objects on the old framework reach the network through an application collaboration",
+        "description": "Anything tagged framework=old must not be linked straight to a network: the collaboration groups it and is the one that connects to the network.",
         "fix": {
           "type": "create-object",
           "object": {

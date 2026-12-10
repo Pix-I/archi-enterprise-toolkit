@@ -26,6 +26,7 @@ The file is an array of diagram types. Each one has a name and its rules:
         "targetProperties": [],
         "severity": "error",
         "reason": "A function can't be triggered, served or fed by another application component",
+        "description": "A component reaches its own function through assignment, so this comes from another component.",
         "fix": { "type": "remove" }
       }
     ]
@@ -74,12 +75,13 @@ directions, write two rules (see the business and technology layer example below
 The relationships are access, aggregation, assignment, association, composition, flow,
 influence, realization, serving, specialization and triggering.
 
-### Severity and reason
+### Severity, reason and description
 
 | Field | Required | Meaning |
 |---|---|---|
 | `severity` | no (default `error`) | How serious the broken rule is: `info`, `warning` or `error`. |
 | `reason` | no | Why the connection breaks the rule, shown in the list. |
+| `description` | no | A note for whoever writes the rules: what the rule is for, why it exists, what to watch out for. It is never shown in Archi (it isn't even built into the plugin). |
 
 If a relationship matches several rules, each one is listed.
 
