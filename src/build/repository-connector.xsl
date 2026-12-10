@@ -9,7 +9,8 @@
        <sync elementType="ApplicationComponent" sourceType="kind=component," sourceFilter="metadata.name=%element.name%"/>
        <sync elementType="ApplicationInterface" sourceType="kind=API," sourceFilter="metadata.cleanName=%element.name%"
              differentiator="metadata.name">
-          <path attribute="swagger" path="items.metadata.spec.definition"/>
+          <property attribute="swagger" path="items.metadata.spec.definition" sync="false"/>
+          <property attribute="Owner" path="items.spec.owner" sync="true"/>
        </sync>
     </repositoryConnector>
 
@@ -19,7 +20,8 @@
       "sync": [ { "elementType": "application-component", "sourceType": "...", "sourceFilter": "...",
                   "displayName": "Components by name", "itemName": "metadata.name",
                   "differentiator": "metadata.name",
-                  "paths": [ { "attribute": "swagger", "path": "items.metadata.spec.definition" } ] } ]
+                  "properties": [ { "attribute": "swagger", "path": "items.metadata.spec.definition" },
+                                  { "attribute": "Owner", "path": "items.spec.owner", "sync": true } ] } ]
     }
 
   "displayName" is optional: the entry's name in the Search repository list (by default
@@ -32,9 +34,11 @@
   the path, inside each item, of the value that tells them apart (names separated by dots).
   When several items come back, the user is asked which one to use, by that value.
 
-  "paths" is optional: where each attribute is found in the response JSON, as names
-  separated by dots. Where the response has a list, the rest of the path is looked up in
-  every item. The attribute "swagger" is used by Import Swagger on application interfaces.
+  "properties" is optional (it was called "paths" before 1.38.0): where each attribute is
+  found in the response JSON, as names separated by dots. Where the response has a list,
+  the path is read from within the item used. The attribute "swagger" is used by Import
+  Swagger on application interfaces. With "sync": true (false by default), Sync writes the
+  value onto the element as a property named after the attribute.
 
   Every sourceConfig entry other than "source" is sent as an HTTP header.
   elementType is an Archi element name in PascalCase (ApplicationComponent) or
@@ -103,8 +107,11 @@
                   </xsl:otherwise>
                </xsl:choose>
             </xsl:variable>
-            <xsl:if test="exists($entry?paths) and not($entry?paths instance of array(*))">
-               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "paths" must be an array of { "attribute": ..., "path": ... }.</xsl:message>
+            <xsl:if test="exists($entry?paths)">
+               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "paths" is now called "properties". Rename it; each entry can also have "sync": true to write the value onto the element.</xsl:message>
+            </xsl:if>
+            <xsl:if test="exists($entry?properties) and not($entry?properties instance of array(*))">
+               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "properties" must be an array of { "attribute": ..., "path": ..., "sync": true or false }.</xsl:message>
             </xsl:if>
             <xsl:if test="exists($entry?differentiator) and (not($entry?differentiator instance of xs:string)
                           or not(matches(normalize-space($entry?differentiator), '^[^.\s]+(\.[^.\s]+)*$')))">
@@ -117,19 +124,22 @@
                           or not(matches(normalize-space($entry?itemName), '^[^.\s]+(\.[^.\s]+)*$')))">
                <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "itemName" must be names separated by dots, such as metadata.name.</xsl:message>
             </xsl:if>
-            <xsl:variable name="paths" select="if (exists($entry?paths)) then $entry?paths?* else ()"/>
+            <xsl:variable name="paths" select="if (exists($entry?properties)) then $entry?properties?* else ()"/>
             <xsl:for-each select="$paths">
                <xsl:variable name="n" select="position()"/>
                <xsl:if test="not(. instance of map(*)) or not(.?attribute instance of xs:string) or normalize-space(.?attribute) = ''
                              or not(.?path instance of xs:string)">
-                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>, path <xsl:value-of select="$n"/> needs an "attribute" and a "path" (both text).</xsl:message>
+                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>, property <xsl:value-of select="$n"/> needs an "attribute" and a "path" (both text).</xsl:message>
+               </xsl:if>
+               <xsl:if test="exists(.?sync) and not(.?sync instance of xs:boolean)">
+                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "sync" for "<xsl:value-of select=".?attribute"/>" must be true or false (without quotes).</xsl:message>
                </xsl:if>
                <xsl:if test="not(matches(normalize-space(.?path), '^[^.\s]+(\.[^.\s]+)*$'))">
                   <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: path "<xsl:value-of select=".?path"/>" for "<xsl:value-of select=".?attribute"/>" must be names separated by dots, such as items.metadata.spec.definition.</xsl:message>
                </xsl:if>
                <xsl:variable name="attribute" select="normalize-space(.?attribute)"/>
                <xsl:if test="exists($paths[position() lt $n][normalize-space(string(.?attribute)) = $attribute])">
-                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/> lists the attribute "<xsl:value-of select="$attribute"/>" more than once in "paths".</xsl:message>
+                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/> lists the attribute "<xsl:value-of select="$attribute"/>" more than once in "properties".</xsl:message>
                </xsl:if>
             </xsl:for-each>
             <xsl:for-each select="$resolved">
@@ -144,7 +154,7 @@
                      <xsl:attribute name="differentiator" select="normalize-space($entry?differentiator)"/>
                   </xsl:if>
                   <xsl:for-each select="$paths">
-                     <path attribute="{normalize-space(.?attribute)}" path="{normalize-space(.?path)}"/>
+                     <property attribute="{normalize-space(.?attribute)}" path="{normalize-space(.?path)}" sync="{.?sync = true()}"/>
                   </xsl:for-each>
                </sync>
             </xsl:for-each>

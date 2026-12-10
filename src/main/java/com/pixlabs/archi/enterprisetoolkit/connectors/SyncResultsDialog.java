@@ -14,7 +14,7 @@ import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
-/** Shows what each Sync call returned. The text can be selected and copied. */
+/** Shows the properties Sync wrote, then what each call returned. The text can be selected and copied. */
 class SyncResultsDialog extends Dialog {
 
     /** How much of each response body to show. */
@@ -25,14 +25,17 @@ class SyncResultsDialog extends Dialog {
     private final int elements;
     private final int skipped;
     private final String stopped;
+    private final String written;
 
-    SyncResultsDialog(Shell parent, String source, List<RepositoryConnector.Result> results, int elements, int skipped, String stopped) {
+    SyncResultsDialog(Shell parent, String source, List<RepositoryConnector.Result> results, int elements, int skipped, String stopped,
+            String written) {
         super(parent);
         this.source = source;
         this.results = results;
         this.elements = elements;
         this.skipped = skipped;
         this.stopped = stopped;
+        this.written = written == null ? "" : written;
         setShellStyle(getShellStyle() | SWT.RESIZE | SWT.MAX);
     }
 
@@ -78,6 +81,9 @@ class SyncResultsDialog extends Dialog {
 
     private String details() {
         StringBuilder out = new StringBuilder();
+        if(!written.isEmpty()) {
+            out.append("Properties written (Edit > Undo reverts them):\n").append(written.indent(2)).append('\n');
+        }
         for(RepositoryConnector.Result result : results) {
             out.append(result.ok() ? "OK    " : "FAIL  ").append(SyncHandler.label(result.element())).append('\n');
             if(result.uri() != null) {

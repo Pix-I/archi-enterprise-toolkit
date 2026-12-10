@@ -10,8 +10,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -42,13 +44,14 @@ public final class RepositoryConnector {
     static final String CONFIG = "/repository-connector.xml";
 
     /**
-     * How to look up one element type. paths: where each attribute is in the response
-     * JSON, e.g. swagger -> items.metadata.spec.definition (see {@link #values(Object, String)}).
+     * How to look up one element type. paths: where each attribute ("properties" in the
+     * JSON) is in the response, e.g. swagger -> items.metadata.spec.definition (see
+     * {@link #values(Object, String)}). synced: the attributes Sync writes onto the element.
      * displayName: the entry's name in Search repository (null: built from type and filter).
      * itemName: where each result's name is in it, for Search repository ("metadata.name" by default).
      */
     public record Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths, String differentiator,
-            String displayName, String itemName) {
+            String displayName, String itemName, Set<String> synced) {
 
         /** The default {@link #itemName()}. */
         public static final String DEFAULT_ITEM_NAME = "metadata.name";
@@ -58,10 +61,16 @@ public final class RepositoryConnector {
             differentiator = differentiator == null || differentiator.isBlank() ? null : differentiator.strip();
             displayName = displayName == null || displayName.isBlank() ? null : displayName.strip();
             itemName = itemName == null || itemName.isBlank() ? DEFAULT_ITEM_NAME : itemName.strip();
+            synced = synced == null ? Set.of() : java.util.Collections.unmodifiableSet(new LinkedHashSet<>(synced));
+        }
+
+        public Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths, String differentiator,
+                String displayName, String itemName) {
+            this(elementType, sourceType, sourceFilter, paths, differentiator, displayName, itemName, null);
         }
 
         public Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths, String differentiator) {
-            this(elementType, sourceType, sourceFilter, paths, differentiator, null, null);
+            this(elementType, sourceType, sourceFilter, paths, differentiator, null, null, null);
         }
 
         public Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths) {
@@ -182,13 +191,17 @@ public final class RepositoryConnector {
             for(int i = 0; i < syncNodes.getLength(); i++) {
                 Element sync = (Element)syncNodes.item(i);
                 Map<String, String> paths = new LinkedHashMap<>();
-                NodeList pathNodes = sync.getElementsByTagName("path");
+                Set<String> synced = new LinkedHashSet<>();
+                NodeList pathNodes = sync.getElementsByTagName("property");
                 for(int j = 0; j < pathNodes.getLength(); j++) {
                     Element path = (Element)pathNodes.item(j);
                     paths.put(path.getAttribute("attribute"), path.getAttribute("path"));
+                    if(Boolean.parseBoolean(path.getAttribute("sync"))) {
+                        synced.add(path.getAttribute("attribute"));
+                    }
                 }
                 rules.add(new Rule(sync.getAttribute("elementType"), sync.getAttribute("sourceType"), sync.getAttribute("sourceFilter"), paths,
-                        sync.getAttribute("differentiator"), sync.getAttribute("displayName"), sync.getAttribute("itemName")));
+                        sync.getAttribute("differentiator"), sync.getAttribute("displayName"), sync.getAttribute("itemName"), synced));
             }
             return new RepositoryConnector(root.getAttribute("source"), headers, rules);
         }

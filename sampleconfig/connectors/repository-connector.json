@@ -19,9 +19,10 @@
 		"sourceFilter" : "metadata.cleanName=%element.name%",
 		"itemName" : "metadata.name",
 		"differentiator" : "metadata.name",
-		"paths" : [{
+		"properties" : [{
 			"attribute" : "swagger",
-			"path" : "items.metadata.spec.definition"
+			"path" : "items.metadata.spec.definition",
+			"sync" : false
 		}]
 	}]
 }

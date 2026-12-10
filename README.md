@@ -172,3 +172,11 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `{ "name": "New", "letter": "N", "colour": "#1F8A4C" }` whose letter and colour make its note (both or neither).
   `config/visuals/statusNotes.json` is no longer read; the build stops and explains how to move its notes if it is
   still there. "Archi Toolbox > Status notes" still refreshes notes from the same file
+* Sync writes properties (connectors): in `config/connectors/repository-connector.json`, an entry's `paths` is now
+  called `properties` (the build stops and says so if `paths` is still there), and each property can have
+  `"sync": true` (false by default), e.g. `{ "attribute": "Owner", "path": "items.spec.owner", "sync": true }`.
+  "Archi Toolbox > Sync" then writes the value found at that path onto the element, as a property named after the
+  attribute (updated if the element has it, added if not), in one Edit > Undo step. When the answer holds several
+  items, the one named like the element is used (by the `differentiator`, else the `itemName`); if none or several
+  are, Sync asks which one. Several values are joined with ", ". The results window lists each property written,
+  with its old value, and the ones not found

@@ -95,9 +95,9 @@ public class ImportSwaggerHandler extends AbstractHandler {
         }
         if(result[0] == null) {
             return name + " has no \"" + config.swaggerProperty() + "\" property, and the repository connector has no \""
-                    + SwaggerImport.SWAGGER_ATTRIBUTE + "\" path for application interfaces. Add the property with the Swagger's URL, a file path"
+                    + SwaggerImport.SWAGGER_ATTRIBUTE + "\" property for application interfaces. Add the property with the Swagger's URL, a file path"
                     + (config.samples().isEmpty() ? "" : " or a bundled sample (" + String.join(", ", config.samples()) + ")")
-                    + ", or a \"paths\" entry in config/connectors/repository-connector.json.";
+                    + ", or a \"properties\" entry in config/connectors/repository-connector.json.";
         }
         SwaggerImport.Fetched fetched = (SwaggerImport.Fetched)result[0];
         String location = fetched.from();
