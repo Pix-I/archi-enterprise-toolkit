@@ -96,7 +96,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `"path": "items.metadata.spec.definition"`). The Swagger found there can be JSON, YAML or a URL.
 * Features: "Features..." in the plugin's top menu opens a window listing the plugin's Java features (default
   properties, Set vital, Set status, Check rules, Check properties, Apply frameworks, duplicate names, Import into other
-  model, Status notes, Export to
+  model, Markdown editor, Status notes, Export to
   HTML, Sync, Search repository, Import Swagger) with a check box each. A switched-off feature disappears from the
   menus and stops acting automatically; the choice applies straight away and is kept in Archi's preferences.
   Everything is on by default.
@@ -144,3 +144,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   in `config/model/status.json` (`propertyName`, `values`, and optionally `elementTypes`, as in vital.json; without
   it every element type gets the menu). The selection's current value has a check mark, "Clear" removes the
   property, a second property with the same name is removed, and Edit > Undo reverts it.
+* Markdown editor (model): "Archi Toolbox > Edit as Markdown..." in the right-click menus of views and the model tree
+  opens the documentation of the selected element, relationship, view, folder or group (or the model's purpose) in a
+  Markdown editor, with a live preview beside it and buttons for bold, italic, headings, lists, task lists, quotes,
+  links, code, tables and rules (Ctrl+B, Ctrl+I, Ctrl+K). "Save" puts the text back in the model (Edit > Undo
+  reverts it) and "Export .md..." saves it as a `.md` file, named after the selected object

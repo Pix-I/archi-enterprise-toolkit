@@ -40,6 +40,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
             name="%importIntoModel.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
+            name="%editMarkdown.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.setStatus"
             name="%setStatus.label">
          <!-- The status value; absent means clear -->
@@ -135,6 +138,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
             class="com.pixlabs.archi.enterprisetoolkit.model.ImportIntoModelHandler"/>
+      <!-- Model: Markdown editor (documentation, exported to .md) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
+            class="com.pixlabs.archi.enterprisetoolkit.model.EditMarkdownHandler"/>
       <!-- Model: Set status (config/model/status.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setStatus"
@@ -326,6 +333,20 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="importIntoModel" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Markdown editor: the documentation of one selected object -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
+                  label="%editMarkdown.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <count value="1"/>
+                     </with>
+                  </and>
+               </visibleWhen>
+            </command>
             <!-- Set vital: only for the element types in config/model/vital.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram"
@@ -488,6 +509,20 @@
                               <instanceof value="com.archimatetool.model.IFolder"/>
                            </or>
                         </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+            </command>
+            <!-- Markdown editor: the documentation of one selected object -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
+                  label="%editMarkdown.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <count value="1"/>
                      </with>
                   </and>
                </visibleWhen>
