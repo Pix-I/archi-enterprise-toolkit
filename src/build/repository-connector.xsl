@@ -17,9 +17,16 @@
     {
       "sourceConfig": { "source": "<base URL>", "<header name>": "<header value>", ... },
       "sync": [ { "elementType": "application-component", "sourceType": "...", "sourceFilter": "...",
+                  "displayName": "Components by name", "itemName": "metadata.name",
                   "differentiator": "metadata.name",
                   "paths": [ { "attribute": "swagger", "path": "items.metadata.spec.definition" } ] } ]
     }
+
+  "displayName" is optional: the entry's name in the Search repository list (by default
+  its element type and filter, e.g. "application-component: kind=component,metadata.name=%element.name%").
+
+  "itemName" is optional: in Search repository, where the name of each result is found
+  inside it (names separated by dots), "metadata.name" by default.
 
   "differentiator" is optional: when the answer holds a list of items (e.g. "items": [...]),
   the path, inside each item, of the value that tells them apart (names separated by dots).
@@ -103,6 +110,13 @@
                           or not(matches(normalize-space($entry?differentiator), '^[^.\s]+(\.[^.\s]+)*$')))">
                <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "differentiator" must be names separated by dots, such as metadata.name.</xsl:message>
             </xsl:if>
+            <xsl:if test="exists($entry?displayName) and (not($entry?displayName instance of xs:string) or normalize-space($entry?displayName) = '')">
+               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "displayName" must be some text.</xsl:message>
+            </xsl:if>
+            <xsl:if test="exists($entry?itemName) and (not($entry?itemName instance of xs:string)
+                          or not(matches(normalize-space($entry?itemName), '^[^.\s]+(\.[^.\s]+)*$')))">
+               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "itemName" must be names separated by dots, such as metadata.name.</xsl:message>
+            </xsl:if>
             <xsl:variable name="paths" select="if (exists($entry?paths)) then $entry?paths?* else ()"/>
             <xsl:for-each select="$paths">
                <xsl:variable name="n" select="position()"/>
@@ -120,6 +134,12 @@
             </xsl:for-each>
             <xsl:for-each select="$resolved">
                <sync elementType="{.}" sourceType="{$entry?sourceType}" sourceFilter="{$entry?sourceFilter}">
+                  <xsl:if test="exists($entry?displayName)">
+                     <xsl:attribute name="displayName" select="normalize-space($entry?displayName)"/>
+                  </xsl:if>
+                  <xsl:if test="exists($entry?itemName)">
+                     <xsl:attribute name="itemName" select="normalize-space($entry?itemName)"/>
+                  </xsl:if>
                   <xsl:if test="exists($entry?differentiator)">
                      <xsl:attribute name="differentiator" select="normalize-space($entry?differentiator)"/>
                   </xsl:if>

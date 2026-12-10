@@ -97,7 +97,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Features: "Features..." in the plugin's top menu opens a window listing the plugin's Java features (default
   properties, Set vital, Set status, Check rules, Check properties, Apply frameworks, duplicate names, Import into other
   model, Markdown editor, Status notes, Export to
-  HTML, Sync, Search repository, Import Swagger) with a check box each. A switched-off feature disappears from the
+  HTML, Sync, Search repository, Search repository Debug (off by default), Import Swagger) with a check box each. A switched-off feature disappears from the
   menus and stops acting automatically; the choice applies straight away and is kept in Archi's preferences.
   Everything is on by default.
 * Apply frameworks (model): "Archi Toolbox > Apply frameworks" in the right-click menus looks at the selected
@@ -155,3 +155,13 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   and the same name or no name on one side), and says how many. Instead of keeping both, each pair becomes one
   relationship: the lines on views move to it, and it gets the properties it does not have, the documentation and,
   if it has none, the name. "Merge" still keeps both relationships. Undo works as usual
+* Search repository names and results (connectors): each repository connector entry can have a `displayName`, its
+  name in the Search repository list (otherwise its element type and filter), and an `itemName`, where each result's
+  name is found inside it (`metadata.name` by default; e.g. `"itemName": "metadata.title"`). Search repository no
+  longer shows the whole answer: it lists the results by that name (the column header shows the path), and clicking
+  one shows it below the list. An answer that holds no list is shown as the single result. This replaces the pop-up
+  that asked which item to show
+* Search repository Debug (connectors): a "Debug" entry at the end of the Search repository list, switched off by
+  default (turn it on in "Features..."). It sends any text typed after the source (e.g.
+  `kind=component,metadata.name=crm`) with the configured headers, and shows the HTTP status and the whole answer
+  in the window under it

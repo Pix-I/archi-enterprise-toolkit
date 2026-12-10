@@ -9,7 +9,8 @@ import org.eclipse.core.runtime.preferences.InstanceScope;
 
 /**
  * The plugin's Java features, and whether each one is switched on ("Features..." in
- * the plugin's top menu). Every feature is on by default.
+ * the plugin's top menu). Every feature is on by default, except the few marked otherwise
+ * (e.g. the Search repository Debug entry).
  * <p>
  * The choice is kept in Archi's preferences, so it survives restarts. A switched-off
  * feature's menu entries are hidden (the "featureEnabled" test in plugin.xml) and its
@@ -31,18 +32,31 @@ public final class Features {
         EXPORT_HTML("exportHtml", "Export to HTML", "Visuals", "File > Export and Archi Toolbox > Export to HTML"),
         SYNC("sync", "Sync", "Connectors", "Archi Toolbox > Sync with the repository"),
         SEARCH_REPOSITORY("searchRepository", "Search repository", "Connectors", "Search repository... in the plugin's top menu"),
+        SEARCH_REPOSITORY_DEBUG("searchRepositoryDebug", "Search repository: Debug", "Connectors",
+                "A Debug entry in Search repository: any text after the source, and the raw answer (off by default)", false),
         SWAGGER_IMPORT("swaggerImport", "Import Swagger", "Connectors", "Archi Toolbox > Import Swagger on application interfaces");
 
         private final String id;
         private final String label;
         private final String area;
         private final String description;
+        private final boolean onByDefault;
 
         Feature(String id, String label, String area, String description) {
+            this(id, label, area, description, true);
+        }
+
+        Feature(String id, String label, String area, String description, boolean onByDefault) {
             this.id = id;
             this.label = label;
             this.area = area;
             this.description = description;
+            this.onByDefault = onByDefault;
+        }
+
+        /** Whether the feature is on until the user changes it in "Features...". */
+        public boolean onByDefault() {
+            return onByDefault;
         }
 
         /** Used in plugin.xml: test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="&lt;id&gt;" */
@@ -84,9 +98,9 @@ public final class Features {
     public static boolean isEnabled(Feature feature) {
         IEclipsePreferences preferences = preferences();
         if(preferences == null) {
-            return FALLBACK.getOrDefault(feature, true);
+            return FALLBACK.getOrDefault(feature, feature.onByDefault());
         }
-        return preferences.getBoolean(PREFIX + feature.id(), true);
+        return preferences.getBoolean(PREFIX + feature.id(), feature.onByDefault());
     }
 
     /** Switches features on or off and saves the choice. */
@@ -97,11 +111,11 @@ public final class Features {
             return;
         }
         choices.forEach((feature, on) -> {
-            if(on) {
-                preferences.remove(PREFIX + feature.id()); // on is the default
+            if(on == feature.onByDefault()) {
+                preferences.remove(PREFIX + feature.id()); // the default needs no setting
             }
             else {
-                preferences.putBoolean(PREFIX + feature.id(), false);
+                preferences.putBoolean(PREFIX + feature.id(), on);
             }
         });
         try {

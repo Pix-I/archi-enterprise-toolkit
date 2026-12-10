@@ -11,25 +11,38 @@ import org.eclipse.jface.layout.GridDataFactory;
 import org.eclipse.jface.layout.GridLayoutFactory;
 import org.eclipse.jface.resource.JFaceResources;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.custom.SashForm;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Table;
+import org.eclipse.swt.widgets.TableColumn;
+import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Text;
+
+import com.pixlabs.archi.enterprisetoolkit.Features;
 
 /**
  * "Search repository..." in the plugin's top menu: choose one of the connector's entries
- * (config/connectors/repository-connector.json), fill in its parameters (each %...% in
- * its sourceFilter, e.g. %element.name% asked as "name"), run the query and see what
- * the repository returned. The window stays open for further searches.
+ * (config/connectors/repository-connector.json, by displayName), fill in its parameters
+ * (each %...% in its sourceFilter, e.g. %element.name% asked as "name") and run the query.
+ * The results are listed by name (each entry's itemName, metadata.name by default); clicking
+ * one shows it below. An answer without a list is shown as it is.
+ * <p>
+ * "Debug" (switched off by default in "Features...") sends any text after the source and
+ * shows the whole answer. The window stays open for further searches.
  */
 public final class SearchRepositoryDialog extends Dialog {
 
     private static final int SEARCH = IDialogConstants.CLIENT_ID + 1;
+    /** The placeholder name of Debug's single field. */
+    private static final String DEBUG_FIELD = "\u0000debug";
 
     private final RepositoryConnector connector;
     private final List<RepositoryConnector.Rule> entries;
+    private final boolean debug;
     /** Values typed so far, by placeholder: kept when switching entries. */
     private final Map<String, String> values = new HashMap<>();
     private final Map<String, Text> fields = new LinkedHashMap<>();
@@ -37,13 +50,19 @@ public final class SearchRepositoryDialog extends Dialog {
     private Combo entry;
     private Composite parameters;
     private Label url;
+    private Label status;
+    private SashForm results;
+    private Table list;
+    private TableColumn nameColumn;
     private Text result;
+    private List<RepositoryConnector.Item> shownItems = List.of();
     private boolean running;
 
     public SearchRepositoryDialog(Shell parent, RepositoryConnector connector) {
         super(parent);
         this.connector = connector;
         this.entries = connector.rules();
+        this.debug = Features.isEnabled(Features.Feature.SEARCH_REPOSITORY_DEBUG);
         setShellStyle(getShellStyle() | SWT.RESIZE | SWT.MAX);
     }
 
@@ -68,6 +87,9 @@ public final class SearchRepositoryDialog extends Dialog {
         for(RepositoryConnector.Rule rule : entries) {
             entry.add(RepositorySearch.entryLabel(rule));
         }
+        if(debug) {
+            entry.add(RepositorySearch.DEBUG);
+        }
         GridDataFactory.fillDefaults().grab(true, false).applyTo(entry);
 
         parameters = new Composite(area, SWT.NONE);
@@ -78,13 +100,27 @@ public final class SearchRepositoryDialog extends Dialog {
         url = new Label(area, SWT.WRAP);
         GridDataFactory.fillDefaults().grab(true, false).hint(500, SWT.DEFAULT).applyTo(url);
 
-        result = new Text(area, SWT.MULTI | SWT.READ_ONLY | SWT.BORDER | SWT.V_SCROLL | SWT.H_SCROLL);
+        status = new Label(area, SWT.WRAP);
+        GridDataFactory.fillDefaults().span(2, 1).grab(true, false).hint(500, SWT.DEFAULT).applyTo(status);
+
+        // The results to click on top, the clicked one (or the whole answer) below
+        results = new SashForm(area, SWT.VERTICAL);
+        GridDataFactory.fillDefaults().span(2, 1).grab(true, true).hint(640, 420).applyTo(results);
+        list = new Table(results, SWT.SINGLE | SWT.BORDER | SWT.FULL_SELECTION | SWT.V_SCROLL);
+        list.setHeaderVisible(true);
+        list.setLinesVisible(true);
+        nameColumn = new TableColumn(list, SWT.NONE);
+        nameColumn.setWidth(600);
+        list.addListener(SWT.Resize, e -> nameColumn.setWidth(Math.max(100, list.getClientArea().width)));
+        list.addListener(SWT.Selection, e -> showItem());
+        result = new Text(results, SWT.MULTI | SWT.READ_ONLY | SWT.BORDER | SWT.V_SCROLL | SWT.H_SCROLL);
         result.setFont(JFaceResources.getTextFont());
         result.setText("Choose an entry, fill in its parameters and press Search.");
-        GridDataFactory.fillDefaults().span(2, 1).grab(true, true).hint(640, 360).applyTo(result);
+        results.setWeights(new int[] {2, 3});
+        results.setMaximizedControl(result);
 
         entry.addListener(SWT.Selection, e -> showParameters());
-        if(!entries.isEmpty()) {
+        if(entry.getItemCount() > 0) {
             entry.select(0);
             showParameters();
         }
@@ -111,9 +147,14 @@ public final class SearchRepositoryDialog extends Dialog {
         }
     }
 
+    /** The chosen entry; null for Debug or nothing. */
     private RepositoryConnector.Rule selected() {
         int index = entry.getSelectionIndex();
-        return index < 0 ? null : entries.get(index);
+        return index < 0 || index >= entries.size() ? null : entries.get(index);
+    }
+
+    private boolean debugSelected() {
+        return debug && entry.getSelectionIndex() == entries.size();
     }
 
     /** One text field per placeholder of the chosen entry. */
@@ -123,7 +164,21 @@ public final class SearchRepositoryDialog extends Dialog {
         }
         fields.clear();
         RepositoryConnector.Rule rule = selected();
-        if(rule != null) {
+        if(debugSelected()) {
+            new Label(parameters, SWT.NONE).setText("After " + connector.source() + ":");
+            Text field = new Text(parameters, SWT.BORDER);
+            field.setMessage("e.g. kind=component,metadata.name=crm");
+            field.setText(values.getOrDefault(DEBUG_FIELD, ""));
+            GridDataFactory.fillDefaults().grab(true, false).applyTo(field);
+            field.addListener(SWT.Modify, e -> {
+                values.put(DEBUG_FIELD, field.getText());
+                showUrl();
+            });
+            field.addListener(SWT.DefaultSelection, e -> search());
+            fields.put(DEBUG_FIELD, field);
+            field.setFocus();
+        }
+        else if(rule != null) {
             List<String> names = RepositoryConnector.placeholders(rule);
             if(names.isEmpty()) {
                 Label none = new Label(parameters, SWT.NONE);
@@ -150,46 +205,80 @@ public final class SearchRepositoryDialog extends Dialog {
 
     private void showUrl() {
         RepositoryConnector.Rule rule = selected();
-        url.setText(rule == null ? "" : RepositorySearch.preview(connector, rule, values));
+        url.setText(debugSelected() ? RepositorySearch.debugUrl(connector, values.get(DEBUG_FIELD))
+                : rule == null ? "" : RepositorySearch.preview(connector, rule, values));
         updateButtons();
     }
 
     private void updateButtons() {
         if(getButton(SEARCH) != null) {
-            boolean filled = fields.values().stream().noneMatch(f -> f.getText().isBlank());
-            getButton(SEARCH).setEnabled(!running && selected() != null && filled);
+            boolean filled = debugSelected() || fields.values().stream().noneMatch(f -> f.getText().isBlank());
+            getButton(SEARCH).setEnabled(!running && (selected() != null || debugSelected()) && filled);
         }
     }
 
-    /** The answer as text; when it holds several items, asks which one to show (cancel shows them all). */
-    private String text(RepositoryConnector.Rule rule, RepositoryConnector.Result answer) {
-        RepositoryConnector.Items items = RepositorySearch.items(answer, rule);
-        if(items != null && items.items().size() > 1) {
-            RepositoryConnector.Item item = ItemChooser.choose(getShell(), "Search repository",
-                    "The repository returned " + items.items().size() + " items. Choose the one to show (Cancel shows them all):", items.items());
-            if(item != null) {
-                return RepositorySearch.format(answer, items, item);
-            }
+    /** Shows the answer: the whole of it for Debug, else the results to click (or the single result). */
+    private void show(RepositoryConnector.Rule rule, RepositoryConnector.Result answer) {
+        shownItems = List.of();
+        list.removeAll();
+        if(rule == null) {
+            status.setText(""); // Debug: the whole answer starts with the status
+            result.setText(RepositorySearch.format(answer));
+            results.setMaximizedControl(result);
+            return;
         }
-        return RepositorySearch.format(answer);
+        RepositorySearch.Shown shown = RepositorySearch.shown(answer, rule);
+        status.setText(shown.status());
+        if(!shown.isList()) {
+            result.setText(shown.text());
+            results.setMaximizedControl(result);
+            return;
+        }
+        shownItems = shown.items();
+        nameColumn.setText("Name (" + rule.itemName() + ")");
+        for(RepositoryConnector.Item item : shownItems) {
+            new TableItem(list, SWT.NONE).setText(item.label());
+        }
+        results.setMaximizedControl(null);
+        if(shownItems.isEmpty()) {
+            result.setText("No results.");
+        }
+        else {
+            result.setText("Click a result to see it.");
+        }
+    }
+
+    /** The clicked result, below the list. */
+    private void showItem() {
+        int index = list.getSelectionIndex();
+        if(index >= 0 && index < shownItems.size()) {
+            result.setText(RepositorySearch.details(shownItems.get(index)));
+            result.setTopIndex(0);
+        }
     }
 
     /** Runs the query in the background so the window stays responsive. */
     private void search() {
         RepositoryConnector.Rule rule = selected();
-        if(rule == null || running) {
+        if((rule == null && !debugSelected()) || running) {
             return;
         }
         RepositoryConnector.Request request;
         try {
-            request = connector.requestFor(rule, values);
+            request = rule == null ? connector.requestFor(RepositorySearch.debugUrl(connector, values.get(DEBUG_FIELD)))
+                    : connector.requestFor(rule, values);
         }
         catch(RepositoryConnector.MissingValueException ex) {
+            status.setText("");
             result.setText("Error: " + ex.getMessage());
+            results.setMaximizedControl(result);
             return;
         }
         running = true;
         updateButtons();
+        status.setText("");
+        list.removeAll();
+        results.setMaximizedControl(result);
         result.setText("Searching " + request.uri() + " ...");
         var display = getShell().getDisplay();
         Thread worker = new Thread(() -> {
@@ -197,7 +286,7 @@ public final class SearchRepositoryDialog extends Dialog {
             display.asyncExec(() -> {
                 running = false;
                 if(result != null && !result.isDisposed()) {
-                    result.setText(text(rule, answer));
+                    show(rule, answer);
                     updateButtons();
                 }
             });

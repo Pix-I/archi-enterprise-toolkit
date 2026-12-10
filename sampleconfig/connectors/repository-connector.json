@@ -7,13 +7,17 @@
 	"Content-Type" : "application/json"
 	},
 	"sync" : [{
+		"displayName" : "Components by name",
 		"elementType" :"application-component",
 		"sourceType" : "kind=component,",
-		"sourceFilter" : "metadata.name=%element.name%"
+		"sourceFilter" : "metadata.name=%element.name%",
+		"itemName" : "metadata.name"
 	},{
+		"displayName" : "APIs by name",
 		"elementType" :"application-interface",
 		"sourceType" : "kind=API,",
 		"sourceFilter" : "metadata.cleanName=%element.name%",
+		"itemName" : "metadata.name",
 		"differentiator" : "metadata.name",
 		"paths" : [{
 			"attribute" : "swagger",

@@ -44,12 +44,24 @@ public final class RepositoryConnector {
     /**
      * How to look up one element type. paths: where each attribute is in the response
      * JSON, e.g. swagger -> items.metadata.spec.definition (see {@link #values(Object, String)}).
+     * displayName: the entry's name in Search repository (null: built from type and filter).
+     * itemName: where each result's name is in it, for Search repository ("metadata.name" by default).
      */
-    public record Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths, String differentiator) {
+    public record Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths, String differentiator,
+            String displayName, String itemName) {
+
+        /** The default {@link #itemName()}. */
+        public static final String DEFAULT_ITEM_NAME = "metadata.name";
 
         public Rule {
             paths = paths == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(paths));
             differentiator = differentiator == null || differentiator.isBlank() ? null : differentiator.strip();
+            displayName = displayName == null || displayName.isBlank() ? null : displayName.strip();
+            itemName = itemName == null || itemName.isBlank() ? DEFAULT_ITEM_NAME : itemName.strip();
+        }
+
+        public Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths, String differentiator) {
+            this(elementType, sourceType, sourceFilter, paths, differentiator, null, null);
         }
 
         public Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths) {
@@ -176,7 +188,7 @@ public final class RepositoryConnector {
                     paths.put(path.getAttribute("attribute"), path.getAttribute("path"));
                 }
                 rules.add(new Rule(sync.getAttribute("elementType"), sync.getAttribute("sourceType"), sync.getAttribute("sourceFilter"), paths,
-                        sync.getAttribute("differentiator")));
+                        sync.getAttribute("differentiator"), sync.getAttribute("displayName"), sync.getAttribute("itemName")));
             }
             return new RepositoryConnector(root.getAttribute("source"), headers, rules);
         }
@@ -232,6 +244,20 @@ public final class RepositoryConnector {
         String url = source + rule.sourceType() + filter;
         try {
             return new Request(null, rule, URI.create(url));
+        }
+        catch(IllegalArgumentException ex) {
+            throw new MissingValueException("not a valid URL: " + url);
+        }
+    }
+
+    /** A call to any URL (Search repository's Debug entry), with the configured headers. */
+    public Request requestFor(String url) throws MissingValueException {
+        try {
+            URI uri = URI.create(url);
+            if(uri.getScheme() == null || uri.getHost() == null) {
+                throw new IllegalArgumentException();
+            }
+            return new Request(null, null, uri);
         }
         catch(IllegalArgumentException ex) {
             throw new MissingValueException("not a valid URL: " + url);
