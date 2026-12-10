@@ -218,3 +218,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   longer tied to an Archi viewpoint: the item chosen decides which rules the selected views (or the views in a
   folder) are checked against. `connectionType` also takes an array of relationships or `"any"`; the sample has an
   "Application Integration Diagram" that only allows serving, triggering and flow between two application components.
+* Archi 3 migration on import (model): "Import into other model" migrates relationships to the current ArchiMate
+  rules. Archi renames the old types when it opens an Archi 3 (ArchiMate 2) model, such as Used by becoming Serving,
+  but keeps relationships ArchiMate 3 no longer allows between their ends. Each of those is copied as the closest
+  allowed type (e.g. Assignment → Realization or Aggregation), or else as an Association, keeping its name,
+  documentation and properties; the import report lists them. Undo removes the whole import as before.

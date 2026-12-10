@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import org.eclipse.emf.ecore.EAttribute;
+import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EReference;
 import org.eclipse.emf.ecore.util.EcoreUtil;
@@ -53,6 +54,11 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
  * Copies keep their folder (sub-folders are created by name), specializations (found
  * by name and type, or copied) and images. Everything is one undoable step in the
  * other model.
+ * <p>
+ * Relationships are migrated to the current ArchiMate rules (see {@link RelationshipMigration}):
+ * Archi renames the old types when it opens an Archi 3 (ArchiMate 2) model, but keeps
+ * relationships that ArchiMate 3 no longer allows. Each of those is copied as the
+ * closest allowed type, and the report lists them.
  */
 public final class ImportIntoModel {
 
@@ -169,6 +175,8 @@ public final class ImportIntoModel {
         private final Map<String, String> images = new HashMap<>();
         private final IArchiveManager sourceArchive;
         private final IArchiveManager targetArchive;
+        private final String sourceVersion;
+        private final RelationshipMigration.Log migrations = new RelationshipMigration.Log();
         private int elementsCreated, elementsMerged, relationshipsCreated, relationshipsReused;
 
         Planner(List<? extends IDiagramModel> views, IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges) {
@@ -177,6 +185,7 @@ public final class ImportIntoModel {
             this.merges = merges;
             IArchimateModel source = views.get(0).getArchimateModel();
             this.sourceArchive = source == null ? null : (IArchiveManager)source.getAdapter(IArchiveManager.class);
+            this.sourceVersion = source == null ? null : source.getVersion();
             this.targetArchive = (IArchiveManager)target.getAdapter(IArchiveManager.class);
             ids.add(target.getId());
             for(var it = target.eAllContents(); it.hasNext();) {
@@ -207,6 +216,9 @@ public final class ImportIntoModel {
                     notes.add("\"" + target.getName() + "\" already had a view named \"" + copy.getName() + "\": both are kept.");
                 }
                 add(folderFor(entry.getKey()), copy);
+            }
+            if(!migrations.isEmpty()) {
+                notes.add(migrations.report(RelationshipMigration.isArchi3(sourceVersion)));
             }
             String label = "Import " + (views.size() == 1 ? "\"" + views.get(0).getName() + "\"" : views.size() + " views");
             return new Plan(new EditsCommand(label, edits), List.copyOf(copies.values()), elementsCreated, elementsMerged,
@@ -240,13 +252,17 @@ public final class ImportIntoModel {
                 mapped.put(concept, concept); // a relationship that ends on itself would loop
                 IArchimateConcept source = map(relationship.getSource());
                 IArchimateConcept targetEnd = map(relationship.getTarget());
-                IArchimateRelationship existing = existingRelationship(relationship, source, targetEnd);
+                EClass type = RelationshipMigration.type(relationship.eClass(), source, targetEnd);
+                if(type != relationship.eClass()) {
+                    migrations.add(relationship, type);
+                }
+                IArchimateRelationship existing = existingRelationship(relationship, type, source, targetEnd);
                 if(existing != null) {
                     relationshipsReused++;
                     result = existing;
                 }
                 else {
-                    IArchimateRelationship copy = (IArchimateRelationship)copyConcept(relationship);
+                    IArchimateRelationship copy = (IArchimateRelationship)copyConcept(relationship, type);
                     add(folderFor(relationship), copy);
                     edits.add(new EditsCommand.Edit(() -> copy.connect(source, targetEnd), copy::disconnect));
                     relationshipsCreated++;
@@ -257,15 +273,15 @@ public final class ImportIntoModel {
             return result;
         }
 
-        /** A relationship of the same type between the same ends, already in the target model. */
-        private IArchimateRelationship existingRelationship(IArchimateRelationship relationship, IArchimateConcept source, IArchimateConcept end) {
+        /** A relationship of this type between the same ends, already in the target model. */
+        private IArchimateRelationship existingRelationship(IArchimateRelationship relationship, EClass type, IArchimateConcept source, IArchimateConcept end) {
             if(source.getArchimateModel() != target || end.getArchimateModel() != target) {
                 return null; // one end is new: nothing to reuse
             }
             String name = DuplicateNames.normalise(relationship.getName());
             IArchimateRelationship sameTypeAndEnds = null;
             for(IArchimateRelationship other : source.getSourceRelationships()) {
-                if(other.eClass() != relationship.eClass() || other.getTarget() != end) {
+                if(other.eClass() != type || other.getTarget() != end) {
                     continue;
                 }
                 String otherName = DuplicateNames.normalise(other.getName());
@@ -281,16 +297,29 @@ public final class ImportIntoModel {
 
         /** A copy of the concept's own values (not its relationships), for the target model. */
         private IArchimateConcept copyConcept(IArchimateConcept concept) {
-            IArchimateConcept copy = (IArchimateConcept)EcoreUtil.create(concept.eClass());
+            return copyConcept(concept, concept.eClass());
+        }
+
+        /** A copy as the given type: values the type does not have (e.g. an access type) are left out. */
+        private IArchimateConcept copyConcept(IArchimateConcept concept, EClass type) {
+            IArchimateConcept copy = (IArchimateConcept)EcoreUtil.create(type);
             for(EAttribute attribute : concept.eClass().getEAllAttributes()) {
-                if(attribute.isChangeable() && !attribute.isDerived() && !attribute.isTransient() && concept.eIsSet(attribute)) {
+                if(attribute.isChangeable() && !attribute.isDerived() && !attribute.isTransient() && concept.eIsSet(attribute)
+                        && type.getEAllAttributes().contains(attribute)) {
                     copy.eSet(attribute, concept.eGet(attribute));
                 }
             }
             copy.getProperties().addAll(EcoreUtil.copyAll(concept.getProperties()));
             copy.getFeatures().addAll(EcoreUtil.copyAll(concept.getFeatures()));
             for(IProfile profile : concept.getProfiles()) {
-                copy.getProfiles().add(profile(profile));
+                if(type == concept.eClass()) {
+                    copy.getProfiles().add(profile(profile));
+                }
+                else {
+                    // a specialization is for one type: it can't follow a migrated relationship
+                    notes.add("The specialization \"" + profile.getName() + "\" was left off a relationship migrated to "
+                            + RelationshipMigration.name(type) + " (it is for " + String.valueOf(profile.getConceptType()).replaceFirst("Relationship$", "") + ").");
+                }
             }
             newId(copy);
             return copy;
