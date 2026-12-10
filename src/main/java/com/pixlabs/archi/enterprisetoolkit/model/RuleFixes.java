@@ -42,9 +42,9 @@ import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.FixType;
  *     asked from the user, starting from the rule's value).</li>
  * <li>Update relationship: the relationship is replaced by one of the rule's type, with
  *     the same ends, name, documentation and properties, on every view it is drawn on.</li>
- * <li>Create object: an element is put between the two ends. The relationship is moved
- *     to it (it keeps its name, documentation and properties), and a second one links
- *     the element to the other end. The element is reused when the model already has
+ * <li>Create object: an element is put between the two ends, with a relationship to each
+ *     end. The relationship is moved to it: the side that keeps its type (the source side
+ *     when both or neither do) keeps its name, documentation and properties. The element is reused when the model already has
  *     one of that type and name, and so is a relationship that is already there. On
  *     each view, the element is drawn between the two ends.</li>
  * </ul>
@@ -194,21 +194,25 @@ final class RuleFixes {
             object = element;
         }
 
-        // the moved relationship: between the source and the object
+        // the two relationships: source - object, and object - target
         EClass firstType = fix.sourceRelationship() == null ? relationship.eClass() : (EClass)P.getEClassifier(fix.sourceRelationship());
         End first = end(source, object, firstType, notes);
-        IArchimateRelationship moved = copy(relationship, first.type());
-        addRelationship(edits, folder(relationship), moved, first.from(), first.to());
-
-        // the second one: between the object and the target (reused when it is already there)
         EClass secondType = fix.targetRelationship() == null ? relationship.eClass() : (EClass)P.getEClassifier(fix.targetRelationship());
         End second = end(object, target, secondType, notes);
-        IArchimateRelationship link = created ? null : existing(second);
+
+        // The moved one keeps the relationship's name, documentation and properties: the side that keeps
+        // its type (the source side when both or neither do). The other one is reused when it is already there.
+        boolean firstMoves = first.type() == relationship.eClass() || second.type() != relationship.eClass();
+        End movedEnd = firstMoves ? first : second;
+        End otherEnd = firstMoves ? second : first;
+        IArchimateRelationship moved = copy(relationship, movedEnd.type());
+        addRelationship(edits, folder(relationship), moved, movedEnd.from(), movedEnd.to());
+        IArchimateRelationship link = created ? null : existing(otherEnd);
         boolean linkIsNew = link == null;
         if(linkIsNew) {
-            link = (IArchimateRelationship)F.create(second.type());
+            link = (IArchimateRelationship)F.create(otherEnd.type());
             id(link);
-            addRelationship(edits, folder(relationship), link, second.from(), second.to());
+            addRelationship(edits, folder(relationship), link, otherEnd.from(), otherEnd.to());
         }
 
         // the views (an element drawn for one connection serves the others on the same view)
@@ -223,9 +227,9 @@ final class RuleFixes {
                 at.put(source, sourceObject);
                 at.put(target, targetObject);
                 at.put(object, drawn);
-                draw(edits, connection.getDiagramModel(), moved, at.get(first.from()), at.get(first.to()), connection);
-                if(linkIsNew || !isDrawn(link, at.get(second.from()), at.get(second.to()))) {
-                    draw(edits, connection.getDiagramModel(), link, at.get(second.from()), at.get(second.to()), null);
+                draw(edits, connection.getDiagramModel(), moved, at.get(movedEnd.from()), at.get(movedEnd.to()), connection);
+                if(linkIsNew || !isDrawn(link, at.get(otherEnd.from()), at.get(otherEnd.to()))) {
+                    draw(edits, connection.getDiagramModel(), link, at.get(otherEnd.from()), at.get(otherEnd.to()), null);
                 }
             }
         }

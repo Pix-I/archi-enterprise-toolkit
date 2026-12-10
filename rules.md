@@ -71,7 +71,9 @@ directions, write two rules (see the business and technology layer example below
 * a group: `$BusinessElements$`, `$ApplicationElements$`, `$TechnologyElements$`,
   `$PhysicalElements$`, `$StrategyElements$`, `$MotivationElements$`,
   `$ImplementationMigrationElements$`, `$OtherElements$`;
-* `"any"`: every element type.
+* `"any"`: every element type;
+* an array of them: `["$TechnologyElements$", "$PhysicalElements$"]` or
+  `["application-function", "data-object"]`.
 
 **Connection types** can be written as:
 
@@ -175,10 +177,16 @@ Puts a new element between the two elements, and moves the relationship to it:
   replaced by the names of the source and target elements.
 * **`elementType`** (required): one element type (not a group).
 * **`source`** (optional): the type of the relationship between the source element and
-  the new element. It defaults to the relationship's own type. This is the relationship
-  that is moved: it keeps its name, documentation and properties.
+  the new element. It defaults to the relationship's own type.
 * **`target`** (optional): the type of the relationship between the new element and the
   target element. It also defaults to the relationship's own type.
+
+The relationship is **moved** to the new element: of the two new relationships, the one
+that keeps the relationship's type takes its name, documentation and properties (the
+source side when both or neither keep it). So leave out the side that should keep the
+relationship as it is, and set the type of the other one. For example
+`"target": "realization"` keeps the relationship on the source side, unchanged, and adds
+a realization on the target side.
 
 Each new relationship goes from the source to the target side when ArchiMate allows
 that, otherwise the other way round. For example, a component realizes its service, so
@@ -186,7 +194,8 @@ that, otherwise the other way round. For example, a component realizes its servi
 direction is allowed, an Association is used and the window says so.
 
 If the model already has an element of that type and name, it is used instead of a new
-one; so is a relationship that is already there. On each view where the relationship
+one; so is the other relationship when it is already there (a component realizes its
+service only once). On each view where the relationship
 was drawn, the new element is drawn half-way between the two elements (or below the
 target when they are in different containers), with the two new connections.
 
@@ -194,6 +203,56 @@ A relationship that other relationships are connected to can't be removed, chang
 moved automatically. The window says so; fix it by hand.
 
 ## Examples
+
+### Business rules
+
+`sampleconfig/model/rules/Business rules.json`: the business layer can't interact with
+the technology layer, and interacts with the application layer only through application
+services.
+
+| Rule | Connection | Fix |
+|---|---|---|
+| 1 | Business → technology or physical element | Remove |
+| 2 | Technology or physical element → business | Remove |
+| 3 | Business → application component | Connect to the component's service instead |
+| 4 | Application component → business | Connect the component's service instead |
+| 5 | Business → any other application element except a service | None |
+| 6 | Any other application element except a service → business | None |
+
+Physical elements (equipment, facility, distribution network, material) count as the
+technology layer, which they extend in ArchiMate.
+
+Rule 3 keeps the relationship and its direction, and moves it to the service "CRM
+service", which CRM realizes. For example, Sell triggers CRM becomes Sell triggers CRM
+service, and CRM realizes CRM service. Rule 4 does the same the other way round: CRM
+serves Sell becomes CRM service serves Sell. Both use the same service, and CRM realizes
+it once.
+
+```json
+{
+  "elementType": "$BusinessElements$",
+  "connectionType": "any",
+  "targetElementType": "application-component",
+  "severity": "error",
+  "reason": "The business layer only interacts with application services, not application components",
+  "fix": { "type": "create-object", "object": {
+    "name": "{target} service", "elementType": "application-service", "target": "realization" } }
+},
+{
+  "elementType": "application-component",
+  "connectionType": "any",
+  "targetElementType": "$BusinessElements$",
+  "severity": "error",
+  "reason": "The business layer only interacts with application services, not application components",
+  "fix": { "type": "create-object", "object": {
+    "name": "{source} service", "elementType": "application-service", "source": "realization" } }
+}
+```
+
+Rules 5 and 6 cover data objects too, so a data object realizing a business object is
+reported. Delete `data-object` from their lists if your models allow that.
+
+### Application Architecture Diagram
 
 These are in `sampleconfig/model/rules/Application Architecture Diagram.json`.
 

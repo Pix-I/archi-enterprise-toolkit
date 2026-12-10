@@ -32,7 +32,8 @@
     ]
 
   Each rule describes a connection that breaks the rules. Element types take Archi
-  names in PascalCase or kebab-case, groups such as $ApplicationElements$, or "any".
+  names in PascalCase or kebab-case, groups such as $ApplicationElements$, "any", or
+  an array of them.
   connectionType takes a relationship name (serving, serving-relationship or
   ServingRelationship), an array of them, "any", or { "except": [ ... ] }.
   severity defaults to "error". elementProperties, targetProperties, reason, fix and
@@ -74,7 +75,24 @@
       <xsl:sequence select="string-join(for $part in tokenize($raw, '-') return upper-case(substring($part, 1, 1)) || substring($part, 2))"/>
    </xsl:function>
 
+   <!-- elementType / targetElementType: one type or group, "any", or an array of them -->
    <xsl:function name="f:elementTypes" as="xs:string*">
+      <xsl:param name="value"/>
+      <xsl:param name="where" as="xs:string"/>
+      <xsl:choose>
+         <xsl:when test="$value instance of array(*)">
+            <xsl:if test="array:size($value) = 0">
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> is an empty array.</xsl:message>
+            </xsl:if>
+            <xsl:sequence select="distinct-values(for $v in $value?* return f:elementTypeOrGroup($v, $where))"/>
+         </xsl:when>
+         <xsl:otherwise>
+            <xsl:sequence select="f:elementTypeOrGroup($value, $where)"/>
+         </xsl:otherwise>
+      </xsl:choose>
+   </xsl:function>
+
+   <xsl:function name="f:elementTypeOrGroup" as="xs:string*">
       <xsl:param name="value"/>
       <xsl:param name="where" as="xs:string"/>
       <xsl:variable name="raw" select="if ($value instance of xs:string) then normalize-space($value) else ''"/>

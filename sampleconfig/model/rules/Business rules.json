@@ -1,0 +1,94 @@
+[
+  {
+    "elementType": "$BusinessElements$",
+    "connectionType": "any",
+    "targetElementType": [
+      "$TechnologyElements$",
+      "$PhysicalElements$"
+    ],
+    "severity": "error",
+    "reason": "The business layer can't interact with the technology layer",
+    "description": "Physical elements count as technology layer (they extend it in ArchiMate). Business reaches technology through application services.",
+    "fix": {
+      "type": "remove"
+    }
+  },
+  {
+    "elementType": [
+      "$TechnologyElements$",
+      "$PhysicalElements$"
+    ],
+    "connectionType": "any",
+    "targetElementType": "$BusinessElements$",
+    "severity": "error",
+    "reason": "The technology layer can't interact with the business layer",
+    "description": "The other direction of rule 1.",
+    "fix": {
+      "type": "remove"
+    }
+  },
+  {
+    "elementType": "$BusinessElements$",
+    "connectionType": "any",
+    "targetElementType": "application-component",
+    "severity": "error",
+    "reason": "The business layer only interacts with application services, not application components",
+    "description": "The fix keeps the relationship (its type and direction) but points it at the component's service, \"<component> service\", which the component realizes. The service is reused when it already exists.",
+    "fix": {
+      "type": "create-object",
+      "object": {
+        "name": "{target} service",
+        "elementType": "application-service",
+        "target": "realization"
+      }
+    }
+  },
+  {
+    "elementType": "application-component",
+    "connectionType": "any",
+    "targetElementType": "$BusinessElements$",
+    "severity": "error",
+    "reason": "The business layer only interacts with application services, not application components",
+    "description": "The other direction of rule 3: the component's service takes the relationship, and the component realizes the service.",
+    "fix": {
+      "type": "create-object",
+      "object": {
+        "name": "{source} service",
+        "elementType": "application-service",
+        "source": "realization"
+      }
+    }
+  },
+  {
+    "elementType": "$BusinessElements$",
+    "connectionType": "any",
+    "targetElementType": [
+      "application-collaboration",
+      "application-interface",
+      "application-function",
+      "application-interaction",
+      "application-process",
+      "application-event",
+      "data-object"
+    ],
+    "severity": "error",
+    "reason": "The business layer only interacts with application services",
+    "description": "Every application element except the service (components have rule 3, with a fix). No fix: which service to use depends on the case."
+  },
+  {
+    "elementType": [
+      "application-collaboration",
+      "application-interface",
+      "application-function",
+      "application-interaction",
+      "application-process",
+      "application-event",
+      "data-object"
+    ],
+    "connectionType": "any",
+    "targetElementType": "$BusinessElements$",
+    "severity": "error",
+    "reason": "The business layer only interacts with application services",
+    "description": "The other direction of rule 5."
+  }
+]

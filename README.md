@@ -237,3 +237,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   rules (no more `"diagramType"`). The sample rules are copied only on the first build, so a deleted diagram type
   doesn't come back. The build stops with a message if the old `config/model/rules.json` is still there. See
   `rules.md`.
+* Business rules (model): a "Business rules" diagram type (`config/model/rules/Business rules.json`): the business
+  layer can't interact with the technology (or physical) layer, and interacts with the application layer only
+  through application services. A connection between business and an application component has a fix that
+  connects it to the component's service instead (created or reused, realized by the component). Element types in
+  rules can now be an array. With create-object, the new relationship that keeps the original's type now takes its
+  name, documentation and properties.
