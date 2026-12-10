@@ -26,12 +26,13 @@ import com.archimatetool.model.ITextPosition;
  * Status notes: a small coloured note with a letter in the top-left corner of an
  * element on a view, chosen by the element's status property.
  * <p>
- * The statuses, letters and colours come from config/visuals/statusNotes.json,
- * which the build turns into /status-notes.xml inside this bundle.
+ * The statuses, letters and colours are the values of config/model/status.json that
+ * have a "letter" and a "colour" (the same file as the Set status menu), which the
+ * build turns into /status.xml inside this bundle. Set status adds the note itself.
  */
 public final class StatusNotes {
 
-    static final String CONFIG = "/status-notes.xml";
+    static final String CONFIG = "/status.xml";
 
     /** Marks the notes this feature added, so running it again replaces them instead of adding more. */
     static final String FEATURE = "enterprisetoolkit.statusNote";
@@ -56,7 +57,7 @@ public final class StatusNotes {
     }
 
     /** Reads the configuration built into this bundle. */
-    static StatusNotes load() {
+    public static StatusNotes load() {
         try(InputStream in = StatusNotes.class.getResourceAsStream(CONFIG)) {
             if(in == null) {
                 return new StatusNotes("Status", List.of());
@@ -64,11 +65,13 @@ public final class StatusNotes {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
-            NodeList list = root.getElementsByTagName("note");
+            NodeList list = root.getElementsByTagName("value");
             List<Note> notes = new ArrayList<>();
             for(int i = 0; i < list.getLength(); i++) {
-                Element note = (Element)list.item(i);
-                notes.add(new Note(note.getAttribute("status"), note.getAttribute("letter"), note.getAttribute("colour")));
+                Element value = (Element)list.item(i);
+                if(!value.getAttribute("letter").isEmpty()) { // a value without a letter has no note
+                    notes.add(new Note(value.getAttribute("name"), value.getAttribute("letter"), value.getAttribute("colour")));
+                }
             }
             return new StatusNotes(root.getAttribute("propertyName"), notes);
         }
@@ -84,9 +87,14 @@ public final class StatusNotes {
      * and elements already showing the right note are left alone.
      */
     List<Change> changesFor(Collection<IDiagramModelArchimateObject> objects) {
+        return changesFor(objects, object -> noteFor(object.getArchimateConcept()));
+    }
+
+    private List<Change> changesFor(Collection<IDiagramModelArchimateObject> objects,
+            java.util.function.Function<IDiagramModelArchimateObject, Note> noteOf) {
         List<Change> changes = new ArrayList<>();
         for(IDiagramModelArchimateObject object : objects) {
-            Note wanted = noteFor(object.getArchimateConcept());
+            Note wanted = noteOf.apply(object);
             List<IDiagramModelNote> existing = existingNotes(object);
 
             if(wanted != null && existing.size() == 1 && matches(existing.get(0), wanted)) {
@@ -102,6 +110,54 @@ public final class StatusNotes {
         return changes;
     }
 
+    /**
+     * The edits that make every place the elements appear on a view show the note for
+     * the status they are about to get (null: no status, so no note). Used by Set status,
+     * in the same undoable step as the status itself.
+     */
+    public List<com.pixlabs.archi.enterprisetoolkit.EditsCommand.Edit> editsFor(Collection<? extends IArchimateConcept> elements, String status) {
+        Note wanted = noteFor(status);
+        List<IDiagramModelArchimateObject> objects = new ArrayList<>();
+        for(IArchimateConcept element : elements) {
+            for(var component : element.getReferencingDiagramComponents()) {
+                if(component instanceof IDiagramModelArchimateObject object) {
+                    objects.add(object);
+                }
+            }
+        }
+        List<com.pixlabs.archi.enterprisetoolkit.EditsCommand.Edit> edits = new ArrayList<>();
+        for(Change change : changesFor(objects, object -> wanted)) {
+            IDiagramModelArchimateObject parent = change.parent();
+            IDiagramModelNote note = change.note();
+            if(change.add()) {
+                edits.add(new com.pixlabs.archi.enterprisetoolkit.EditsCommand.Edit(() -> parent.getChildren().add(note),
+                        () -> parent.getChildren().remove(note)));
+            }
+            else {
+                int[] index = new int[1];
+                edits.add(new com.pixlabs.archi.enterprisetoolkit.EditsCommand.Edit(() -> {
+                    index[0] = parent.getChildren().indexOf(note);
+                    parent.getChildren().remove(note);
+                }, () -> parent.getChildren().add(Math.max(0, Math.min(index[0], parent.getChildren().size())), note)));
+            }
+        }
+        return edits;
+    }
+
+    /** The configured note for a status, or null. Statuses match ignoring case and spaces at the ends. */
+    Note noteFor(String status) {
+        if(status == null) {
+            return null;
+        }
+        String key = status.trim().toLowerCase(Locale.ROOT);
+        for(Note note : notes) {
+            if(note.status().trim().toLowerCase(Locale.ROOT).equals(key)) {
+                return note;
+            }
+        }
+        return null;
+    }
+
     /** The configured note for the concept's status, or null. Statuses match ignoring case and spaces at the ends. */
     Note noteFor(IArchimateConcept concept) {
         if(concept == null) {
@@ -114,16 +170,7 @@ public final class StatusNotes {
                 break;
             }
         }
-        if(status == null) {
-            return null;
-        }
-        String key = status.trim().toLowerCase(Locale.ROOT);
-        for(Note note : notes) {
-            if(note.status().trim().toLowerCase(Locale.ROOT).equals(key)) {
-                return note;
-            }
-        }
-        return null;
+        return noteFor(status);
     }
 
     static List<IDiagramModelNote> existingNotes(IDiagramModelArchimateObject object) {

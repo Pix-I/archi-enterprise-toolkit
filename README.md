@@ -165,3 +165,10 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   default (turn it on in "Features..."). It sends any text typed after the source (e.g.
   `kind=component,metadata.name=crm`) with the configured headers, and shows the HTTP status and the whole answer
   in the window under it
+* Status notes with Set status (model): Set status now adds the status note itself: every place the elements
+  appear on a view gets the note for the new status, an old note is replaced, and "Clear" (or a status without a
+  note) removes it, all in the same Edit > Undo step. It follows the "Status notes" switch in "Features...". The two
+  configurations are merged into `config/model/status.json`: each of its `values` is a name, or an object
+  `{ "name": "New", "letter": "N", "colour": "#1F8A4C" }` whose letter and colour make its note (both or neither).
+  `config/visuals/statusNotes.json` is no longer read; the build stops and explains how to move its notes if it is
+  still there. "Archi Toolbox > Status notes" still refreshes notes from the same file

@@ -1,4 +1,9 @@
 {
   "propertyName": "Status",
-  "values": ["Draft", "Proposed", "Approved", "Implemented", "Retired"]
+  "values": [
+    { "name": "New",          "letter": "N", "colour": "#1F8A4C" },
+    { "name": "Modified",     "letter": "M", "colour": "#F2A33A" },
+    { "name": "Deleted",      "letter": "D", "colour": "#D64545" },
+    { "name": "Out of scope", "letter": "O", "colour": "#3B78D8" }
+  ]
 }

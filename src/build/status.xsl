@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Turns config/model/status.json ($status, a URL) into status.xml, which the plugin
-  reads at runtime:
+  reads at runtime (the Set status menu and the status notes):
 
     <status propertyName="Status" allTypes="true">
-       <value name="Draft"/>
+       <value name="New" letter="N" colour="#1F8A4C"/>
        <value name="Approved"/>
     </status>
 
@@ -12,8 +12,16 @@
     {
       "propertyName": "Status",
       "elementTypes": ["application-component"],      optional: absent or empty means every element
-      "values": ["Draft", "Proposed", "Approved", "Implemented", "Retired"]
+      "values": [
+        { "name": "New", "letter": "N", "colour": "#1F8A4C" },
+        "Approved"
+      ]
     }
+
+  Each value is either its name, or an object with a "name" and, optionally, a "letter" and
+  a "colour" (#RRGGBB, both or neither): a value with a letter and a colour has a status
+  note, the small coloured note with the letter in the top-left corner of the element on
+  views, added by Set status and by Archi Toolbox > Status notes.
 
   elementTypes take Archi element names in PascalCase (ApplicationComponent) or
   kebab-case (application-component), or groups such as $ApplicationElements$; they
@@ -70,14 +78,37 @@
          <xsl:variable name="values" select="$config?values?*"/>
          <xsl:for-each select="$values">
             <xsl:variable name="i" select="position()"/>
-            <xsl:if test="not(. instance of xs:string) or normalize-space(.) = ''">
-               <xsl:message terminate="yes">status.json: value <xsl:value-of select="$i"/> must be a non-empty text, e.g. "Approved".</xsl:message>
+            <xsl:variable name="raw" select="if (. instance of map(*)) then .?name else ."/>
+            <xsl:if test="not($raw instance of xs:string) or normalize-space($raw) = ''">
+               <xsl:message terminate="yes">status.json: value <xsl:value-of select="$i"/> must be a non-empty text, e.g. "Approved", or an object with a "name", e.g. { "name": "New", "letter": "N", "colour": "#1F8A4C" }.</xsl:message>
             </xsl:if>
-            <xsl:variable name="name" select="normalize-space(.)"/>
-            <xsl:if test="count($values[lower-case(normalize-space(string(.))) = lower-case($name)]) gt 1">
+            <xsl:variable name="name" select="normalize-space($raw)"/>
+            <xsl:if test="count($values[lower-case(normalize-space(string(if (. instance of map(*)) then .?name else .))) = lower-case($name)]) gt 1">
                <xsl:message terminate="yes">status.json: the value "<xsl:value-of select="$name"/>" is listed more than once.</xsl:message>
             </xsl:if>
-            <value name="{$name}"/>
+            <xsl:variable name="letter" select="if (. instance of map(*)) then .?letter else ()"/>
+            <xsl:variable name="colour" select="if (. instance of map(*)) then .?colour else ()"/>
+            <xsl:if test="exists($letter) != exists($colour)">
+               <xsl:message terminate="yes">status.json: the value "<xsl:value-of select="$name"/>" needs both a "letter" and a "colour" for its status note (or neither, for no note).</xsl:message>
+            </xsl:if>
+            <xsl:if test="exists($letter) and (not($letter instance of xs:string) or normalize-space($letter) = '')">
+               <xsl:message terminate="yes">status.json: the value "<xsl:value-of select="$name"/>" has an empty "letter"; use a short text such as "N".</xsl:message>
+            </xsl:if>
+            <xsl:if test="exists($colour) and not(string($colour) instance of xs:string and matches(string($colour), '^#[0-9A-Fa-f]{6}$'))">
+               <xsl:message terminate="yes">status.json: the value "<xsl:value-of select="$name"/>" has colour "<xsl:value-of select="$colour"/>"; use a hex colour like #1F8A4C.</xsl:message>
+            </xsl:if>
+            <xsl:if test=". instance of map(*)">
+               <xsl:variable name="unknown" select="map:keys(.)[not(. = ('name', 'letter', 'colour'))]"/>
+               <xsl:if test="exists($unknown)">
+                  <xsl:message terminate="yes">status.json: the value "<xsl:value-of select="$name"/>" has an unknown field "<xsl:value-of select="$unknown[1]"/>"; use "name", "letter" and "colour".</xsl:message>
+               </xsl:if>
+            </xsl:if>
+            <value name="{$name}">
+               <xsl:if test="exists($letter)">
+                  <xsl:attribute name="letter" select="normalize-space($letter)"/>
+                  <xsl:attribute name="colour" select="upper-case($colour)"/>
+               </xsl:if>
+            </value>
          </xsl:for-each>
       </status>
    </xsl:template>

@@ -15,11 +15,14 @@ import org.eclipse.ui.handlers.HandlerUtil;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+import com.pixlabs.archi.enterprisetoolkit.Features;
+import com.pixlabs.archi.enterprisetoolkit.visuals.StatusNotes;
 
 /**
  * Set status > (value), next to Archi's Set Concept Type: gives the selected elements
- * that status (the property in status.json), or removes it ("Clear"). One undoable
- * step per model.
+ * that status (the property in status.json), or removes it ("Clear"). When the value has
+ * a letter and a colour, every place the elements appear on a view gets its status note
+ * (and loses the old one). One undoable step per model.
  */
 public class SetStatusHandler extends AbstractHandler {
 
@@ -43,9 +46,14 @@ public class SetStatusHandler extends AbstractHandler {
                 byModel.computeIfAbsent(element.getArchimateModel(), m -> new ArrayList<>()).add(element);
             }
         }
+        StatusNotes notes = StatusNotes.load();
         String label = value == null ? "Clear " + status.propertyName() : "Set " + status.propertyName() + " to " + value;
         for(Map.Entry<IArchimateModel, List<IArchimateElement>> entry : byModel.entrySet()) {
-            EditsCommand command = new EditsCommand(label, status.editsFor(entry.getValue(), value));
+            List<EditsCommand.Edit> edits = new ArrayList<>(status.editsFor(entry.getValue(), value));
+            if(Features.isEnabled(Features.Feature.STATUS_NOTES)) {
+                edits.addAll(notes.editsFor(entry.getValue(), value)); // the status note on every view, same undo step
+            }
+            EditsCommand command = new EditsCommand(label, edits);
             CommandStack stack = (CommandStack)entry.getKey().getAdapter(CommandStack.class);
             if(!command.canExecute()) {
                 continue;
