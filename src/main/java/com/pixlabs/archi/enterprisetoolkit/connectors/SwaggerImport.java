@@ -170,9 +170,14 @@ public final class SwaggerImport {
 
     /**
      * The repository's answer for an interface, before an item is chosen: items is set
-     * when the entry has a differentiator and the answer holds a list of items.
+     * when the entry has a differentiator and the answer holds a list of items. match: the
+     * "swagger" property's regular expression, or null.
      */
-    public record Answer(String path, String from, URI uri, Object answer, RepositoryConnector.Items items) {
+    public record Answer(String path, String from, URI uri, Object answer, RepositoryConnector.Items items, String match) {
+
+        public Answer(String path, String from, URI uri, Object answer, RepositoryConnector.Items items) {
+            this(path, from, uri, answer, items, null);
+        }
 
         /** The items to choose from, or an empty list when there is nothing to choose. */
         public List<RepositoryConnector.Item> choices() {
@@ -246,7 +251,7 @@ public final class SwaggerImport {
             throw logged("The repository's answer is not JSON (" + ex.getMessage() + ").\nURL: " + request.uri(), result.body());
         }
         RepositoryConnector.Items items = RepositoryConnector.split(answer, rule.differentiator());
-        return new Answer(path, "the repository (" + request.uri() + ")", request.uri(), answer, items);
+        return new Answer(path, "the repository (" + request.uri() + ")", request.uri(), answer, items, rule.matches().get(SWAGGER_ATTRIBUTE));
     }
 
     /** Reads the Swagger from the answer: from the given item, or the first one when item is null. */
@@ -296,6 +301,14 @@ public final class SwaggerImport {
             if(found.size() > 1 && found.stream().distinct().count() > 1) {
                 note = found.size() + " Swaggers found at \"" + path + "\": the first one was used.";
             }
+        }
+        if(answer.match() != null) {
+            List<Object> kept = RepositoryConnector.keep(found, answer.match());
+            if(kept.isEmpty()) {
+                throw logged("The Swagger found at \"" + path + "\" doesn't match \"" + answer.match() + "\" (the property's \"match\").\nURL: "
+                        + answer.uri(), found.get(0));
+            }
+            found = kept;
         }
         Object definition = found.get(0);
         if(definition instanceof Map<?, ?>) {

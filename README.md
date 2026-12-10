@@ -186,3 +186,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   (several matches are joined with ", " by Sync). It works in `properties`, `itemName` and `differentiator`, in lists
   and on single objects, and matches a number, true/false, or one of a list's values. A name the object really has
   (such as `api_version`) is always read as a plain name. The value can't contain a dot.
+* Match on properties (connectors): a property in `config/connectors/repository-connector.json` can have a
+  `"match"`, a regular expression (Java syntax) applied to each value found, keeping only the matched part, or the
+  part in its first brackets when it has some. `"match": "[^/]+$"` turns `group:something/default/value` into
+  `value`; `"^[^:]+:([^/]+)"` gives `something`. Values it doesn't match are left out (Sync then lists the property
+  as not found, with what was there). It is used by Sync and Import Swagger, and an invalid expression stops the build.

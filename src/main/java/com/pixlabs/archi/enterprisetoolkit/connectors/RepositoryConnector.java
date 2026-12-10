@@ -49,9 +49,11 @@ public final class RepositoryConnector {
      * {@link #values(Object, String)}). synced: the attributes Sync writes onto the element.
      * displayName: the entry's name in Search repository (null: built from type and filter).
      * itemName: where each result's name is in it, for Search repository ("metadata.name" by default).
+     * matches: for some attributes, the regular expression that keeps only part of each value
+     * (see {@link RepositoryConnector#keep}).
      */
     public record Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths, String differentiator,
-            String displayName, String itemName, Set<String> synced) {
+            String displayName, String itemName, Set<String> synced, Map<String, String> matches) {
 
         /** The default {@link #itemName()}. */
         public static final String DEFAULT_ITEM_NAME = "metadata.name";
@@ -62,6 +64,18 @@ public final class RepositoryConnector {
             displayName = displayName == null || displayName.isBlank() ? null : displayName.strip();
             itemName = itemName == null || itemName.isBlank() ? DEFAULT_ITEM_NAME : itemName.strip();
             synced = synced == null ? Set.of() : java.util.Collections.unmodifiableSet(new LinkedHashSet<>(synced));
+            matches = matches == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(matches));
+        }
+
+        public Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths, String differentiator,
+                String displayName, String itemName, Set<String> synced) {
+            this(elementType, sourceType, sourceFilter, paths, differentiator, displayName, itemName, synced, null);
+        }
+
+        /** The values found for an attribute, with its "match" applied when it has one. */
+        public List<Object> kept(String attribute, List<Object> found) {
+            String match = matches.get(attribute);
+            return match == null ? found : keep(found, match);
         }
 
         public Rule(String elementType, String sourceType, String sourceFilter, Map<String, String> paths, String differentiator,
@@ -192,6 +206,7 @@ public final class RepositoryConnector {
                 Element sync = (Element)syncNodes.item(i);
                 Map<String, String> paths = new LinkedHashMap<>();
                 Set<String> synced = new LinkedHashSet<>();
+                Map<String, String> matches = new LinkedHashMap<>();
                 NodeList pathNodes = sync.getElementsByTagName("property");
                 for(int j = 0; j < pathNodes.getLength(); j++) {
                     Element path = (Element)pathNodes.item(j);
@@ -199,9 +214,12 @@ public final class RepositoryConnector {
                     if(Boolean.parseBoolean(path.getAttribute("sync"))) {
                         synced.add(path.getAttribute("attribute"));
                     }
+                    if(path.hasAttribute("match")) {
+                        matches.put(path.getAttribute("attribute"), path.getAttribute("match"));
+                    }
                 }
                 rules.add(new Rule(sync.getAttribute("elementType"), sync.getAttribute("sourceType"), sync.getAttribute("sourceFilter"), paths,
-                        sync.getAttribute("differentiator"), sync.getAttribute("displayName"), sync.getAttribute("itemName"), synced));
+                        sync.getAttribute("differentiator"), sync.getAttribute("displayName"), sync.getAttribute("itemName"), synced, matches));
             }
             return new RepositoryConnector(root.getAttribute("source"), headers, rules);
         }
@@ -542,6 +560,30 @@ public final class RepositoryConnector {
                 }
             }
         }
+    }
+
+    /**
+     * Keeps only part of each value: what the regular expression finds in it (the first place
+     * it matches), or the part in its first brackets when it has some. Values it finds nothing
+     * in are left out; objects and lists are left as they are.
+     * E.g. "[^/]+$" turns "group:something/default/value" into "value".
+     */
+    public static List<Object> keep(List<Object> values, String regex) {
+        Pattern pattern = Pattern.compile(regex);
+        List<Object> kept = new ArrayList<>();
+        for(Object value : values) {
+            String text = plain(value);
+            if(text == null) {
+                kept.add(value);
+                continue;
+            }
+            Matcher matcher = pattern.matcher(text);
+            if(matcher.find()) {
+                String part = matcher.groupCount() > 0 && matcher.group(1) != null ? matcher.group(1) : matcher.group();
+                kept.add(part);
+            }
+        }
+        return kept;
     }
 
     /**

@@ -42,6 +42,10 @@
   A name written key_value in a path keeps only the objects whose key has that value:
   metadata.relations.type_apiProvided.target reads the target of the relations whose
   "type" is "apiProvided" (a name the object really has is always read as a name).
+  "match" is optional on a property: a regular expression (Java syntax) applied to each
+  value found. Only the matched part is kept, or the part in its first brackets when it has
+  some: "[^/]+$" turns "group:something/default/value" into "value". Values it doesn't
+  match are left out.
 
   Every sourceConfig entry other than "source" is sent as an HTTP header.
   elementType is an Archi element name in PascalCase (ApplicationComponent) or
@@ -52,6 +56,7 @@
 <xsl:stylesheet version="3.0"
       xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
       xmlns:xs="http://www.w3.org/2001/XMLSchema"
+      xmlns:err="http://www.w3.org/2005/xqt-errors"
       xmlns:map="http://www.w3.org/2005/xpath-functions/map"
       exclude-result-prefixes="#all">
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
@@ -140,6 +145,22 @@
                <xsl:if test="not(matches(normalize-space(.?path), '^[^.\s]([^.]*[^.\s])?(\.[^.\s]([^.]*[^.\s])?)*$'))">
                   <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: path "<xsl:value-of select=".?path"/>" for "<xsl:value-of select=".?attribute"/>" must be names separated by dots, such as items.metadata.spec.definition or metadata.relations.type_apiProvided.target.</xsl:message>
                </xsl:if>
+               <xsl:if test="exists(.?match) and (not(.?match instance of xs:string) or .?match = '')">
+                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "match" for "<xsl:value-of select=".?attribute"/>" must be a regular expression (text), such as "[^/]+$".</xsl:message>
+               </xsl:if>
+               <xsl:if test="exists(.?match)">
+                  <xsl:variable name="match" select=".?match"/>
+                  <xsl:variable name="attr" select=".?attribute"/>
+                  <!-- ";j": checked with Java's own regular expressions, as the plugin uses them -->
+                  <xsl:variable name="check" as="xs:string">
+                     <xsl:try select="string(matches('', $match, ';j'))">
+                        <xsl:catch select="'error: ' || $err:description"/>
+                     </xsl:try>
+                  </xsl:variable>
+                  <xsl:if test="starts-with($check, 'error: ')">
+                     <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "match" for "<xsl:value-of select="$attr"/>" is not a valid regular expression: <xsl:value-of select="substring-after($check, 'error: ')"/></xsl:message>
+                  </xsl:if>
+               </xsl:if>
                <xsl:variable name="attribute" select="normalize-space(.?attribute)"/>
                <xsl:if test="exists($paths[position() lt $n][normalize-space(string(.?attribute)) = $attribute])">
                   <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/> lists the attribute "<xsl:value-of select="$attribute"/>" more than once in "properties".</xsl:message>
@@ -157,7 +178,11 @@
                      <xsl:attribute name="differentiator" select="normalize-space($entry?differentiator)"/>
                   </xsl:if>
                   <xsl:for-each select="$paths">
-                     <property attribute="{normalize-space(.?attribute)}" path="{normalize-space(.?path)}" sync="{.?sync = true()}"/>
+                     <property attribute="{normalize-space(.?attribute)}" path="{normalize-space(.?path)}" sync="{.?sync = true()}">
+                        <xsl:if test="exists(.?match)">
+                           <xsl:attribute name="match" select=".?match"/>
+                        </xsl:if>
+                     </property>
                   </xsl:for-each>
                </sync>
             </xsl:for-each>

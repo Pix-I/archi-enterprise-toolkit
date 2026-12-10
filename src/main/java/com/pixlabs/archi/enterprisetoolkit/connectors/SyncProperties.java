@@ -122,11 +122,15 @@ public final class SyncProperties {
             // no list: the path as written, or without its first name (items.spec.owner -> spec.owner)
             List<Object> found = item != null ? answer.items().values(answer.json(), item, path)
                     : RepositoryConnector.inItemValues(answer.json(), "", path);
+            List<Object> kept = rule.kept(attribute, found);
             if(found.isEmpty()) {
                 missing.add(attribute + " (" + path + ")");
             }
+            else if(kept.isEmpty()) {
+                missing.add(attribute + " (" + path + ": found " + text(found) + ", but \"" + rule.matches().get(attribute) + "\" matches none of it)");
+            }
             else {
-                values.put(attribute, text(found));
+                values.put(attribute, text(kept));
             }
         }
         return values;
