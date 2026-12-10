@@ -16,7 +16,7 @@ import com.archimatetool.model.IArchimateModel;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
- * Archi Toolbox > Set vital > (value): gives the selected elements of the allowed
+ * Right-click > Set vital > (value), next to Set status: gives the selected elements of the allowed
  * types that value, or clears it ("Clear"). One undoable step per model.
  */
 public class SetVitalHandler extends AbstractHandler {

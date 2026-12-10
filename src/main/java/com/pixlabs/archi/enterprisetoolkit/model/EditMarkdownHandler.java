@@ -22,7 +22,7 @@ import com.archimatetool.model.INameable;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
- * "Archi Toolbox > Edit as Markdown...": opens the Markdown editor on the documentation
+ * Right-click > "Edit as Markdown..." (next to Set status): opens the Markdown editor on the documentation
  * of the selected element, relationship, view, folder or group (or the purpose of the
  * model). "Save" puts the text back in one undoable step; "Export .md..." saves it as a file.
  */

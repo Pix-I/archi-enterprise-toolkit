@@ -169,6 +169,7 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.features"
                   label="%features.label"
                   style="push"/>
+            <separator name="tools" visible="true"/>
             <!-- Search repository: query the repository connector (config/connectors/repository-connector.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.searchRepository"
@@ -198,7 +199,7 @@
          </command>
       </menuContribution>
 
-      <!-- Set status, next to Archi's "Set Concept Type" (both sit just before Rename): the model tree -->
+      <!-- Set status, Set vital and Edit as Markdown, next to Archi's "Set Concept Type" (just before Rename): the model tree -->
       <menuContribution
             locationURI="popup:com.archimatetool.editor.treeModelView?before=rename">
          <menu
@@ -218,8 +219,40 @@
                   id="com.pixlabs.archi.enterprisetoolkit.setStatus.tree.items"
                   class="com.pixlabs.archi.enterprisetoolkit.model.StatusMenuItems"/>
          </menu>
+         <!-- Set vital: only for the element types in config/model/vital.json -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setVital.tree"
+               label="%setVital.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setVital.tree.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
+         </menu>
+         <!-- Markdown editor: the documentation of one selected object -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
+               label="%editMarkdown.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
       </menuContribution>
-      <!-- Set status, next to Archi's "Set Concept Type" (both sit just before Rename): a view -->
+      <!-- Set status, Set vital and Edit as Markdown, next to Archi's "Set Concept Type" (just before Rename): a view -->
       <menuContribution
             locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=rename">
          <menu
@@ -239,6 +272,38 @@
                   id="com.pixlabs.archi.enterprisetoolkit.setStatus.diagram.items"
                   class="com.pixlabs.archi.enterprisetoolkit.model.StatusMenuItems"/>
          </menu>
+         <!-- Set vital: only for the element types in config/model/vital.json -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram"
+               label="%setVital.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
+         </menu>
+         <!-- Markdown editor: the documentation of one selected object -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
+               label="%editMarkdown.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
       </menuContribution>
 
       <!-- Right-click on a view: Archi Toolbox submenu. Applies to the selected
@@ -248,22 +313,6 @@
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.toolbox.diagram"
                label="%toolbox.label">
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
-                  label="%statusNotes.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="statusNotes" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
-                  label="%exportHtml.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.sync"
                   label="%sync.label"
@@ -288,6 +337,7 @@
                   </and>
                </visibleWhen>
             </command>
+            <separator name="group1" visible="true"/>
             <!-- Check rules: the view's connections against config/model/rules.json -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
@@ -306,15 +356,6 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <!-- Apply frameworks: link elements to their framework's zone (config/model/frameworks.json) -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
-                  label="%applyFrameworks.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
             <!-- Find duplicates: elements of the same type with the same name -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
@@ -324,6 +365,25 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="duplicateNames" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <separator name="group2" visible="true"/>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
+                  label="%statusNotes.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="statusNotes" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Apply frameworks: link elements to their framework's zone (config/model/frameworks.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
+                  label="%applyFrameworks.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <separator name="group3" visible="true"/>
             <!-- Import into other model: the open view -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
@@ -333,38 +393,6 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="importIntoModel" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <!-- Markdown editor: the documentation of one selected object -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
-                  label="%editMarkdown.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <count value="1"/>
-                     </with>
-                  </and>
-               </visibleWhen>
-            </command>
-            <!-- Set vital: only for the element types in config/model/vital.json -->
-            <menu
-                  id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram"
-                  label="%setVital.label">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <iterate ifEmpty="false" operator="or">
-                           <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
-                        </iterate>
-                     </with>
-                  </and>
-               </visibleWhen>
-               <dynamic
-                     id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram.items"
-                     class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
-            </menu>
          </menu>
       </menuContribution>
 
@@ -385,44 +413,6 @@
                   </iterate>
                </with>
             </visibleWhen>
-            <!-- Status notes: elements (every view they appear on) and views -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
-                  label="%statusNotes.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="statusNotes" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <iterate ifEmpty="false" operator="or">
-                           <or>
-                              <instanceof value="com.archimatetool.model.IArchimateElement"/>
-                              <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
-                           </or>
-                        </iterate>
-                     </with>
-                  </and>
-               </visibleWhen>
-            </command>
-            <!-- Export to HTML: views and folders of views -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
-                  label="%exportHtml.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <iterate ifEmpty="false" operator="or">
-                           <or>
-                              <instanceof value="com.archimatetool.model.IDiagramModel"/>
-                              <instanceof value="com.archimatetool.model.IFolder"/>
-                           </or>
-                        </iterate>
-                     </with>
-                  </and>
-               </visibleWhen>
-            </command>
             <!-- Sync: elements, views (their elements) and folders (their elements) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.sync"
@@ -448,6 +438,7 @@
                   </and>
                </visibleWhen>
             </command>
+            <separator name="group1" visible="true"/>
             <!-- Check rules: ArchiMate views and folders of views -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
@@ -476,15 +467,6 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <!-- Apply frameworks: link elements to their framework's zone (config/model/frameworks.json) -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
-                  label="%applyFrameworks.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
             <!-- Find duplicates: elements of the same type with the same name -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
@@ -494,6 +476,36 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="duplicateNames" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <separator name="group2" visible="true"/>
+            <!-- Status notes: elements (every view they appear on) and views -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
+                  label="%statusNotes.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="statusNotes" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <or>
+                              <instanceof value="com.archimatetool.model.IArchimateElement"/>
+                              <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
+                           </or>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+            </command>
+            <!-- Apply frameworks: link elements to their framework's zone (config/model/frameworks.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
+                  label="%applyFrameworks.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <separator name="group3" visible="true"/>
             <!-- Import into other model: views and folders of views -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
@@ -513,38 +525,6 @@
                   </and>
                </visibleWhen>
             </command>
-            <!-- Markdown editor: the documentation of one selected object -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
-                  label="%editMarkdown.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <count value="1"/>
-                     </with>
-                  </and>
-               </visibleWhen>
-            </command>
-            <!-- Set vital: only for the element types in config/model/vital.json -->
-            <menu
-                  id="com.pixlabs.archi.enterprisetoolkit.setVital.tree"
-                  label="%setVital.label">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <iterate ifEmpty="false" operator="or">
-                           <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
-                        </iterate>
-                     </with>
-                  </and>
-               </visibleWhen>
-               <dynamic
-                     id="com.pixlabs.archi.enterprisetoolkit.setVital.tree.items"
-                     class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
-            </menu>
          </menu>
       </menuContribution>
    </extension>

@@ -196,3 +196,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS...), any URL (the source to start with), headers as "Name: value"
   lines (the configured headers to start with) and a body (sent when not empty), then press Send. The window shows
   the status, the time taken, the response headers and the body (JSON indented).
+* Menu layout: the top menu is now called "Archi Toolbox vX.Y.Z" and holds what isn't about a selection (plugin
+  version, Features..., Search repository..., Useful links). On right-click, Set vital and Edit as Markdown... now
+  sit next to Set status (beside Archi's Set Concept Type), and the "Archi Toolbox" submenu is grouped: repository
+  (Sync, Import Swagger), checks (Check rules, Check properties, Find duplicates), updates (Status notes, Apply
+  frameworks), then Import into other model.... Export to HTML is only in File > Export now.
