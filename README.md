@@ -191,3 +191,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   part in its first brackets when it has some. `"match": "[^/]+$"` turns `group:something/default/value` into
   `value`; `"^[^:]+:([^/]+)"` gives `something`. Values it doesn't match are left out (Sync then lists the property
   as not found, with what was there). It is used by Sync and Import Swagger, and an invalid expression stops the build.
+* Search repository Curl (connectors): a "Curl" entry at the end of the Search repository list, switched off by
+  default (turn on "Search repository: Curl" in Features...). It is a simple HTTP client: choose or type a method
+  (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS...), any URL (the source to start with), headers as "Name: value"
+  lines (the configured headers to start with) and a body (sent when not empty), then press Send. The window shows
+  the status, the time taken, the response headers and the body (JSON indented).

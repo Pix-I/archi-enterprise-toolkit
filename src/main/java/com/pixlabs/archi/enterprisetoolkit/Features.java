@@ -34,6 +34,8 @@ public final class Features {
         SEARCH_REPOSITORY("searchRepository", "Search repository", "Connectors", "Search repository... in the plugin's top menu"),
         SEARCH_REPOSITORY_DEBUG("searchRepositoryDebug", "Search repository: Debug", "Connectors",
                 "A Debug entry in Search repository: any text after the source, and the raw answer (off by default)", false),
+        SEARCH_REPOSITORY_CURL("searchRepositoryCurl", "Search repository: Curl", "Connectors",
+                "A Curl entry in Search repository: a simple HTTP client (any method, URL, headers and body; off by default)", false),
         SWAGGER_IMPORT("swaggerImport", "Import Swagger", "Connectors", "Archi Toolbox > Import Swagger on application interfaces");
 
         private final String id;

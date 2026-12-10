@@ -32,17 +32,25 @@ import com.pixlabs.archi.enterprisetoolkit.Features;
  * one shows it below. An answer without a list is shown as it is.
  * <p>
  * "Debug" (switched off by default in "Features...") sends any text after the source and
- * shows the whole answer. The window stays open for further searches.
+ * shows the whole answer. "Curl" (also off by default) is a simple HTTP client: any method,
+ * URL, headers and body, and the whole answer with its headers. The window stays open for
+ * further searches.
  */
 public final class SearchRepositoryDialog extends Dialog {
 
     private static final int SEARCH = IDialogConstants.CLIENT_ID + 1;
     /** The placeholder name of Debug's single field. */
     private static final String DEBUG_FIELD = "\u0000debug";
+    /** Where Curl's fields are kept in values. */
+    private static final String CURL_METHOD = "\u0000curl.method";
+    private static final String CURL_URL = "\u0000curl.url";
+    private static final String CURL_HEADERS = "\u0000curl.headers";
+    private static final String CURL_BODY = "\u0000curl.body";
 
     private final RepositoryConnector connector;
     private final List<RepositoryConnector.Rule> entries;
     private final boolean debug;
+    private final boolean curl;
     /** Values typed so far, by placeholder: kept when switching entries. */
     private final Map<String, String> values = new HashMap<>();
     private final Map<String, Text> fields = new LinkedHashMap<>();
@@ -63,6 +71,7 @@ public final class SearchRepositoryDialog extends Dialog {
         this.connector = connector;
         this.entries = connector.rules();
         this.debug = Features.isEnabled(Features.Feature.SEARCH_REPOSITORY_DEBUG);
+        this.curl = Features.isEnabled(Features.Feature.SEARCH_REPOSITORY_CURL);
         setShellStyle(getShellStyle() | SWT.RESIZE | SWT.MAX);
     }
 
@@ -89,6 +98,9 @@ public final class SearchRepositoryDialog extends Dialog {
         }
         if(debug) {
             entry.add(RepositorySearch.DEBUG);
+        }
+        if(curl) {
+            entry.add(Curl.ENTRY);
         }
         GridDataFactory.fillDefaults().grab(true, false).applyTo(entry);
 
@@ -147,7 +159,7 @@ public final class SearchRepositoryDialog extends Dialog {
         }
     }
 
-    /** The chosen entry; null for Debug or nothing. */
+    /** The chosen entry; null for Debug, Curl or nothing. */
     private RepositoryConnector.Rule selected() {
         int index = entry.getSelectionIndex();
         return index < 0 || index >= entries.size() ? null : entries.get(index);
@@ -157,6 +169,58 @@ public final class SearchRepositoryDialog extends Dialog {
         return debug && entry.getSelectionIndex() == entries.size();
     }
 
+    private boolean curlSelected() {
+        return curl && entry.getSelectionIndex() == entries.size() + (debug ? 1 : 0);
+    }
+
+    /** Curl's fields: method, URL (the source to start with), headers (the configured ones to start with), body. */
+    private void showCurl() {
+        values.putIfAbsent(CURL_METHOD, "GET");
+        values.putIfAbsent(CURL_URL, connector.source());
+        values.putIfAbsent(CURL_HEADERS, Curl.headerText(connector.headers()));
+        values.putIfAbsent(CURL_BODY, "");
+
+        new Label(parameters, SWT.NONE).setText("Method:");
+        Combo method = new Combo(parameters, SWT.DROP_DOWN);
+        Curl.METHODS.forEach(method::add);
+        method.setText(values.get(CURL_METHOD));
+        GridDataFactory.fillDefaults().hint(120, SWT.DEFAULT).applyTo(method);
+        method.addListener(SWT.Modify, e -> {
+            values.put(CURL_METHOD, method.getText());
+            showUrl();
+        });
+
+        new Label(parameters, SWT.NONE).setText("URL:");
+        Text address = new Text(parameters, SWT.BORDER);
+        address.setText(values.get(CURL_URL));
+        address.setMessage("http://...");
+        GridDataFactory.fillDefaults().grab(true, false).applyTo(address);
+        address.addListener(SWT.Modify, e -> {
+            values.put(CURL_URL, address.getText());
+            showUrl();
+        });
+        address.addListener(SWT.DefaultSelection, e -> search());
+
+        Text headers = multiLine("Headers:", CURL_HEADERS, "Name: value, one per line");
+        headers.setToolTipText("One header per line, \"Name: value\". The configured headers are filled in to start with.");
+        multiLine("Body:", CURL_BODY, "Sent when not empty");
+        address.setFocus();
+        address.setSelection(address.getText().length());
+    }
+
+    private Text multiLine(String label, String key, String hint) {
+        Label name = new Label(parameters, SWT.NONE);
+        name.setText(label);
+        GridDataFactory.fillDefaults().align(SWT.BEGINNING, SWT.BEGINNING).applyTo(name);
+        Text text = new Text(parameters, SWT.MULTI | SWT.BORDER | SWT.V_SCROLL | SWT.H_SCROLL);
+        text.setFont(JFaceResources.getTextFont());
+        text.setText(values.get(key));
+        text.setMessage(hint);
+        GridDataFactory.fillDefaults().grab(true, false).hint(SWT.DEFAULT, text.getLineHeight() * 4).applyTo(text);
+        text.addListener(SWT.Modify, e -> values.put(key, text.getText()));
+        return text;
+    }
+
     /** One text field per placeholder of the chosen entry. */
     private void showParameters() {
         for(Control child : parameters.getChildren()) {
@@ -164,7 +228,10 @@ public final class SearchRepositoryDialog extends Dialog {
         }
         fields.clear();
         RepositoryConnector.Rule rule = selected();
-        if(debugSelected()) {
+        if(curlSelected()) {
+            showCurl();
+        }
+        else if(debugSelected()) {
             new Label(parameters, SWT.NONE).setText("After " + connector.source() + ":");
             Text field = new Text(parameters, SWT.BORDER);
             field.setMessage("e.g. kind=component,metadata.name=crm");
@@ -205,15 +272,18 @@ public final class SearchRepositoryDialog extends Dialog {
 
     private void showUrl() {
         RepositoryConnector.Rule rule = selected();
-        url.setText(debugSelected() ? RepositorySearch.debugUrl(connector, values.get(DEBUG_FIELD))
+        url.setText(curlSelected() ? values.get(CURL_METHOD).strip().toUpperCase(java.util.Locale.ROOT) + " " + values.get(CURL_URL).strip()
+                : debugSelected() ? RepositorySearch.debugUrl(connector, values.get(DEBUG_FIELD))
                 : rule == null ? "" : RepositorySearch.preview(connector, rule, values));
         updateButtons();
     }
 
     private void updateButtons() {
         if(getButton(SEARCH) != null) {
-            boolean filled = debugSelected() || fields.values().stream().noneMatch(f -> f.getText().isBlank());
-            getButton(SEARCH).setEnabled(!running && (selected() != null || debugSelected()) && filled);
+            boolean filled = curlSelected() ? !values.getOrDefault(CURL_URL, "").isBlank()
+                    : debugSelected() || fields.values().stream().noneMatch(f -> f.getText().isBlank());
+            getButton(SEARCH).setEnabled(!running && (selected() != null || debugSelected() || curlSelected()) && filled);
+            getButton(SEARCH).setText(curlSelected() ? "Send" : "Search");
         }
     }
 
@@ -257,8 +327,50 @@ public final class SearchRepositoryDialog extends Dialog {
         }
     }
 
+    /** Curl: sends the request as typed and shows the whole answer with its headers. */
+    private void send() {
+        java.net.http.HttpRequest request;
+        try {
+            request = Curl.request(values.get(CURL_METHOD), values.get(CURL_URL), values.get(CURL_HEADERS), values.get(CURL_BODY));
+        }
+        catch(Curl.BadRequestException ex) {
+            status.setText("");
+            result.setText("Error: " + ex.getMessage());
+            results.setMaximizedControl(result);
+            return;
+        }
+        running = true;
+        updateButtons();
+        status.setText("");
+        list.removeAll();
+        shownItems = List.of();
+        results.setMaximizedControl(result);
+        result.setText("Sending " + request.method() + " " + request.uri() + " ...");
+        var display = getShell().getDisplay();
+        Thread worker = new Thread(() -> {
+            Curl.Response answer = Curl.send(request);
+            display.asyncExec(() -> {
+                running = false;
+                if(result != null && !result.isDisposed()) {
+                    status.setText(Curl.status(answer));
+                    result.setText(Curl.text(answer));
+                    result.setTopIndex(0);
+                    updateButtons();
+                }
+            });
+        }, "Search repository: Curl");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
     /** Runs the query in the background so the window stays responsive. */
     private void search() {
+        if(curlSelected()) {
+            if(!running) {
+                send();
+            }
+            return;
+        }
         RepositoryConnector.Rule rule = selected();
         if((rule == null && !debugSelected()) || running) {
             return;

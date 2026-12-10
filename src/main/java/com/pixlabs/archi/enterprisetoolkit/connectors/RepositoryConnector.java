@@ -174,7 +174,7 @@ public final class RepositoryConnector {
      */
     public RepositoryConnector(String source, Map<String, String> headers, List<Rule> rules) {
         this.source = source;
-        this.headers = Map.copyOf(headers);
+        this.headers = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(headers));
         for(Rule rule : rules) {
             this.rules.computeIfAbsent(rule.elementType(), type -> new ArrayList<>()).add(rule);
         }
@@ -227,6 +227,11 @@ public final class RepositoryConnector {
 
     public String source() {
         return source;
+    }
+
+    /** The headers sent with every call (sourceConfig), in the order written. */
+    public Map<String, String> headers() {
+        return headers;
     }
 
     /** The element types this connector can look up, e.g. ApplicationComponent. */

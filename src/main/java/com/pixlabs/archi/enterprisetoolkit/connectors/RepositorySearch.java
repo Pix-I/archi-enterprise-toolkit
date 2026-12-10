@@ -163,7 +163,7 @@ public final class RepositorySearch {
         return out.toString();
     }
 
-    private static String prettyOrRaw(String body) {
+    static String prettyOrRaw(String body) {
         try {
             StringBuilder out = new StringBuilder();
             pretty(Json.parse(body), 0, out);
