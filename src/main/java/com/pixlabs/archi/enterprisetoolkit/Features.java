@@ -29,7 +29,7 @@ public final class Features {
         IMPORT_INTO_MODEL("importIntoModel", "Import into other model", "Model", "Archi Toolbox > Import into other model (views, merging duplicates)"),
         MARKDOWN_EDITOR("markdownEditor", "Markdown editor", "Model", "Right-click > Edit as Markdown... (documentation, export to .md)"),
         STATUS_NOTES("statusNotes", "Status notes", "Visuals", "Archi Toolbox > Status notes"),
-        EXPORT_HTML("exportHtml", "Export to HTML", "Visuals", "File > Export > Export to HTML"),
+        EXPORT_HTML("exportHtml", "Export to HTML", "Visuals", "File > Export > Export to HTML, and right-click on views in the model tree"),
         SYNC("sync", "Sync", "Connectors", "Archi Toolbox > Sync with the repository"),
         SEARCH_REPOSITORY("searchRepository", "Search repository", "Connectors", "Search repository... in the plugin's top menu"),
         SEARCH_REPOSITORY_DEBUG("searchRepositoryDebug", "Search repository: Debug", "Connectors",

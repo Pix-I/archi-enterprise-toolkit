@@ -201,3 +201,5 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   sit next to Set status (beside Archi's Set Concept Type), and the "Archi Toolbox" submenu is grouped: repository
   (Sync, Import Swagger), checks (Check rules, Check properties, Find duplicates), updates (Status notes, Apply
   frameworks), then Import into other model.... Export to HTML is only in File > Export now.
+* Export to HTML on views: right-clicking one or more views in the model tree shows "Export to HTML..." just above
+  the Archi Toolbox submenu; it exports the selected views as one HTML page (File > Export still works too).

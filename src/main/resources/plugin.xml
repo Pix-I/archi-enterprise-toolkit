@@ -399,6 +399,22 @@
       <!-- Right-click in the model tree: Archi Toolbox submenu, shown for elements, views and folders -->
       <menuContribution
             locationURI="popup:com.archimatetool.editor.treeModelView?after=additions">
+         <!-- Export to HTML, just above the Archi Toolbox submenu: shown when views are selected -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
+               label="%exportHtml.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <instanceof value="com.archimatetool.model.IDiagramModel"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.toolbox.tree"
                label="%toolbox.label">

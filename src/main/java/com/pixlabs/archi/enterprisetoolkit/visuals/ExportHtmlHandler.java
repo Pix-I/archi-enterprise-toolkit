@@ -42,7 +42,7 @@ import com.archimatetool.model.IFolder;
 import com.archimatetool.model.IProperty;
 
 /**
- * File > Export > "Export to HTML…": saves the selected views as one self-contained HTML page
+ * File > Export > "Export to HTML…" (also on right-click when views are selected in the model tree): saves the selected views as one self-contained HTML page
  * (see {@link HtmlPage}).
  * <ul>
  * <li>In a view: that view.</li>
