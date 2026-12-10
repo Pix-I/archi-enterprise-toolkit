@@ -2,6 +2,7 @@ package com.pixlabs.archi.enterprisetoolkit.model;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,17 +25,18 @@ import com.archimatetool.model.IProperties;
 import com.archimatetool.model.IProperty;
 
 /**
- * Connection rules per viewpoint, built from config/model/rules.json (turned into
+ * Connection rules per diagram type, built from config/model/rules.json (turned into
  * /rules.xml inside this bundle by the build).
  * <p>
- * For a view, every connection drawn on it is checked against the rules of the
- * view's viewpoint. The first rule that matches (in file order) decides:
+ * A diagram type is a free name, not tied to an Archi viewpoint: "Validate" has one
+ * item per diagram type, and checks every connection drawn on the selected views
+ * against that type's rules. The first rule that matches (in file order) decides:
  * <ul>
  * <li>"yes": allowed;</li>
  * <li>"no": not allowed;</li>
  * <li>"exception": allowed as an exception, reported so it can be reviewed.</li>
  * </ul>
- * A rule matches when the relationship type, the source and target element types
+ * A rule matches when the relationship type (one of the rule's), the source and target element types
  * and all the listed source and target properties (key and value) match.
  * Connections no rule matches are allowed, and reported as not covered.
  */
@@ -49,11 +51,11 @@ public final class ConnectionRules {
     public record Property(String key, String value) {
     }
 
-    public record Rule(int number, Set<String> sourceTypes, String relationship, Set<String> targetTypes,
+    public record Rule(int number, Set<String> sourceTypes, Set<String> relationships, Set<String> targetTypes,
             List<Property> sourceProperties, List<Property> targetProperties, Allowed allowed, String reason) {
 
         boolean matches(IArchimateRelationship relationship) {
-            return relationship.eClass().getName().equals(this.relationship)
+            return relationships.contains(relationship.eClass().getName())
                     && relationship.getSource() instanceof IArchimateElement source
                     && relationship.getTarget() instanceof IArchimateElement target
                     && sourceTypes.contains(source.eClass().getName())
@@ -91,8 +93,8 @@ public final class ConnectionRules {
         }
     }
 
-    /** The outcome for one view; viewpointName is null when the view's viewpoint has no rules. */
-    public record ViewResult(IArchimateDiagramModel view, String viewpointName, List<Finding> findings) {
+    /** The outcome for one view, checked against the rules of a diagram type. */
+    public record ViewResult(IArchimateDiagramModel view, String diagramType, List<Finding> findings) {
 
         public List<Finding> with(Allowed allowed) {
             return findings.stream().filter(f -> f.covered() && f.allowed() == allowed).toList();
@@ -103,15 +105,13 @@ public final class ConnectionRules {
         }
     }
 
-    private record Viewpoint(String name, List<Rule> rules) {
-    }
-
     private static ConnectionRules instance;
 
-    private final Map<String, Viewpoint> viewpoints;
+    /** Diagram type name -> its rules, in file order. */
+    private final Map<String, List<Rule>> diagramTypes;
 
-    ConnectionRules(Map<String, Viewpoint> viewpoints) {
-        this.viewpoints = Map.copyOf(viewpoints);
+    ConnectionRules(Map<String, List<Rule>> diagramTypes) {
+        this.diagramTypes = Collections.unmodifiableMap(new LinkedHashMap<>(diagramTypes));
     }
 
     /** The rules built into this bundle (read once). */
@@ -130,23 +130,23 @@ public final class ConnectionRules {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
-            Map<String, Viewpoint> viewpoints = new LinkedHashMap<>();
-            for(Element viewpoint : children(root, "viewpoint")) {
+            Map<String, List<Rule>> diagramTypes = new LinkedHashMap<>();
+            for(Element diagramType : children(root, "diagramType")) {
                 List<Rule> rules = new ArrayList<>();
-                for(Element rule : children(viewpoint, "rule")) {
+                for(Element rule : children(diagramType, "rule")) {
                     rules.add(new Rule(
                             Integer.parseInt(rule.getAttribute("number")),
                             Set.of(rule.getAttribute("sourceTypes").split(" ")),
-                            rule.getAttribute("relationship"),
+                            Set.of(rule.getAttribute("relationships").split(" ")),
                             Set.of(rule.getAttribute("targetTypes").split(" ")),
                             properties(rule, "source"),
                             properties(rule, "target"),
                             Allowed.valueOf(rule.getAttribute("allowed").toUpperCase()),
                             rule.hasAttribute("reason") ? rule.getAttribute("reason") : null));
                 }
-                viewpoints.put(viewpoint.getAttribute("id"), new Viewpoint(viewpoint.getAttribute("name"), List.copyOf(rules)));
+                diagramTypes.put(diagramType.getAttribute("name"), List.copyOf(rules));
             }
-            return new ConnectionRules(viewpoints);
+            return new ConnectionRules(diagramTypes);
         }
     }
 
@@ -166,23 +166,23 @@ public final class ConnectionRules {
     }
 
     public boolean isEmpty() {
-        return viewpoints.isEmpty();
+        return diagramTypes.isEmpty();
     }
 
-    /** Names of the viewpoints that have rules. */
-    public List<String> viewpointNames() {
-        return viewpoints.values().stream().map(Viewpoint::name).toList();
+    /** The diagram types that have rules, in file order. */
+    public List<String> diagramTypes() {
+        return List.copyOf(diagramTypes.keySet());
     }
 
-    /** The rules for a viewpoint id (empty when it has none). */
-    public List<Rule> rulesFor(String viewpointId) {
-        Viewpoint viewpoint = viewpointId == null ? null : viewpoints.get(viewpointId);
-        return viewpoint == null ? List.of() : viewpoint.rules();
+    /** The rules for a diagram type (empty when it has none). */
+    public List<Rule> rulesFor(String diagramType) {
+        List<Rule> rules = diagramType == null ? null : diagramTypes.get(diagramType);
+        return rules == null ? List.of() : rules;
     }
 
-    /** The first rule (in file order) that decides this relationship in this viewpoint, or null. */
-    public Rule ruleFor(String viewpointId, IArchimateRelationship relationship) {
-        for(Rule rule : rulesFor(viewpointId)) {
+    /** The first rule (in file order) of the diagram type that decides this relationship, or null. */
+    public Rule ruleFor(String diagramType, IArchimateRelationship relationship) {
+        for(Rule rule : rulesFor(diagramType)) {
             if(rule.matches(relationship)) {
                 return rule;
             }
@@ -190,12 +190,8 @@ public final class ConnectionRules {
         return null;
     }
 
-    /** Checks every connection between elements drawn on the view (each relationship once). */
-    public ViewResult check(IArchimateDiagramModel view) {
-        Viewpoint viewpoint = viewpoints.get(view.getViewpoint());
-        if(viewpoint == null) {
-            return new ViewResult(view, null, List.of());
-        }
+    /** Checks every connection between elements drawn on the view (each relationship once) against a diagram type. */
+    public ViewResult check(IArchimateDiagramModel view, String diagramType) {
         Set<IArchimateRelationship> relationships = new LinkedHashSet<>();
         for(var it = view.eAllContents(); it.hasNext();) {
             EObject object = it.next();
@@ -208,8 +204,8 @@ public final class ConnectionRules {
         }
         List<Finding> findings = new ArrayList<>();
         for(IArchimateRelationship relationship : relationships) {
-            findings.add(new Finding(relationship, ruleFor(view.getViewpoint(), relationship)));
+            findings.add(new Finding(relationship, ruleFor(diagramType, relationship)));
         }
-        return new ViewResult(view, viewpoint.name(), List.copyOf(findings));
+        return new ViewResult(view, diagramType, List.copyOf(findings));
     }
 }

@@ -17,7 +17,13 @@
             name="%sync.label"/>
       <command
             id="com.pixlabs.archi.enterprisetoolkit.checkRules"
-            name="%checkRules.label"/>
+            name="%checkRules.label">
+         <!-- The diagram type's name in config/model/rules.json -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.checkRules.diagramType"
+               name="Diagram type"
+               optional="true"/>
+      </command>
       <command
             id="com.pixlabs.archi.enterprisetoolkit.checkProperties"
             name="%checkProperties.label"/>
@@ -106,7 +112,7 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.sync"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.SyncHandler"/>
-      <!-- Model: Check rules (config/model/rules.json) -->
+      <!-- Model: Validate (config/model/rules.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
             class="com.pixlabs.archi.enterprisetoolkit.model.CheckRulesHandler"/>
@@ -338,15 +344,17 @@
                </visibleWhen>
             </command>
             <separator name="group1" visible="true"/>
-            <!-- Check rules: the view's connections against config/model/rules.json -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
-                  label="%checkRules.label"
-                  style="push">
+            <!-- Validate: the view's connections against a diagram type in config/model/rules.json -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.validate.diagram"
+                  label="%checkRules.label">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkRules" forcePluginActivation="true"/>
                </visibleWhen>
-            </command>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.validate.diagram.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
+            </menu>
             <!-- Check properties: incompatible property combinations (config/model/incompatible-properties.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
@@ -455,11 +463,10 @@
                </visibleWhen>
             </command>
             <separator name="group1" visible="true"/>
-            <!-- Check rules: ArchiMate views and folders of views -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
-                  label="%checkRules.label"
-                  style="push">
+            <!-- Validate: ArchiMate views and folders of views, against a diagram type -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.validate.tree"
+                  label="%checkRules.label">
                <visibleWhen checkEnabled="false">
                   <and>
                      <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkRules" forcePluginActivation="true"/>
@@ -473,7 +480,10 @@
                      </with>
                   </and>
                </visibleWhen>
-            </command>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.validate.tree.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
+            </menu>
             <!-- Check properties: incompatible property combinations (config/model/incompatible-properties.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"

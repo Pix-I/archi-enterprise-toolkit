@@ -4,19 +4,19 @@
   reads at runtime:
 
     <rules>
-       <viewpoint id="enterprise_technical_architecture_diagram" name="Enterprise - Technical Architecture Diagram">
-          <rule number="1" sourceTypes="ApplicationComponent" relationship="ServingRelationship"
+       <diagramType name="Technical Architecture Diagram">
+          <rule number="1" sourceTypes="ApplicationComponent" relationships="ServingRelationship"
                 targetTypes="ApplicationComponent" allowed="yes" reason="...">
              <source key="Vital" value="global"/>
              <target key="Status" value="New"/>
           </rule>
-       </viewpoint>
+       </diagramType>
     </rules>
 
-  The JSON file is an array of viewpoints:
+  The JSON file is an array of diagram types:
     [
       {
-        "viewpointName": "Enterprise - Technical Architecture Diagram",
+        "diagramType": "Technical Architecture Diagram",
         "rules": [
           {
             "elementType": "application-component",
@@ -31,12 +31,12 @@
       }
     ]
 
-  viewpointName is the name shown in Archi: one of Archi's viewpoints (the input
-  document, Archi's viewpoints.xml) or prefix + name from enterprise-viewpoints.json
-  ($viewpoints, a URL). Element types take Archi names in PascalCase or kebab-case,
-  or groups such as $ApplicationElements$. connectionType takes a relationship name:
-  serving, serving-relationship or ServingRelationship. elementProperties,
-  targetProperties and reason are optional.
+  diagramType is a free name: it is not tied to an Archi viewpoint. Each one becomes
+  an item of the Validate submenu, which checks the selected views against its rules.
+  Element types take Archi names in PascalCase or kebab-case, or groups such as
+  $ApplicationElements$. connectionType takes a relationship name (serving,
+  serving-relationship or ServingRelationship), an array of them, or "any".
+  elementProperties, targetProperties and reason are optional.
 
   XSLT 3.0: run by Saxon-HE at build time (see pom.xml).
 -->
@@ -53,7 +53,6 @@
    <xsl:include href="archi-elements.xsl"/>
 
    <xsl:param name="rules" as="xs:string" required="yes"/>
-   <xsl:param name="viewpoints" as="xs:string" required="yes"/>
 
    <xsl:variable name="types" select="($allElements, 'Grouping', 'Junction')"/>
    <xsl:variable name="relationships" select="('AccessRelationship', 'AggregationRelationship', 'AssignmentRelationship',
@@ -93,7 +92,27 @@
       <xsl:choose>
          <xsl:when test="$full = $relationships"><xsl:sequence select="$full"/></xsl:when>
          <xsl:otherwise>
-            <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi relationship. Use one of: <xsl:value-of select="for $r in $relationships return lower-case(replace(substring-before($r, 'Relationship'), '([a-z])([A-Z])', '$1-$2')) || '-relationship'" separator=", "/>.</xsl:message>
+            <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi relationship. Use "any" or one of: <xsl:value-of select="for $r in $relationships return lower-case(replace(substring-before($r, 'Relationship'), '([a-z])([A-Z])', '$1-$2')) || '-relationship'" separator=", "/>.</xsl:message>
+         </xsl:otherwise>
+      </xsl:choose>
+   </xsl:function>
+
+   <!-- connectionType: one relationship, an array of them, or "any" -->
+   <xsl:function name="f:relationships" as="xs:string+">
+      <xsl:param name="value"/>
+      <xsl:param name="where" as="xs:string"/>
+      <xsl:choose>
+         <xsl:when test="$value instance of xs:string and lower-case(normalize-space($value)) = 'any'">
+            <xsl:sequence select="$relationships"/>
+         </xsl:when>
+         <xsl:when test="$value instance of array(*)">
+            <xsl:if test="array:size($value) = 0">
+               <xsl:message terminate="yes">rules.json: <xsl:value-of select="$where"/> is an empty array.</xsl:message>
+            </xsl:if>
+            <xsl:sequence select="distinct-values(for $v in $value?* return f:relationship($v, $where))"/>
+         </xsl:when>
+         <xsl:otherwise>
+            <xsl:sequence select="f:relationship($value, $where)"/>
          </xsl:otherwise>
       </xsl:choose>
    </xsl:function>
@@ -118,34 +137,24 @@
    </xsl:function>
 
    <xsl:template match="/">
-      <!-- Viewpoint name -> id: Archi's own, then the enterprise ones (same id rule as viewpoints.xsl) -->
-      <xsl:variable name="enterprise" select="parse-json(unparsed-text($viewpoints))"/>
-      <xsl:variable name="known" as="map(xs:string, xs:string)" select="map:merge((
-            for $v in /viewpoints/viewpoint return map:entry(normalize-space($v/name[1]), string($v/@id)),
-            for $v in $enterprise?viewpoints?* return map:entry($enterprise?prefix || normalize-space($v?name),
-                  'enterprise_' || replace(lower-case(normalize-space($v?name)), '[^a-z0-9]+', '_'))
-         ), map { 'duplicates': 'use-first' })"/>
-
       <xsl:variable name="config" select="parse-json(unparsed-text($rules))"/>
       <xsl:if test="not($config instance of array(*))">
-         <xsl:message terminate="yes">rules.json: the file must be an array of { "viewpointName": ..., "rules": [...] } objects.</xsl:message>
+         <xsl:message terminate="yes">rules.json: the file must be an array of { "diagramType": ..., "rules": [...] } objects.</xsl:message>
       </xsl:if>
 
       <rules>
          <xsl:for-each select="$config?*">
             <xsl:variable name="i" select="position()"/>
-            <xsl:if test="not(. instance of map(*)) or not(.?viewpointName instance of xs:string) or not(.?rules instance of array(*))">
-               <xsl:message terminate="yes">rules.json: entry <xsl:value-of select="$i"/> needs a "viewpointName" (text) and a "rules" array.</xsl:message>
+            <xsl:if test="not(. instance of map(*)) or not(.?diagramType instance of xs:string) or normalize-space(.?diagramType) = ''
+                          or not(.?rules instance of array(*))">
+               <xsl:message terminate="yes">rules.json: entry <xsl:value-of select="$i"/> needs a "diagramType" (text) and a "rules" array.</xsl:message>
             </xsl:if>
-            <xsl:variable name="name" select="normalize-space(.?viewpointName)"/>
-            <xsl:if test="not(map:contains($known, $name))">
-               <xsl:message terminate="yes">rules.json: viewpoint "<xsl:value-of select="$name"/>" does not exist. Use a name as shown in Archi, such as one of: <xsl:value-of select="sort(map:keys($known))" separator=", "/>.</xsl:message>
-            </xsl:if>
-            <xsl:if test="exists($config?*[position() lt $i][. instance of map(*)][normalize-space(string(.?viewpointName)) = $name])">
-               <xsl:message terminate="yes">rules.json: viewpoint "<xsl:value-of select="$name"/>" is listed more than once; put all its rules in one entry.</xsl:message>
+            <xsl:variable name="name" select="normalize-space(.?diagramType)"/>
+            <xsl:if test="exists($config?*[position() lt $i][. instance of map(*)][lower-case(normalize-space(string(.?diagramType))) = lower-case($name)])">
+               <xsl:message terminate="yes">rules.json: diagram type "<xsl:value-of select="$name"/>" is listed more than once; put all its rules in one entry.</xsl:message>
             </xsl:if>
 
-            <viewpoint id="{$known($name)}" name="{$name}">
+            <diagramType name="{$name}">
                <xsl:for-each select=".?rules?*">
                   <xsl:variable name="n" select="position()"/>
                   <xsl:variable name="where" select="'&quot;' || $name || '&quot; rule ' || $n"/>
@@ -161,7 +170,7 @@
                   </xsl:if>
                   <rule number="{$n}"
                         sourceTypes="{f:elementTypes(.?elementType, $where || ' elementType')}"
-                        relationship="{f:relationship(.?connectionType, $where || ' connectionType')}"
+                        relationships="{f:relationships(.?connectionType, $where || ' connectionType')}"
                         targetTypes="{f:elementTypes(.?targetElementType, $where || ' targetElementType')}"
                         allowed="{$allowed}">
                      <xsl:if test="exists(.?reason)">
@@ -171,7 +180,7 @@
                      <xsl:sequence select="f:properties(.?targetProperties, 'target', $where || ' targetProperties')"/>
                   </rule>
                </xsl:for-each>
-            </viewpoint>
+            </diagramType>
          </xsl:for-each>
       </rules>
    </xsl:template>

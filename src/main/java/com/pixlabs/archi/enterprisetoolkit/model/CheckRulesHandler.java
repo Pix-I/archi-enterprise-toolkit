@@ -21,8 +21,9 @@ import com.archimatetool.model.IDiagramModelComponent;
 import com.archimatetool.model.IFolder;
 
 /**
- * "Check rules" in the Archi Toolbox submenu: checks the connections on the
- * selected views against config/model/rules.json (see {@link ConnectionRules}).
+ * "Validate > (diagram type)" in the Archi Toolbox submenu: checks the connections
+ * on the selected views against the rules of the chosen diagram type in
+ * config/model/rules.json (see {@link ConnectionRules}).
  * <ul>
  * <li>On a view (its background or anything on it): that view.</li>
  * <li>Views in the model tree: those views.</li>
@@ -31,6 +32,11 @@ import com.archimatetool.model.IFolder;
  * The model is not changed.
  */
 public class CheckRulesHandler extends AbstractHandler {
+
+    /** The diagram type's name, set by the Validate submenu items. */
+    public static final String DIAGRAM_TYPE_PARAMETER = "com.pixlabs.archi.enterprisetoolkit.checkRules.diagramType";
+
+    static final String TITLE = "Validate";
 
     @Override
     public Object execute(ExecutionEvent event) {
@@ -42,11 +48,17 @@ public class CheckRulesHandler extends AbstractHandler {
         }
         catch(Exception ex) {
             ILog.of(CheckRulesHandler.class).error("Could not read the connection rules", ex);
-            MessageDialog.openError(shell, "Check rules", "Could not read the connection rules:\n" + ex.getMessage());
+            MessageDialog.openError(shell, TITLE, "Could not read the connection rules:\n" + ex.getMessage());
             return null;
         }
         if(rules.isEmpty()) {
-            MessageDialog.openInformation(shell, "Check rules", "No connection rules are configured (config/model/rules.json).");
+            MessageDialog.openInformation(shell, TITLE, "No diagram types are configured (config/model/rules.json).");
+            return null;
+        }
+        String diagramType = event.getParameter(DIAGRAM_TYPE_PARAMETER);
+        if(diagramType == null || !rules.diagramTypes().contains(diagramType)) {
+            MessageDialog.openInformation(shell, TITLE, "Choose a diagram type in the Validate menu. Diagram types: "
+                    + String.join(", ", rules.diagramTypes()) + ".");
             return null;
         }
 
@@ -56,15 +68,15 @@ public class CheckRulesHandler extends AbstractHandler {
             views.add(view);
         }
         if(views.isEmpty()) {
-            MessageDialog.openInformation(shell, "Check rules", "Select a view, or a folder with views.");
+            MessageDialog.openInformation(shell, TITLE, "Select a view, or a folder with views.");
             return null;
         }
 
         List<ConnectionRules.ViewResult> results = new ArrayList<>();
         for(IArchimateDiagramModel view : views) {
-            results.add(rules.check(view));
+            results.add(rules.check(view, diagramType));
         }
-        new RulesResultsDialog(shell, results, rules.viewpointNames()).open();
+        new RulesResultsDialog(shell, diagramType, results).open();
         return null;
     }
 

@@ -213,3 +213,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   Windows sign-in (Negotiate), starting from `"authentication"` in `repository-connector.json`, so each request can be
   tried with or without the sign-in. Its headers start from all the configured ones, `Authorization` included (not
   sent with Windows sign-in).
+* Validate by diagram type (model): "Check rules" is now "Archi Toolbox > Validate", with one submenu item per diagram
+  type in `config/model/rules.json`. Each entry's `"diagramType"` (formerly `"viewPointName"`) is a free name, no
+  longer tied to an Archi viewpoint: the item chosen decides which rules the selected views (or the views in a
+  folder) are checked against. `connectionType` also takes an array of relationships or `"any"`; the sample has an
+  "Application Integration Diagram" that only allows serving, triggering and flow between two application components.

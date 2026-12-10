@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.45.0</version>
+  <version>1.46.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -221,7 +221,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/rules.json into rules.xml in the jar (viewpoint names resolved to ids) -->
+          <!-- Expands config/model/rules.json into rules.xml in the jar (one Validate item per diagram type) -->
           <execution>
             <id>rules</id>
             <phase>process-resources</phase>
@@ -229,15 +229,13 @@
             <configuration>
               <target>
                 <makeurl file="${rules.file}" property="rules.url"/>
-                <makeurl file="${viewpoints.file}" property="rules.viewpoints.url"/>
-                <xslt in="${project.basedir}/src/archi/viewpoints.xml"
+                <xslt in="${project.basedir}/src/build/rules.xsl"
                       out="${project.build.outputDirectory}/rules.xml"
                       style="${project.basedir}/src/build/rules.xsl"
                       force="true"
                       classpathref="maven.plugin.classpath">
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="rules" expression="${rules.url}"/>
-                  <param name="viewpoints" expression="${rules.viewpoints.url}"/>
                 </xslt>
               </target>
             </configuration>

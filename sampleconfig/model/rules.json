@@ -1,6 +1,6 @@
 [
   {
-    "viewpointName": "Enterprise - Technical Architecture Diagram",
+    "diagramType": "Technical Architecture Diagram",
     "rules": [
       {
         "elementType": "application-component",
@@ -33,7 +33,7 @@
     ]
   },
   {
-    "viewpointName": "Enterprise - Business Architecture Diagram",
+    "diagramType": "Business Architecture Diagram",
     "rules": [
       {
         "elementType": "business-actor",
@@ -48,6 +48,33 @@
           }
         ],
         "reason": "not good bimbo"
+      }
+    ]
+  },
+  {
+    "diagramType": "Application Integration Diagram",
+    "rules": [
+      {
+        "elementType": "application-component",
+        "elementProperties": [],
+        "connectionType": [
+          "serving-relationship",
+          "triggering-relationship",
+          "flow-relationship"
+        ],
+        "allowed": "yes",
+        "targetElementType": "application-component",
+        "targetProperties": [],
+        "reason": "Application components may only serve, trigger or flow to each other"
+      },
+      {
+        "elementType": "application-component",
+        "elementProperties": [],
+        "connectionType": "any",
+        "allowed": "no",
+        "targetElementType": "application-component",
+        "targetProperties": [],
+        "reason": "Only serving, triggering and flow are allowed between application components"
       }
     ]
   }
