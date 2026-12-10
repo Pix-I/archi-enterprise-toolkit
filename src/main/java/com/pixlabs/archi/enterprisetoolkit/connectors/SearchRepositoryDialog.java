@@ -330,6 +330,7 @@ public final class SearchRepositoryDialog extends Dialog {
     /** Curl: sends the request as typed and shows the whole answer with its headers. */
     private void send() {
         java.net.http.HttpRequest request;
+        String body = values.get(CURL_BODY);
         try {
             request = Curl.request(values.get(CURL_METHOD), values.get(CURL_URL), values.get(CURL_HEADERS), values.get(CURL_BODY));
         }
@@ -348,7 +349,7 @@ public final class SearchRepositoryDialog extends Dialog {
         result.setText("Sending " + request.method() + " " + request.uri() + " ...");
         var display = getShell().getDisplay();
         Thread worker = new Thread(() -> {
-            Curl.Response answer = Curl.send(request);
+            Curl.Response answer = Curl.send(request, body, connector.windowsSignIn());
             display.asyncExec(() -> {
                 running = false;
                 if(result != null && !result.isDisposed()) {

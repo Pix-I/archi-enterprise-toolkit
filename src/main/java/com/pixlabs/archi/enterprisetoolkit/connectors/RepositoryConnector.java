@@ -164,6 +164,8 @@ public final class RepositoryConnector {
     private final Map<String, String> headers;
     private final Map<String, List<Rule>> rules = new LinkedHashMap<>();
     private final HttpClient client;
+    /** "authentication": "windows": calls sign in as the Windows user (see {@link WindowsSignIn}). */
+    private final boolean windowsSignIn;
 
     /**
      * Builds a connector.
@@ -173,8 +175,22 @@ public final class RepositoryConnector {
      * @param rules   how to look up each element type
      */
     public RepositoryConnector(String source, Map<String, String> headers, List<Rule> rules) {
+        this(source, headers, rules, false);
+    }
+
+    /**
+     * Builds a connector; with windowsSignIn, calls sign in as the Windows user when the
+     * server asks for it, and a configured Authorization header is not sent.
+     */
+    public RepositoryConnector(String source, Map<String, String> headers, List<Rule> rules, boolean windowsSignIn) {
         this.source = source;
-        this.headers = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(headers));
+        this.windowsSignIn = windowsSignIn;
+        Map<String, String> sent = new LinkedHashMap<>(headers);
+        if(windowsSignIn) {
+            sent.keySet().removeIf(name -> name.equalsIgnoreCase("Authorization"));
+            WindowsSignIn.inUse();
+        }
+        this.headers = java.util.Collections.unmodifiableMap(sent);
         for(Rule rule : rules) {
             this.rules.computeIfAbsent(rule.elementType(), type -> new ArrayList<>()).add(rule);
         }
@@ -221,12 +237,17 @@ public final class RepositoryConnector {
                 rules.add(new Rule(sync.getAttribute("elementType"), sync.getAttribute("sourceType"), sync.getAttribute("sourceFilter"), paths,
                         sync.getAttribute("differentiator"), sync.getAttribute("displayName"), sync.getAttribute("itemName"), synced, matches));
             }
-            return new RepositoryConnector(root.getAttribute("source"), headers, rules);
+            return new RepositoryConnector(root.getAttribute("source"), headers, rules, "windows".equals(root.getAttribute("authentication")));
         }
     }
 
     public String source() {
         return source;
+    }
+
+    /** Whether calls sign in as the Windows user ("authentication": "windows"). */
+    public boolean windowsSignIn() {
+        return windowsSignIn;
     }
 
     /** The headers sent with every call (sourceConfig), in the order written. */
@@ -659,8 +680,19 @@ public final class RepositoryConnector {
         return results;
     }
 
-    /** Makes one GET call with the configured headers. */
+    /** Makes one GET call with the configured headers (signing in as the Windows user when set). */
     public Result call(Request request) {
+        if(windowsSignIn) {
+            Map<String, List<String>> sent = new LinkedHashMap<>();
+            headers.forEach((name, value) -> sent.put(name, List.of(value)));
+            WindowsSignIn.Answer answer = WindowsSignIn.send("GET", request.uri(), sent, null);
+            if(answer.error() != null) {
+                return new Result(request.element(), request.uri(), -1, null, answer.error(), answer.unreachable());
+            }
+            String why = WindowsSignIn.whyRefused(answer);
+            return new Result(request.element(), request.uri(), answer.status(),
+                    why == null ? answer.body() : why + (answer.body() == null || answer.body().isBlank() ? "" : "\n\n" + answer.body()), null);
+        }
         HttpRequest.Builder builder = HttpRequest.newBuilder(request.uri()).timeout(Duration.ofSeconds(30)).GET();
         headers.forEach(builder::header);
         try {

@@ -47,7 +47,12 @@
   some: "[^/]+$" turns "group:something/default/value" into "value". Values it doesn't
   match are left out.
 
-  Every sourceConfig entry other than "source" is sent as an HTTP header.
+  "authentication" in sourceConfig is optional: "none" (the default) or "windows". With
+  "windows", every call signs in with the Windows user when the server asks for it
+  (WWW-Authenticate: Negotiate, with Kerberos, or NTLM for intranet hosts), and an
+  "Authorization" entry is not sent (the sign-in replaces it).
+
+  Every other sourceConfig entry than "source" and "authentication" is sent as an HTTP header.
   elementType is an Archi element name in PascalCase (ApplicationComponent) or
   kebab-case (application-component), or a group such as $ApplicationElements$.
 
@@ -81,8 +86,13 @@
          <xsl:message terminate="yes">repository-connector.json: sourceConfig "source" must be an http(s) URL such as http://127.0.0.1:8000/, not "<xsl:value-of select="$source"/>".</xsl:message>
       </xsl:if>
 
-      <repositoryConnector source="{$source}">
-         <xsl:for-each select="sort(map:keys($sourceConfig)[. ne 'source'])">
+      <xsl:variable name="authentication" select="if (exists($sourceConfig?authentication)) then $sourceConfig?authentication else 'none'"/>
+      <xsl:if test="not($authentication instance of xs:string) or not($authentication = ('none', 'windows'))">
+         <xsl:message terminate="yes">repository-connector.json: sourceConfig "authentication" must be "none" or "windows" (Windows sign-in: Negotiate, with Kerberos or NTLM), not "<xsl:value-of select="$authentication"/>".</xsl:message>
+      </xsl:if>
+
+      <repositoryConnector source="{$source}" authentication="{$authentication}">
+         <xsl:for-each select="sort(map:keys($sourceConfig)[not(. = ('source', 'authentication'))])">
             <xsl:variable name="name" select="."/>
             <xsl:if test="not($sourceConfig($name) instance of xs:string) or not(matches($name, '^[A-Za-z0-9!#$%&amp;''*+.^_`|~-]+$'))">
                <xsl:message terminate="yes">repository-connector.json: sourceConfig "<xsl:value-of select="$name"/>" must be a header name with a text value.</xsl:message>

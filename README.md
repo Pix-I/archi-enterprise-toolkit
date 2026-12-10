@@ -203,3 +203,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   frameworks), then Import into other model.... Export to HTML is only in File > Export now.
 * Export to HTML on views: right-clicking one or more views in the model tree shows "Export to HTML..." just above
   the Archi Toolbox submenu; it exports the selected views as one HTML page (File > Export still works too).
+* Windows sign-in (connectors): `"authentication": "windows"` in the `sourceConfig` of
+  `config/connectors/repository-connector.json` (`"none"` by default) signs every repository call in as the Windows
+  user when the server asks for it (`WWW-Authenticate: Negotiate`): Kerberos with the logon tickets, or NTLM for hosts
+  in Windows' Local intranet zone, with no password asked. It is used by Sync, Search repository (Curl included) and
+  Import Swagger (Swagger URLs too); a configured `Authorization` header is then not sent. When the server still
+  refuses, the answer says why it may be. PATCH can't be sent with it (Java's own client doesn't know it).

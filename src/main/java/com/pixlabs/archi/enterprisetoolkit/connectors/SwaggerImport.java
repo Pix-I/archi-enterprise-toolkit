@@ -126,6 +126,18 @@ public final class SwaggerImport {
     /** Reads the Swagger text from a URL, a file or a bundled sample. */
     public static String read(String location, Config config) throws IOException, InterruptedException {
         String lower = location.toLowerCase(Locale.ROOT);
+        if((lower.startsWith("http://") || lower.startsWith("https://")) && WindowsSignIn.isInUse()) {
+            WindowsSignIn.Answer answer = WindowsSignIn.send("GET", URI.create(location),
+                    Map.of("Accept", List.of("application/json, application/yaml;q=0.9, */*;q=0.8")), null);
+            if(answer.error() != null) {
+                throw new IOException("GET " + location + " failed: " + answer.error());
+            }
+            if(answer.status() / 100 != 2) {
+                String why = WindowsSignIn.whyRefused(answer);
+                throw new IOException("GET " + location + " returned HTTP " + answer.status() + (why == null ? "" : ". " + why));
+            }
+            return answer.body();
+        }
         if(lower.startsWith("http://") || lower.startsWith("https://")) {
             HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
                     .followRedirects(HttpClient.Redirect.NORMAL).build();

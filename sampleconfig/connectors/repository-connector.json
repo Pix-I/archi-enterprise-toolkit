@@ -2,6 +2,7 @@
 	"sourceConfig":
 		{
 	"source" : "http://127.0.0.1:8000/",
+	"authentication" : "none",
 	"Authorization" : "reg_O_XN2ubQURPv33WAq3JQjZ0U76uKkvv5E_Lq2-NkUiU",
 	"Accept" :"application/JSON",
 	"Content-Type" : "application/json"

@@ -29,8 +29,12 @@ public final class Curl {
     public record Header(String name, String value) {
     }
 
-    /** What came back: status, headers and body, or an error. */
-    public record Response(String method, URI uri, int status, HttpHeaders headers, String body, String error, long millis) {
+    /** What came back: status, headers and body, or an error. note: shown before the headers (e.g. why a sign-in was refused). */
+    public record Response(String method, URI uri, int status, HttpHeaders headers, String body, String error, long millis, String note) {
+
+        public Response(String method, URI uri, int status, HttpHeaders headers, String body, String error, long millis) {
+            this(method, uri, status, headers, body, error, millis, null);
+        }
     }
 
     /** A request that can't be sent as typed. */
@@ -119,6 +123,23 @@ public final class Curl {
         return builder.build();
     }
 
+    /**
+     * Sends the request and waits for the answer; with windowsSignIn, through {@link WindowsSignIn}
+     * (the body is passed again, as an HttpRequest's body can't be read back).
+     */
+    public static Response send(HttpRequest request, String body, boolean windowsSignIn) {
+        if(!windowsSignIn) {
+            return send(request);
+        }
+        long start = System.nanoTime();
+        WindowsSignIn.Answer answer = WindowsSignIn.send(request.method(), request.uri(), request.headers().map(), body);
+        if(answer.error() != null) {
+            return new Response(request.method(), request.uri(), -1, null, null, answer.error(), elapsed(start));
+        }
+        return new Response(request.method(), request.uri(), answer.status(), HttpHeaders.of(answer.headers(), (name, value) -> true),
+                answer.body(), null, elapsed(start), WindowsSignIn.whyRefused(answer));
+    }
+
     /** Sends the request and waits for the answer. */
     public static Response send(HttpRequest request) {
         long start = System.nanoTime();
@@ -159,6 +180,9 @@ public final class Curl {
             return "Error: " + response.error();
         }
         StringBuilder out = new StringBuilder();
+        if(response.note() != null) {
+            out.append(response.note()).append("\n\n");
+        }
         if(response.headers() != null) {
             response.headers().map().forEach((name, values) -> {
                 if(!name.startsWith(":")) {
