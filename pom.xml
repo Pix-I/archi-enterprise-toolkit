@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.53.0</version>
+  <version>1.54.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -56,6 +56,7 @@
     <frameworks.file>${config.dir}/model/frameworks.json</frameworks.file>
     <rules.dir>${config.dir}/model/rules</rules.dir>
     <patterns.file>${config.dir}/model/patterns.json</patterns.file>
+    <folder.structures.file>${config.dir}/model/folder-structures.json</folder.structures.file>
     <vital.file>${config.dir}/model/vital.json</vital.file>
     <status.file>${config.dir}/model/status.json</status.file>
     <swagger.import.file>${config.dir}/connectors/swagger-import.json</swagger.import.file>
@@ -275,6 +276,26 @@
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="config" expression="${patterns.url}"/>
                   <param name="out" expression="${patterns.model.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/model/folder-structures.json into folder-structures.xml in the jar
+               (one Init folder structure item per structure) -->
+          <execution>
+            <id>folder-structures</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${folder.structures.file}" property="folder.structures.url"/>
+                <xslt in="${project.basedir}/src/build/folder-structures.xsl"
+                      out="${project.build.outputDirectory}/folder-structures.xml"
+                      style="${project.basedir}/src/build/folder-structures.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="structures" expression="${folder.structures.url}"/>
                 </xslt>
               </target>
             </configuration>

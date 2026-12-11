@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Project",
+    "folders": [
+      { "name": "As-is", "folders": ["Applications", "Infrastructure"] },
+      { "name": "To-be", "folders": ["Applications", "Infrastructure"] },
+      "Archive"
+    ]
+  },
+  {
+    "name": "Application",
+    "folders": ["Front-end", "Back-end", "Interfaces", "Data"]
+  }
+]

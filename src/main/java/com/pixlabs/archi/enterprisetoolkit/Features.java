@@ -26,6 +26,7 @@ public final class Features {
         CHECK_PROPERTIES("checkProperties", "Check properties", "Model", "Archi Toolbox > Check properties (incompatible properties)"),
         FRAMEWORKS("frameworks", "Apply frameworks", "Model", "Archi Toolbox > Apply frameworks (zones from frameworks.json)"),
         PATTERNS("patterns", "Apply pattern", "Model", "Archi Toolbox > Apply pattern > (pattern): draws the selected relationships' pattern on the technological view"),
+        FOLDER_STRUCTURES("folderStructures", "Init folder structure", "Model", "Archi Toolbox > Init folder structure > (structure) on folders (folder-structures.json)"),
         DUPLICATE_NAMES("duplicateNames", "Duplicate names", "Model", "Merge offer after a rename, and Archi Toolbox > Find duplicates"),
         IMPORT_INTO_MODEL("importIntoModel", "Import into other model", "Model", "Archi Toolbox > Import into other model (views, merging duplicates)"),
         MARKDOWN_EDITOR("markdownEditor", "Markdown editor", "Model", "Right-click > Edit as Markdown... (documentation, export to .md)"),

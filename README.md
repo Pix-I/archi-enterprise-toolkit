@@ -253,3 +253,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   how many elements of some types (optionally with given properties) it may hold, with `"max"` and/or `"min"`,
   e.g. at most 9 application components or the view becomes too complex. Broken view rules are listed in the
   Validate window with the count and the limit. See `rules.md`.
+* Folder structures (model): right-click one or more folders in the model tree, then "Archi Toolbox > Init folder
+  structure > (structure)" creates the structure's folders inside them. The structures are defined in
+  `config/model/folder-structures.json` (a name, and folders that can hold folders). Folders already there (same
+  name, case ignored) are kept and filled in, so a structure can be applied again. See `folder-structures.md`.
