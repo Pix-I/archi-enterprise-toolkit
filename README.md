@@ -243,3 +243,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   connects it to the component's service instead (created or reused, realized by the component). Element types in
   rules can now be an array. With create-object, the new relationship that keeps the original's type now takes its
   name, documentation and properties.
+* Patterns (model): "Archi Toolbox > Apply pattern > (pattern)" on the selected relationships of a view draws each
+  one's standard pattern on the view "technological view" (created when the model has none). The patterns are
+  views of an Archi model named by `"archimate.model"` in `config/model/patterns.json`, one pattern per view, named
+  after it; `{source}` and `{target}` on a pattern view stand for the relationship's two ends. The other elements
+  are added (or reused when the model has one of the same type and name) and the pattern's relationships are added
+  between them; the relationship itself stays. See `patterns.md`.

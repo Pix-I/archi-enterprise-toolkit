@@ -25,6 +25,15 @@
                optional="true"/>
       </command>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.applyPattern"
+            name="%applyPattern.label">
+         <!-- The pattern: a view name in the patterns model (config/model/patterns.json) -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.applyPattern.pattern"
+               name="Pattern"
+               optional="true"/>
+      </command>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.checkProperties"
             name="%checkProperties.label"/>
       <command
@@ -116,6 +125,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
             class="com.pixlabs.archi.enterprisetoolkit.model.CheckRulesHandler"/>
+      <!-- Model: Apply pattern (config/model/patterns.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.applyPattern"
+            class="com.pixlabs.archi.enterprisetoolkit.model.ApplyPatternHandler"/>
       <!-- Model: Check properties (config/model/incompatible-properties.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
@@ -391,6 +404,24 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Apply pattern: the selected relationships, drawn on the "technological view" (config/model/patterns.json) -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.applyPattern.diagram"
+                  label="%applyPattern.label">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patterns" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <instanceof value="com.archimatetool.editor.diagram.editparts.ArchimateRelationshipEditPart"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.applyPattern.diagram.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.PatternMenuItems"/>
+            </menu>
             <separator name="group3" visible="true"/>
             <!-- Import into other model: the open view -->
             <command

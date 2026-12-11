@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.51.0</version>
+  <version>1.52.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -55,6 +55,7 @@
     <snakeyaml.version>2.7</snakeyaml.version>
     <frameworks.file>${config.dir}/model/frameworks.json</frameworks.file>
     <rules.dir>${config.dir}/model/rules</rules.dir>
+    <patterns.file>${config.dir}/model/patterns.json</patterns.file>
     <vital.file>${config.dir}/model/vital.json</vital.file>
     <status.file>${config.dir}/model/status.json</status.file>
     <swagger.import.file>${config.dir}/connectors/swagger-import.json</swagger.import.file>
@@ -252,6 +253,28 @@
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="rulesDir" expression="${rules.dir.url}"/>
                   <param name="rulesFiles" expression="${rules.files}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/model/patterns.json into patterns.xml, and copies the patterns model it
+               names into the jar as patterns.archimate (one Apply pattern item per view) -->
+          <execution>
+            <id>patterns</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${patterns.file}" property="patterns.url"/>
+                <makeurl file="${project.build.outputDirectory}/patterns.archimate" property="patterns.model.url" validate="false"/>
+                <xslt in="${project.basedir}/src/build/patterns.xsl"
+                      out="${project.build.outputDirectory}/patterns.xml"
+                      style="${project.basedir}/src/build/patterns.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="config" expression="${patterns.url}"/>
+                  <param name="out" expression="${patterns.model.url}"/>
                 </xslt>
               </target>
             </configuration>

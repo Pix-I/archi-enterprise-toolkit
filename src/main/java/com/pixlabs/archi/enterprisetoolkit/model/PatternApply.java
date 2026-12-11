@@ -1,0 +1,426 @@
+package com.pixlabs.archi.enterprisetoolkit.model;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.eclipse.emf.ecore.EAttribute;
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.util.EcoreUtil;
+
+import com.archimatetool.model.IArchimateConcept;
+import com.archimatetool.model.IArchimateDiagramModel;
+import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IArchimateFactory;
+import com.archimatetool.model.IArchimateModel;
+import com.archimatetool.model.IArchimateRelationship;
+import com.archimatetool.model.IBounds;
+import com.archimatetool.model.IConnectable;
+import com.archimatetool.model.IDiagramModelArchimateConnection;
+import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IDiagramModelConnection;
+import com.archimatetool.model.IDiagramModelContainer;
+import com.archimatetool.model.IDiagramModelGroup;
+import com.archimatetool.model.IDiagramModelNote;
+import com.archimatetool.model.IDiagramModelObject;
+import com.archimatetool.model.IDocumentable;
+import com.archimatetool.model.IFeatures;
+import com.archimatetool.model.IFolder;
+import com.archimatetool.model.IIdentifier;
+import com.archimatetool.model.INameable;
+import com.archimatetool.model.IProperties;
+import com.archimatetool.model.IProperty;
+import com.archimatetool.model.ITextContent;
+import com.archimatetool.model.util.UUIDFactory;
+import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+import com.pixlabs.archi.enterprisetoolkit.model.Patterns.Pattern;
+
+/**
+ * Archi Toolbox > Apply pattern > (pattern), on relationships: draws the pattern for each
+ * relationship on the view "technological view" (created when the model has none).
+ * <ul>
+ * <li>{source} and {target} on the pattern view are the relationship's two ends. Their
+ * types must be the ones on the pattern view.</li>
+ * <li>Each other element drawn on the pattern view is added to the model, with {source}
+ * and {target} in its name, documentation and property values replaced by the ends'
+ * names. An element of the same type and name that is already in the model is used
+ * instead (so an element with a fixed name, e.g. "WAF", is shared).</li>
+ * <li>Each relationship drawn on the pattern view is added between the matching elements,
+ * unless the model already has one of that type between them.</li>
+ * <li>Groups and notes on the pattern view are drawn too. Images and view references are left out.</li>
+ * </ul>
+ * The new objects are drawn below what is already on the view, laid out as on the
+ * pattern view. An element already on the view is not drawn again. The relationship the
+ * pattern is applied to stays as it is.
+ */
+public final class PatternApply {
+
+    /** The view the patterns are drawn on (case ignored when looking for it). */
+    public static final String VIEW_NAME = "technological view";
+
+    private static final IArchimateFactory F = IArchimateFactory.eINSTANCE;
+    private static final int MARGIN = 20;
+    private static final int GAP = 40;
+    /** Archi's default size, for an object drawn with no size set (-1). */
+    private static final int WIDTH = 120;
+    private static final int HEIGHT = 55;
+
+    /** What applying the pattern does, as one undoable step. */
+    public record Planned(EditsCommand command, IArchimateDiagramModel view, List<String> done, List<String> skipped) {
+    }
+
+    private final Pattern pattern;
+    private final IArchimateDiagramModel patternView;
+    private final IArchimateModel model;
+    private final List<EditsCommand.Edit> edits = new ArrayList<>();
+    private final List<String> done = new ArrayList<>();
+    private final List<String> skipped = new ArrayList<>();
+
+    /** Elements of the model, and those added by this plan: by type and name. */
+    private final Map<String, IArchimateElement> elements = new HashMap<>();
+    /** Relationships added by this plan, with their ends (they are connected only when it runs). */
+    private final List<Added> added = new ArrayList<>();
+    /** Connections drawn by this plan, as "relationship from to" (they are connected only when it runs). */
+    private final Set<List<Object>> drawnConnections = new HashSet<>();
+    private IArchimateDiagramModel view;
+    /** The object each element is drawn as on the view (the first one, when drawn several times). */
+    private final Map<IArchimateConcept, IDiagramModelArchimateObject> drawn = new HashMap<>();
+    /** Where the next pattern goes: below everything on the view. */
+    private int nextY;
+
+    private PatternApply(Pattern pattern, IArchimateDiagramModel patternView, IArchimateModel model) {
+        this.pattern = pattern;
+        this.patternView = patternView;
+        this.model = model;
+    }
+
+    /** Plans the pattern for each relationship (all in one model). Nothing changes until the command runs. */
+    public static Planned plan(Pattern pattern, IArchimateDiagramModel patternView, List<IArchimateRelationship> relationships) {
+        if(relationships.isEmpty()) {
+            throw new IllegalArgumentException("No relationships to apply the pattern to.");
+        }
+        IArchimateModel model = relationships.get(0).getArchimateModel();
+        for(IArchimateRelationship relationship : relationships) {
+            if(relationship.getArchimateModel() != model) {
+                throw new IllegalArgumentException("The relationships must all be in one model.");
+            }
+        }
+        PatternApply planner = new PatternApply(pattern, patternView, model);
+        planner.start();
+        for(IArchimateRelationship relationship : relationships) {
+            planner.apply(relationship);
+        }
+        return new Planned(new EditsCommand("Apply pattern " + pattern.name(), planner.edits), planner.view,
+                List.copyOf(planner.done), List.copyOf(planner.skipped));
+    }
+
+    private void start() {
+        for(var it = model.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IArchimateElement element) {
+                elements.putIfAbsent(key(element.eClass(), element.getName()), element);
+            }
+        }
+        for(var it = model.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IArchimateDiagramModel candidate
+                    && DuplicateNames.normalise(candidate.getName()).equals(DuplicateNames.normalise(VIEW_NAME))) {
+                view = candidate;
+                break;
+            }
+        }
+        if(view == null) {
+            IArchimateDiagramModel created = F.createArchimateDiagramModel();
+            created.setName(VIEW_NAME);
+            id(created);
+            IFolder folder = model.getDefaultFolderForObject(created);
+            edits.add(new EditsCommand.Edit(() -> folder.getElements().add(created), () -> folder.getElements().remove(created)));
+            view = created;
+            done.add("Created the view \"" + VIEW_NAME + "\".");
+        }
+        nextY = MARGIN;
+        for(var it = view.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelArchimateObject object) {
+                drawn.putIfAbsent(object.getArchimateElement(), object);
+            }
+        }
+        for(IDiagramModelObject object : view.getChildren()) {
+            IBounds b = object.getBounds();
+            nextY = Math.max(nextY, b.getY() + (b.getHeight() > 0 ? b.getHeight() : HEIGHT) + GAP);
+        }
+    }
+
+    // ---------------------------------------------------------------- one relationship
+
+    private void apply(IArchimateRelationship relationship) {
+        IArchimateConcept source = relationship.getSource();
+        IArchimateConcept target = relationship.getTarget();
+        String what = RuleFixes.label(source) + " to " + RuleFixes.label(target);
+        if(!source.eClass().getName().equals(pattern.sourceType()) || !target.eClass().getName().equals(pattern.targetType())) {
+            skipped.add(what + ": the pattern is for " + RuleFixes.type(type(pattern.sourceType())) + " to "
+                    + RuleFixes.type(type(pattern.targetType())) + ".");
+            return;
+        }
+        Ends ends = new Ends(name(source), name(target));
+
+        // the elements: {source}, {target}, then the others (found by type and name, or added)
+        Map<IArchimateConcept, IArchimateConcept> concepts = new HashMap<>();
+        List<String> created = new ArrayList<>();
+        List<String> reused = new ArrayList<>();
+        for(var it = patternView.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelArchimateObject object && !concepts.containsKey(object.getArchimateElement())) {
+                IArchimateElement element = object.getArchimateElement();
+                String name = name(element);
+                if(name.equals("{source}")) {
+                    concepts.put(element, source);
+                }
+                else if(name.equals("{target}")) {
+                    concepts.put(element, target);
+                }
+                else {
+                    String filled = ends.fill(element.getName());
+                    IArchimateElement found = elements.get(key(element.eClass(), filled));
+                    if(found == null) {
+                        found = (IArchimateElement)copyLook(element, ends);
+                        found.setName(filled);
+                        IArchimateElement add = found;
+                        IFolder folder = model.getDefaultFolderForObject(add);
+                        edits.add(new EditsCommand.Edit(() -> folder.getElements().add(add), () -> folder.getElements().remove(add)));
+                        elements.put(key(add.eClass(), filled), add);
+                        created.add(RuleFixes.label(add));
+                    }
+                    else {
+                        reused.add(RuleFixes.label(found));
+                    }
+                    concepts.put(element, found);
+                }
+            }
+        }
+
+        // the relationships drawn on the pattern view
+        Map<IConnectable, IConnectable> objects = new HashMap<>();
+        for(var it = patternView.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelArchimateConnection connection && !concepts.containsKey(connection.getArchimateRelationship())) {
+                IArchimateRelationship patternRelationship = connection.getArchimateRelationship();
+                IArchimateConcept from = concepts.get(patternRelationship.getSource());
+                IArchimateConcept to = concepts.get(patternRelationship.getTarget());
+                if(from == null || to == null) {
+                    skipped.add(what + ": a " + RuleFixes.type(patternRelationship.eClass())
+                            + " on the pattern view ends on something that is not drawn there, so it was left out.");
+                    concepts.put(patternRelationship, null);
+                    continue;
+                }
+                IArchimateRelationship found = existing(patternRelationship.eClass(), from, to);
+                if(found == null) {
+                    IArchimateRelationship add = (IArchimateRelationship)copyLook(patternRelationship, ends);
+                    IFolder folder = model.getDefaultFolderForObject(add);
+                    edits.add(new EditsCommand.Edit(() -> {
+                        folder.getElements().add(add);
+                        add.connect(from, to);
+                    }, () -> {
+                        add.disconnect();
+                        folder.getElements().remove(add);
+                    }));
+                    added.add(new Added(add, from, to));
+                    found = add;
+                    created.add(RuleFixes.label(from) + " " + RuleFixes.type(add.eClass()) + " " + RuleFixes.label(to));
+                }
+                concepts.put(patternRelationship, found);
+            }
+        }
+
+        // the view: below what is there, laid out as on the pattern view
+        int[] box = box(patternView);
+        int dx = MARGIN - box[0];
+        int dy = nextY - box[1];
+        boolean[] any = {false};
+        for(IDiagramModelObject child : patternView.getChildren()) {
+            draw(child, view, dx, dy, concepts, objects, ends, any);
+        }
+        if(any[0]) {
+            nextY += box[3] - box[1] + GAP;
+        }
+        for(var it = patternView.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelConnection connection) {
+                IConnectable from = objects.get(connection.getSource());
+                IConnectable to = objects.get(connection.getTarget());
+                if(from == null || to == null) {
+                    continue;
+                }
+                IArchimateRelationship relationshipThere = connection instanceof IDiagramModelArchimateConnection c
+                        ? (IArchimateRelationship)concepts.get(c.getArchimateRelationship()) : null;
+                if(connection instanceof IDiagramModelArchimateConnection && (relationshipThere == null || isDrawn(relationshipThere, from, to))) {
+                    continue;
+                }
+                IDiagramModelConnection copy = (IDiagramModelConnection)copyLook(connection, ends);
+                copy.getBendpoints().addAll(EcoreUtil.copyAll(connection.getBendpoints()));
+                if(copy instanceof IDiagramModelArchimateConnection c) {
+                    c.setArchimateRelationship(relationshipThere);
+                }
+                objects.put(connection, copy);
+                if(relationshipThere != null) {
+                    drawnConnections.add(List.of(relationshipThere, from, to));
+                }
+                edits.add(new EditsCommand.Edit(() -> copy.connect(from, to), copy::disconnect));
+            }
+        }
+
+        String line = what + ": ";
+        line += created.isEmpty() ? "nothing new in the model" : "added " + String.join(", ", created);
+        if(!reused.isEmpty()) {
+            line += "; used the existing " + String.join(", ", reused);
+        }
+        done.add(line + ".");
+    }
+
+    /** Draws a pattern object (and what is inside it) in the container, unless its element is already on the view. */
+    private void draw(IDiagramModelObject object, IDiagramModelContainer container, int dx, int dy,
+            Map<IArchimateConcept, IArchimateConcept> concepts, Map<IConnectable, IConnectable> objects, Ends ends, boolean[] any) {
+        IDiagramModelObject there;
+        if(object instanceof IDiagramModelArchimateObject archimate) {
+            IArchimateElement element = (IArchimateElement)concepts.get(archimate.getArchimateElement());
+            there = drawn.get(element);
+            if(there == null) {
+                IDiagramModelArchimateObject copy = (IDiagramModelArchimateObject)copyLook(object, ends);
+                copy.setArchimateElement(element);
+                drawn.put(element, copy);
+                there = add(copy, object, container, dx, dy, any);
+            }
+        }
+        else if(object instanceof IDiagramModelGroup || object instanceof IDiagramModelNote) {
+            there = add((IDiagramModelObject)copyLook(object, ends), object, container, dx, dy, any);
+        }
+        else {
+            return; // images and view references
+        }
+        objects.put(object, there);
+        if(object instanceof IDiagramModelContainer inner && there instanceof IDiagramModelContainer innerThere) {
+            for(IDiagramModelObject child : inner.getChildren()) {
+                draw(child, innerThere, 0, 0, concepts, objects, ends, any);
+            }
+        }
+    }
+
+    /** Adds the copy at the pattern object's place (moved by dx, dy on the view itself). */
+    private IDiagramModelObject add(IDiagramModelObject copy, IDiagramModelObject object, IDiagramModelContainer container,
+            int dx, int dy, boolean[] any) {
+        IBounds b = object.getBounds();
+        copy.setBounds(F.createBounds(b.getX() + dx, b.getY() + dy, b.getWidth(), b.getHeight()));
+        edits.add(new EditsCommand.Edit(() -> container.getChildren().add(copy), () -> container.getChildren().remove(copy)));
+        if(container == view) {
+            any[0] = true;
+        }
+        return copy;
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private record Added(IArchimateRelationship relationship, IArchimateConcept from, IArchimateConcept to) {
+    }
+
+    /** The names of the two ends, put in place of {source} and {target}. */
+    private record Ends(String source, String target) {
+        String fill(String text) {
+            return text == null ? null : text.replace("{source}", source).replace("{target}", target);
+        }
+    }
+
+    /**
+     * A new object of the same type with the object's own values (attributes, properties,
+     * features), and a new id. Children, connections and links to other objects are left out.
+     */
+    private static EObject copyLook(EObject object, Ends ends) {
+        EObject copy = EcoreUtil.create(object.eClass());
+        for(EAttribute attribute : object.eClass().getEAllAttributes()) {
+            if(attribute.isChangeable() && !attribute.isDerived() && !attribute.isTransient() && object.eIsSet(attribute)
+                    && !attribute.getName().equals("id")) {
+                copy.eSet(attribute, object.eGet(attribute));
+            }
+        }
+        if(object instanceof IProperties properties) {
+            for(IProperty property : properties.getProperties()) {
+                ((IProperties)copy).getProperties().add(F.createProperty(property.getKey(), ends.fill(property.getValue())));
+            }
+        }
+        if(object instanceof IFeatures features) {
+            ((IFeatures)copy).getFeatures().addAll(EcoreUtil.copyAll(features.getFeatures()));
+        }
+        if(copy instanceof INameable nameable) {
+            nameable.setName(ends.fill(nameable.getName()));
+        }
+        if(copy instanceof IDocumentable documentable && documentable.getDocumentation() != null) {
+            documentable.setDocumentation(ends.fill(documentable.getDocumentation()));
+        }
+        if(copy instanceof ITextContent text && text.getContent() != null) {
+            text.setContent(ends.fill(text.getContent()));
+        }
+        if(copy instanceof IIdentifier identifier) {
+            id(identifier);
+        }
+        return copy;
+    }
+
+    /** A relationship of this type from one to the other: in the model, or added by this plan. */
+    private IArchimateRelationship existing(EClass type, IArchimateConcept from, IArchimateConcept to) {
+        for(IArchimateRelationship relationship : from.getSourceRelationships()) {
+            if(relationship.eClass() == type && relationship.getTarget() == to) {
+                return relationship;
+            }
+        }
+        for(Added relationship : added) {
+            if(relationship.relationship().eClass() == type && relationship.from() == from && relationship.to() == to) {
+                return relationship.relationship();
+            }
+        }
+        return null;
+    }
+
+    private boolean isDrawn(IArchimateRelationship relationship, IConnectable from, IConnectable to) {
+        if(drawnConnections.contains(List.of(relationship, from, to))) {
+            return true;
+        }
+        for(IDiagramModelConnection connection : from.getSourceConnections()) {
+            if(connection instanceof IDiagramModelArchimateConnection c && c.getArchimateRelationship() == relationship && c.getTarget() == to) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The smallest box around the view's top-level objects: x, y, right, bottom. */
+    private static int[] box(IArchimateDiagramModel view) {
+        int[] box = {Integer.MAX_VALUE, Integer.MAX_VALUE, 0, 0};
+        for(IDiagramModelObject object : view.getChildren()) {
+            IBounds b = object.getBounds();
+            box[0] = Math.min(box[0], b.getX());
+            box[1] = Math.min(box[1], b.getY());
+            box[2] = Math.max(box[2], b.getX() + (b.getWidth() > 0 ? b.getWidth() : WIDTH));
+            box[3] = Math.max(box[3], b.getY() + (b.getHeight() > 0 ? b.getHeight() : HEIGHT));
+        }
+        if(box[0] == Integer.MAX_VALUE) {
+            return new int[] {0, 0, 0, 0};
+        }
+        return box;
+    }
+
+    private static String key(EClass type, String name) {
+        return type.getName() + "/" + DuplicateNames.normalise(name);
+    }
+
+    private static String name(IArchimateConcept concept) {
+        return concept.getName() == null ? "" : concept.getName().trim();
+    }
+
+    private static EClass type(String name) {
+        return (EClass)com.archimatetool.model.IArchimatePackage.eINSTANCE.getEClassifier(name);
+    }
+
+    private static void id(IIdentifier object) {
+        if(object.getId() == null) {
+            UUIDFactory.generateNewID(object);
+        }
+    }
+
+}

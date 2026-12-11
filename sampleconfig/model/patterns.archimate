@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<archimate:model xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:archimate="http://www.archimatetool.com/archimate" name="Patterns" id="id-patterns-model" version="5.0.0">
+  <purpose>Patterns for Archi Toolbox &gt; Apply pattern. Each view is a pattern, named after it. The elements named {source} and {target} stand for the two ends of the relationship the pattern is applied to.</purpose>
+  <folder name="Strategy" id="id-patterns-strategy" type="strategy"/>
+  <folder name="Business" id="id-patterns-business" type="business"/>
+  <folder name="Application" id="id-patterns-application" type="application">
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-phone-source"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-phone-target"/>
+  </folder>
+  <folder name="Technology &amp; Physical" id="id-patterns-technology" type="technology">
+    <element xsi:type="archimate:Device" name="Phone" id="id-phone-device"/>
+    <element xsi:type="archimate:Node" name="WAF" id="id-phone-waf"/>
+    <element xsi:type="archimate:Node" name="Reverse proxy" id="id-phone-rp"/>
+  </folder>
+  <folder name="Motivation" id="id-patterns-motivation" type="motivation"/>
+  <folder name="Implementation &amp; Migration" id="id-patterns-implementation" type="implementation_migration"/>
+  <folder name="Other" id="id-patterns-other" type="other"/>
+  <folder name="Relations" id="id-patterns-relations" type="relations">
+    <element xsi:type="archimate:AssociationRelationship" id="id-phone-r-device" source="id-phone-source" target="id-phone-device"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-phone-r-waf" source="id-phone-source" target="id-phone-waf"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-phone-r-rp" source="id-phone-waf" target="id-phone-rp"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-phone-r-target" source="id-phone-rp" target="id-phone-target"/>
+  </folder>
+  <folder name="Views" id="id-patterns-views" type="diagrams">
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Phone to back-end" id="id-phone-view">
+      <documentation>A phone application calling a back-end application: the phone, then the WAF, then the reverse proxy.</documentation>
+      <child xsi:type="archimate:DiagramObject" id="id-phone-d-source" archimateElement="id-phone-source">
+        <bounds x="36" y="36" width="120" height="55"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-phone-c-device" source="id-phone-d-source" target="id-phone-d-device" archimateRelationship="id-phone-r-device"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-phone-c-waf" source="id-phone-d-source" target="id-phone-d-waf" archimateRelationship="id-phone-r-waf"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-phone-d-device" targetConnections="id-phone-c-device" archimateElement="id-phone-device">
+        <bounds x="36" y="156" width="120" height="55"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-phone-d-waf" targetConnections="id-phone-c-waf" archimateElement="id-phone-waf">
+        <bounds x="216" y="36" width="120" height="55"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-phone-c-rp" source="id-phone-d-waf" target="id-phone-d-rp" archimateRelationship="id-phone-r-rp"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-phone-d-rp" targetConnections="id-phone-c-rp" archimateElement="id-phone-rp">
+        <bounds x="396" y="36" width="120" height="55"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-phone-c-target" source="id-phone-d-rp" target="id-phone-d-target" archimateRelationship="id-phone-r-target"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-phone-d-target" targetConnections="id-phone-c-target" archimateElement="id-phone-target">
+        <bounds x="576" y="36" width="120" height="55"/>
+      </child>
+    </element>
+  </folder>
+</archimate:model>
