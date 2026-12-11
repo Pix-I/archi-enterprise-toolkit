@@ -249,3 +249,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   after it; `{source}` and `{target}` on a pattern view stand for the relationship's two ends. The other elements
   are added (or reused when the model has one of the same type and name) and the pattern's relationships are added
   between them; the relationship itself stays. See `patterns.md`.
+* View rules (model): a rule in `config/model/rules/` with `"count"` checks the whole view instead of a connection:
+  how many elements of some types (optionally with given properties) it may hold, with `"max"` and/or `"min"`,
+  e.g. at most 9 application components or the view becomes too complex. Broken view rules are listed in the
+  Validate window with the count and the limit. See `rules.md`.

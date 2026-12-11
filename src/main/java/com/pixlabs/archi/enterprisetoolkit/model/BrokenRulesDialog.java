@@ -31,6 +31,8 @@ import org.eclipse.swt.widgets.TableItem;
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateRelationship;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.Finding;
+import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ViewFinding;
+import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ViewRule;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.FixType;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.Rule;
 
@@ -42,8 +44,15 @@ import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.Rule;
  */
 class BrokenRulesDialog extends Dialog {
 
-    /** One broken rule: a relationship, the rule, and the views it is drawn on. */
-    record Row(IArchimateRelationship relationship, Rule rule, Set<String> views) {
+    /**
+     * One broken rule: a relationship, the rule, and the views it is drawn on; or a view rule
+     * (viewFinding) and the view that breaks it (relationship and rule are then null).
+     */
+    record Row(IArchimateRelationship relationship, Rule rule, ViewFinding viewFinding, Set<String> views) {
+
+        ConnectionRules.Severity severity() {
+            return rule != null ? rule.severity() : viewFinding.rule().severity();
+        }
     }
 
     private static final String[] COLUMNS = { "Severity", "Rule", "Source", "Relationship", "Target", "Views", "Fix" };
@@ -111,11 +120,14 @@ class BrokenRulesDialog extends Dialog {
             }
             for(Finding finding : rules.check(view, diagramType).findings()) {
                 rows.computeIfAbsent(List.of(finding.relationship(), finding.rule()),
-                        k -> new Row(finding.relationship(), finding.rule(), new LinkedHashSet<>())).views().add(view.getName());
+                        k -> new Row(finding.relationship(), finding.rule(), null, new LinkedHashSet<>())).views().add(view.getName());
+            }
+            for(ViewFinding finding : rules.check(view, diagramType).viewFindings()) {
+                rows.put(List.of(view, finding.rule()), new Row(null, null, finding, new LinkedHashSet<>(Set.of(view.getName()))));
             }
         }
         List<Row> sorted = new ArrayList<>(rows.values());
-        sorted.sort(Comparator.comparing((Row r) -> r.rule().severity()).reversed());
+        sorted.sort(Comparator.comparing(Row::severity).reversed());
         return sorted;
     }
 
@@ -131,7 +143,7 @@ class BrokenRulesDialog extends Dialog {
     }
 
     private static String count(List<Row> rows, ConnectionRules.Severity severity, String one, String many) {
-        long n = rows.stream().filter(r -> r.rule().severity() == severity).count();
+        long n = rows.stream().filter(r -> r.severity() == severity).count();
         return n + " " + (n == 1 ? one : many);
     }
 
@@ -150,6 +162,18 @@ class BrokenRulesDialog extends Dialog {
         summary.setText(summary(diagramType, views.size(), rows));
         for(Row row : rows) {
             TableItem item = new TableItem(table, SWT.NONE);
+            if(row.viewFinding() != null) {
+                ViewRule viewRule = row.viewFinding().rule();
+                item.setText(new String[] {
+                        viewRule.severity().label(),
+                        viewRule.number() + (viewRule.reason() == null || viewRule.reason().isEmpty() ? "" : ": " + viewRule.reason()),
+                        "Whole view: " + row.viewFinding().count() + " counted (" + viewRule.limits() + ")",
+                        "",
+                        "",
+                        String.join(", ", row.views()),
+                        "" });
+                continue;
+            }
             Rule rule = row.rule();
             IArchimateRelationship relationship = row.relationship();
             item.setText(new String[] {

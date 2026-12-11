@@ -12,6 +12,9 @@
              <fix type="create-object" name="{target} service" elementType="ApplicationService"
                   sourceRelationship="ServingRelationship" targetRelationship="RealizationRelationship"/>
           </rule>
+          <viewRule number="2" types="ApplicationComponent" max="9" severity="warning" reason="...">
+             <source key="Status" value="New"/>
+          </viewRule>
        </diagramType>
     </rules>
 
@@ -31,7 +34,13 @@
       }
     ]
 
-  Each rule describes a connection that breaks the rules. Element types take Archi
+  A rule with "count" is a view rule instead: it limits how many elements of those
+  types (each element once, however often it is drawn) a view may hold:
+      { "count": "application-component", "max": 9, "min": 1, "elementProperties": [...],
+        "severity": "warning", "reason": "...", "description": "..." }
+  It needs "max" or "min" (whole numbers), and can't have the connection rule fields.
+
+  Each other rule describes a connection that breaks the rules. Element types take Archi
   names in PascalCase or kebab-case, groups such as $ApplicationElements$, "any", or
   an array of them.
   connectionType takes a relationship name (serving, serving-relationship or
@@ -230,6 +239,18 @@
       </xsl:if>
    </xsl:function>
 
+   <!-- min / max of a view rule: a whole number, 0 or more -->
+   <xsl:function name="f:limit" as="xs:integer?">
+      <xsl:param name="value"/>
+      <xsl:param name="where" as="xs:string"/>
+      <xsl:if test="exists($value)">
+         <xsl:if test="not($value instance of xs:double) or $value lt 0 or $value ne floor($value)">
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be a whole number, 0 or more (e.g. 9, without quotes).</xsl:message>
+         </xsl:if>
+         <xsl:sequence select="xs:integer($value)"/>
+      </xsl:if>
+   </xsl:function>
+
    <xsl:function name="f:properties" as="element()*">
       <xsl:param name="value"/>
       <xsl:param name="end" as="xs:string"/>
@@ -301,6 +322,30 @@
                   <xsl:if test="exists(.?reason) and not(.?reason instance of xs:string)">
                      <xsl:message terminate="yes"><xsl:value-of select="$where"/> "reason" must be text.</xsl:message>
                   </xsl:if>
+                  <xsl:choose>
+                  <xsl:when test="map:contains(., 'count')">
+                     <!-- a view rule: how many elements of these types the view may hold -->
+                     <xsl:for-each select="('elementType', 'connectionType', 'targetElementType', 'targetProperties', 'fix')[map:contains(current(), .)]">
+                        <xsl:message terminate="yes"><xsl:value-of select="$where"/> is a view rule (it has "count"), so it can't have "<xsl:value-of select="."/>". A view rule has "count", "min" and/or "max", and optionally "elementProperties", "severity", "reason" and "description".</xsl:message>
+                     </xsl:for-each>
+                     <xsl:variable name="min" select="f:limit(.?min, $where || ' min')"/>
+                     <xsl:variable name="max" select="f:limit(.?max, $where || ' max')"/>
+                     <xsl:if test="empty($min) and empty($max)">
+                        <xsl:message terminate="yes"><xsl:value-of select="$where"/> needs "max" or "min" (or both): how many the view may hold, e.g. "max": 9.</xsl:message>
+                     </xsl:if>
+                     <xsl:if test="exists($min) and exists($max) and $min gt $max">
+                        <xsl:message terminate="yes"><xsl:value-of select="$where"/> "min" (<xsl:value-of select="$min"/>) is more than "max" (<xsl:value-of select="$max"/>).</xsl:message>
+                     </xsl:if>
+                     <viewRule number="{$n}" types="{f:elementTypes(.?count, $where || ' count')}" severity="{$severity}">
+                        <xsl:if test="exists($min)"><xsl:attribute name="min" select="$min"/></xsl:if>
+                        <xsl:if test="exists($max)"><xsl:attribute name="max" select="$max"/></xsl:if>
+                        <xsl:if test="exists(.?reason)">
+                           <xsl:attribute name="reason" select="normalize-space(.?reason)"/>
+                        </xsl:if>
+                        <xsl:sequence select="f:properties(.?elementProperties, 'source', $where || ' elementProperties')"/>
+                     </viewRule>
+                  </xsl:when>
+                  <xsl:otherwise>
                   <rule number="{$n}"
                         sourceTypes="{f:elementTypes(.?elementType, $where || ' elementType')}"
                         relationships="{f:relationships(.?connectionType, $where || ' connectionType')}"
@@ -313,6 +358,8 @@
                      <xsl:sequence select="f:properties(.?targetProperties, 'target', $where || ' targetProperties')"/>
                      <xsl:sequence select="f:fix(.?fix, $where || ' fix')"/>
                   </rule>
+                  </xsl:otherwise>
+                  </xsl:choose>
                </xsl:for-each>
             </diagramType>
          </xsl:for-each>

@@ -88,5 +88,12 @@
         "target": "serving-relationship"
       }
     }
+  },
+  {
+    "count": "application-component",
+    "max": 9,
+    "severity": "warning",
+    "reason": "More than 9 application components: the view is becoming too complex, split it",
+    "description": "A view rule: it counts the application components on the whole view (each one once, even when drawn twice)."
   }
 ]

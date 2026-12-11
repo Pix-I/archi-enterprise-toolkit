@@ -21,6 +21,7 @@ import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.IDiagramModelArchimateConnection;
+import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IProperties;
 import com.archimatetool.model.IProperty;
 
@@ -35,6 +36,9 @@ import com.archimatetool.model.IProperty;
  * element types and all the listed source and target properties (key and value)
  * match. Every rule a connection matches is reported, with the rule's severity
  * (info, warning or error) and, when the rule has one, a fix (see {@link RuleFixes}).
+ * <p>
+ * A view rule ({@link ViewRule}) checks the whole view instead: how many elements of some
+ * types it may hold (e.g. at most 9 application components).
  */
 public final class ConnectionRules {
 
@@ -99,7 +103,7 @@ public final class ConnectionRules {
                     && hasAll(target, targetProperties);
         }
 
-        private static boolean hasAll(IProperties element, List<Property> wanted) {
+        static boolean hasAll(IProperties element, List<Property> wanted) {
             for(Property property : wanted) {
                 boolean found = false;
                 for(IProperty actual : element.getProperties()) {
@@ -116,21 +120,56 @@ public final class ConnectionRules {
         }
     }
 
+    /**
+     * A view rule: how many elements of these types (with all these properties) a view may
+     * hold, each element counted once however often it is drawn. min or max may be null.
+     */
+    public record ViewRule(int number, Set<String> types, List<Property> properties, Integer min, Integer max,
+            Severity severity, String reason) {
+
+        boolean counts(IArchimateElement element) {
+            return types.contains(element.eClass().getName()) && Rule.hasAll(element, properties);
+        }
+
+        boolean broken(int count) {
+            return (min != null && count < min) || (max != null && count > max);
+        }
+
+        /** "max 9", "min 1", "between 1 and 9" */
+        public String limits() {
+            if(min != null && max != null) {
+                return min.equals(max) ? "exactly " + min : "between " + min + " and " + max;
+            }
+            return max != null ? "max " + max : "min " + min;
+        }
+    }
+
+    /** A view rule broken by a view: how many elements it counted. */
+    public record ViewFinding(ViewRule rule, int count) {
+    }
+
     /** A rule broken by a relationship drawn on a view. */
     public record Finding(IArchimateRelationship relationship, Rule rule) {
     }
 
     /** The broken rules on one view, checked against a diagram type. */
-    public record ViewResult(IArchimateDiagramModel view, String diagramType, List<Finding> findings) {
+    public record ViewResult(IArchimateDiagramModel view, String diagramType, List<Finding> findings, List<ViewFinding> viewFindings) {
     }
 
     private static ConnectionRules instance;
 
     /** Diagram type name -> its rules, in file order. */
     private final Map<String, List<Rule>> diagramTypes;
+    /** Diagram type name -> its view rules, in file order. */
+    private final Map<String, List<ViewRule>> viewRules;
 
     ConnectionRules(Map<String, List<Rule>> diagramTypes) {
+        this(diagramTypes, Map.of());
+    }
+
+    ConnectionRules(Map<String, List<Rule>> diagramTypes, Map<String, List<ViewRule>> viewRules) {
         this.diagramTypes = Collections.unmodifiableMap(new LinkedHashMap<>(diagramTypes));
+        this.viewRules = Collections.unmodifiableMap(new LinkedHashMap<>(viewRules));
     }
 
     /** The rules built into this bundle (read once). */
@@ -150,6 +189,7 @@ public final class ConnectionRules {
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
             Map<String, List<Rule>> diagramTypes = new LinkedHashMap<>();
+            Map<String, List<ViewRule>> viewRules = new LinkedHashMap<>();
             for(Element diagramType : children(root, "diagramType")) {
                 List<Rule> rules = new ArrayList<>();
                 for(Element rule : children(diagramType, "rule")) {
@@ -164,9 +204,21 @@ public final class ConnectionRules {
                             rule.hasAttribute("reason") ? rule.getAttribute("reason") : null,
                             fix(rule)));
                 }
+                List<ViewRule> viewRulesOfType = new ArrayList<>();
+                for(Element rule : children(diagramType, "viewRule")) {
+                    viewRulesOfType.add(new ViewRule(
+                            Integer.parseInt(rule.getAttribute("number")),
+                            Set.of(rule.getAttribute("types").split(" ")),
+                            properties(rule, "source"),
+                            rule.hasAttribute("min") ? Integer.valueOf(rule.getAttribute("min")) : null,
+                            rule.hasAttribute("max") ? Integer.valueOf(rule.getAttribute("max")) : null,
+                            Severity.valueOf(rule.getAttribute("severity").toUpperCase()),
+                            rule.hasAttribute("reason") ? rule.getAttribute("reason") : null));
+                }
                 diagramTypes.put(diagramType.getAttribute("name"), List.copyOf(rules));
+                viewRules.put(diagramType.getAttribute("name"), List.copyOf(viewRulesOfType));
             }
-            return new ConnectionRules(diagramTypes);
+            return new ConnectionRules(diagramTypes, viewRules);
         }
     }
 
@@ -215,6 +267,12 @@ public final class ConnectionRules {
         return rules == null ? List.of() : rules;
     }
 
+    /** The view rules for a diagram type (empty when it has none). */
+    public List<ViewRule> viewRulesFor(String diagramType) {
+        List<ViewRule> rules = diagramType == null ? null : viewRules.get(diagramType);
+        return rules == null ? List.of() : rules;
+    }
+
     /** The rules of the diagram type this relationship breaks, in file order. */
     public List<Rule> broken(String diagramType, IArchimateRelationship relationship) {
         return rulesFor(diagramType).stream().filter(rule -> rule.matches(relationship)).toList();
@@ -238,6 +296,19 @@ public final class ConnectionRules {
                 findings.add(new Finding(relationship, rule));
             }
         }
-        return new ViewResult(view, diagramType, List.copyOf(findings));
+        Set<IArchimateElement> elements = new LinkedHashSet<>();
+        for(var it = view.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelArchimateObject object && object.getArchimateElement() != null) {
+                elements.add(object.getArchimateElement());
+            }
+        }
+        List<ViewFinding> viewFindings = new ArrayList<>();
+        for(ViewRule rule : viewRulesFor(diagramType)) {
+            int count = (int)elements.stream().filter(rule::counts).count();
+            if(rule.broken(count)) {
+                viewFindings.add(new ViewFinding(rule, count));
+            }
+        }
+        return new ViewResult(view, diagramType, List.copyOf(findings), List.copyOf(viewFindings));
     }
 }

@@ -99,14 +99,53 @@ If a relationship matches several rules, each one is listed.
 rule now describes something broken, an "allowed" rule is no longer needed. To say "only
 these types are allowed", use `{ "except": [...] }`.
 
+## View rules
+
+A rule with `"count"` is a **view rule**: instead of a connection, it checks the whole
+view. It limits how many elements of some types a view may hold, for example to keep a
+view readable:
+
+```json
+{
+  "count": "application-component",
+  "max": 9,
+  "severity": "warning",
+  "reason": "More than 9 application components: the view is becoming too complex, split it",
+  "description": "Counts the application components on the whole view."
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `count` | yes | The element types to count, written like `elementType`: a name, a group, `"any"` or an array. |
+| `elementProperties` | no | Count only the elements that have all these properties, as `{ "key": ..., "value": ... }`. |
+| `max` | `max` or `min` | The most the view may hold (a whole number, without quotes). |
+| `min` | `max` or `min` | The fewest the view must hold. |
+| `severity`, `reason`, `description` | no | As for connection rules. |
+
+Each element is counted once, even when it is drawn twice on the view. Elements inside
+groups or other elements count too. The rule is broken when the count is above `max` or
+below `min`.
+
+A view rule can't have the connection rule fields (`elementType`, `connectionType`,
+`targetElementType`, `targetProperties`) or a `fix`: the build stops if it does. View
+rules and connection rules can be mixed in one file, and are numbered together.
+
+More examples:
+
+* At most 30 elements of any type: `{ "count": "any", "max": 30 }`.
+* At least one application component: `{ "count": "application-component", "min": 1 }`.
+* No elements to be deleted: `{ "count": "any", "elementProperties": [ { "key": "Status", "value": "To be deleted" } ], "max": 0 }`.
+
 ## The broken rules window
 
-The window lists one row per broken rule and relationship, errors first, then warnings,
-then info. Each row shows:
+The window lists one row per broken rule and relationship, and one row per broken view
+rule and view, errors first, then warnings, then info. Each row shows:
 
 * the severity;
 * the rule's number and reason;
-* the source element, the relationship and the target element;
+* the source element, the relationship and the target element; for a view rule, "Whole
+  view" with the count and the limit (e.g. `Whole view: 12 counted (max 9)`);
 * the views the relationship is drawn on;
 * a **Fix** button, when the rule has a fix. Its tooltip says what the fix will do.
 
@@ -343,5 +382,17 @@ warning, and the fix proposes to set its Status to Active.
   "targetProperties": [ { "key": "Status", "value": "Deleted" } ],
   "severity": "warning",
   "fix": { "type": "update-property", "element": "target", "key": "Status", "value": "Active" }
+}
+```
+
+**More than 9 application components on a view** (in `Application Architecture Diagram.json`): a warning, the view is becoming too
+complex (a view rule, see [View rules](#view-rules)).
+
+```json
+{
+  "count": "application-component",
+  "max": 9,
+  "severity": "warning",
+  "reason": "More than 9 application components: the view is becoming too complex, split it"
 }
 ```
