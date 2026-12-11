@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.54.0</version>
+  <version>1.55.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -57,6 +57,7 @@
     <rules.dir>${config.dir}/model/rules</rules.dir>
     <patterns.file>${config.dir}/model/patterns.json</patterns.file>
     <folder.structures.file>${config.dir}/model/folder-structures.json</folder.structures.file>
+    <find.my.properties.file>${config.dir}/model/find-my-properties.json</find.my.properties.file>
     <vital.file>${config.dir}/model/vital.json</vital.file>
     <status.file>${config.dir}/model/status.json</status.file>
     <swagger.import.file>${config.dir}/connectors/swagger-import.json</swagger.import.file>
@@ -296,6 +297,26 @@
                       classpathref="maven.plugin.classpath">
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="structures" expression="${folder.structures.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/model/find-my-properties.json into find-my-properties.xml in the jar
+               (the questions of right-click > Find my properties...) -->
+          <execution>
+            <id>find-my-properties</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${find.my.properties.file}" property="find.my.properties.url"/>
+                <xslt in="${project.basedir}/src/build/find-my-properties.xsl"
+                      out="${project.build.outputDirectory}/find-my-properties.xml"
+                      style="${project.basedir}/src/build/find-my-properties.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="questions" expression="${find.my.properties.url}"/>
                 </xslt>
               </target>
             </configuration>

@@ -29,6 +29,7 @@ public final class Features {
         FOLDER_STRUCTURES("folderStructures", "Init folder structure", "Model", "Archi Toolbox > Init folder structure > (structure) on folders (folder-structures.json)"),
         DUPLICATE_NAMES("duplicateNames", "Duplicate names", "Model", "Merge offer after a rename, and Archi Toolbox > Find duplicates"),
         IMPORT_INTO_MODEL("importIntoModel", "Import into other model", "Model", "Archi Toolbox > Import into other model (views, merging duplicates)"),
+        FIND_PROPERTIES("findProperties", "Find my properties", "Model", "Right-click > Find my properties... on elements and relationships (questions in find-my-properties.json)"),
         MARKDOWN_EDITOR("markdownEditor", "Markdown editor", "Model", "Right-click > Edit as Markdown... (documentation, export to .md)"),
         STATUS_NOTES("statusNotes", "Status notes", "Visuals", "Archi Toolbox > Status notes"),
         EXPORT_HTML("exportHtml", "Export to HTML", "Visuals", "File > Export > Export to HTML, and right-click on views in the model tree"),

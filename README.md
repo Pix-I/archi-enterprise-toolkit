@@ -257,3 +257,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   structure > (structure)" creates the structure's folders inside them. The structures are defined in
   `config/model/folder-structures.json` (a name, and folders that can hold folders). Folders already there (same
   name, case ignored) are kept and filled in, so a structure can be applied again. See `folder-structures.md`.
+* Find my properties (model): right-click elements or relationships (on a view or in the model tree) > "Find my
+  properties..." asks questions one at a time, with Back and Next, and sets the properties that follow from the
+  answers. The questionnaires are in `config/model/find-my-properties.json`: the element or relationship types each
+  one is for, and questions whose answers set (or remove) properties, the name (`$name`) or the documentation
+  (`$documentation`) and can jump to another question, or ask for a value to type. A summary shows each property's
+  current and new value before anything is set; Edit > Undo reverts it. See `find-my-properties.md`.

@@ -43,6 +43,9 @@
                optional="true"/>
       </command>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.findProperties"
+            name="%findProperties.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.checkProperties"
             name="%checkProperties.label"/>
       <command
@@ -101,6 +104,13 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="statusApplicable"
             class="com.pixlabs.archi.enterprisetoolkit.model.StatusPropertyTester"/>
+      <!-- Model: "hasQuestions" is true for elements and relationships with questions (config/model/find-my-properties.json) -->
+      <propertyTester
+            id="com.pixlabs.archi.enterprisetoolkit.findPropertiesTester"
+            type="java.lang.Object"
+            namespace="com.pixlabs.archi.enterprisetoolkit"
+            properties="hasQuestions"
+            class="com.pixlabs.archi.enterprisetoolkit.model.FindPropertiesTester"/>
       <!-- "featureEnabled" is true when the feature given in args is switched on (Features window) -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.featurePropertyTester"
@@ -142,6 +152,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.initFolderStructure"
             class="com.pixlabs.archi.enterprisetoolkit.model.InitFolderStructureHandler"/>
+      <!-- Model: Find my properties (config/model/find-my-properties.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
+            class="com.pixlabs.archi.enterprisetoolkit.model.FindPropertiesHandler"/>
       <!-- Model: Check properties (config/model/incompatible-properties.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
@@ -269,6 +283,22 @@
                   id="com.pixlabs.archi.enterprisetoolkit.setVital.tree.items"
                   class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
          </menu>
+         <!-- Find my properties: questions whose answers set properties (config/model/find-my-properties.json) -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
+               label="%findProperties.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="findProperties" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.hasQuestions" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
          <!-- Markdown editor: the documentation of one selected object -->
          <command
                commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
@@ -322,6 +352,22 @@
                   id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram.items"
                   class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
          </menu>
+         <!-- Find my properties: questions whose answers set properties (config/model/find-my-properties.json) -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
+               label="%findProperties.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="findProperties" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.hasQuestions" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
          <!-- Markdown editor: the documentation of one selected object -->
          <command
                commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"

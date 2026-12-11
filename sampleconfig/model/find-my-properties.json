@@ -1,0 +1,81 @@
+[
+  {
+    "name": "Application component",
+    "description": "Hosting, cloud provider, framework and owner of an application.",
+    "elementTypes": "application-component",
+    "questions": [
+      {
+        "id": "hosting",
+        "question": "Where does the application run?",
+        "answers": [
+          { "answer": "In the public cloud", "set": { "Hosting": "Cloud" }, "next": "provider" },
+          { "answer": "In our own data centre", "set": { "Hosting": "On-premises", "Cloud provider": null }, "next": "framework" },
+          { "answer": "We buy it as a service (SaaS)", "set": { "Hosting": "SaaS", "Cloud provider": null, "framework": null }, "next": "owner" }
+        ]
+      },
+      {
+        "id": "provider",
+        "question": "Which cloud provider?",
+        "answers": [
+          { "answer": "Azure", "set": { "Cloud provider": "Azure" } },
+          { "answer": "AWS", "set": { "Cloud provider": "AWS" } },
+          { "answer": "Google Cloud", "set": { "Cloud provider": "GCP" } }
+        ]
+      },
+      {
+        "id": "framework",
+        "question": "Which framework is it built with?",
+        "answers": [
+          { "answer": "Java", "set": { "framework": "Java" } },
+          { "answer": ".NET", "set": { "framework": ".NET" } },
+          { "answer": "Python", "set": { "framework": "Python" } },
+          { "answer": "Something old we want to replace", "set": { "framework": "old" } }
+        ]
+      },
+      {
+        "id": "owner",
+        "question": "Who owns the application? (leave empty to keep the current owner)",
+        "property": "Owner"
+      },
+      {
+        "question": "What does the application do? (its documentation; leave empty to keep it)",
+        "property": "$documentation"
+      }
+    ]
+  },
+  {
+    "name": "Data flow",
+    "elementTypes": ["flow-relationship", "serving-relationship", "triggering-relationship"],
+    "questions": [
+      {
+        "question": "Does the caller wait for the answer?",
+        "answers": [
+          { "answer": "Yes, it waits (request and response)", "set": { "Communication": "Synchronous" } },
+          { "answer": "No, it sends a message or an event", "set": { "Communication": "Asynchronous" }, "next": "broker" }
+        ]
+      },
+      {
+        "question": "Which protocol?",
+        "answers": [
+          { "answer": "REST over HTTPS", "set": { "Protocol": "REST" }, "next": "label" },
+          { "answer": "SOAP", "set": { "Protocol": "SOAP" }, "next": "label" },
+          { "answer": "gRPC", "set": { "Protocol": "gRPC" }, "next": "label" }
+        ]
+      },
+      {
+        "id": "broker",
+        "question": "Which message broker carries it?",
+        "answers": [
+          { "answer": "Kafka", "set": { "Protocol": "Kafka" } },
+          { "answer": "RabbitMQ", "set": { "Protocol": "AMQP" } },
+          { "answer": "A file drop (SFTP)", "set": { "Protocol": "SFTP" } }
+        ]
+      },
+      {
+        "id": "label",
+        "question": "What does it carry? (shown as its name on views, e.g. \"orders\")",
+        "property": "$name"
+      }
+    ]
+  }
+]
