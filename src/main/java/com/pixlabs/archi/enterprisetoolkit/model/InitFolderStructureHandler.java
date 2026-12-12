@@ -19,6 +19,9 @@ import com.pixlabs.archi.enterprisetoolkit.model.FolderStructures.Structure;
  * "Init folder structure > (structure)" in the Archi Toolbox submenu of the model tree:
  * creates the structure's folders inside each selected folder (see {@link FolderStructures}),
  * as one step that Edit > Undo reverts.
+ * <p>
+ * The Init folder structure menu is removed for now: only {@link #apply}, which Init folder
+ * uses, is in use. Restore the menu, command and handler in plugin.xml to bring it back.
  */
 public class InitFolderStructureHandler extends AbstractHandler {
 

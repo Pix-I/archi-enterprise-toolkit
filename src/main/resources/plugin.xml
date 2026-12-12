@@ -46,15 +46,6 @@
             id="com.pixlabs.archi.enterprisetoolkit.initFolder"
             name="%initFolder.label"/>
       <command
-            id="com.pixlabs.archi.enterprisetoolkit.initFolderStructure"
-            name="%initFolderStructure.label">
-         <!-- The structure: a "name" in config/model/folder-structures.json -->
-         <commandParameter
-               id="com.pixlabs.archi.enterprisetoolkit.initFolderStructure.structure"
-               name="Structure"
-               optional="true"/>
-      </command>
-      <command
             id="com.pixlabs.archi.enterprisetoolkit.findProperties"
             name="%findProperties.label"/>
       <command
@@ -187,10 +178,6 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.initFolder"
             class="com.pixlabs.archi.enterprisetoolkit.model.InitFolderHandler"/>
-      <!-- Model: Init folder structure (config/model/folder-structures.json) -->
-      <handler
-            commandId="com.pixlabs.archi.enterprisetoolkit.initFolderStructure"
-            class="com.pixlabs.archi.enterprisetoolkit.model.InitFolderStructureHandler"/>
       <!-- Model: Propagate properties (config/model/property-propagation.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
@@ -796,24 +783,6 @@
                   </and>
                </visibleWhen>
             </command>
-            <!-- Init folder structure: creates a structure's folders in the selected folders (config/model/folder-structures.json) -->
-            <menu
-                  id="com.pixlabs.archi.enterprisetoolkit.initFolderStructure.tree"
-                  label="%initFolderStructure.label">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="folderStructures" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <iterate ifEmpty="false" operator="and">
-                           <instanceof value="com.archimatetool.model.IFolder"/>
-                        </iterate>
-                     </with>
-                  </and>
-               </visibleWhen>
-               <dynamic
-                     id="com.pixlabs.archi.enterprisetoolkit.initFolderStructure.tree.items"
-                     class="com.pixlabs.archi.enterprisetoolkit.model.FolderStructureMenuItems"/>
-            </menu>
             <separator name="group3" visible="true"/>
             <!-- Import into other model: views and folders of views -->
             <command
