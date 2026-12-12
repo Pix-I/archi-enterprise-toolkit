@@ -272,6 +272,11 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Default names (model): an element rule with `"realName": true` lists the elements drawn on a view that have no name
   or Archi's default name for a new element (e.g. "Application Component"), also with " (copy)" appended by copy and
   paste, so they get renamed. It is added to every sample rule file. See `rules.md`.
+* Relationship status (model): Set status now works on relationships too, on a view or in the model tree. The
+  relationship gets the `Status` property, and its connections on the active view only take the status's colour from
+  `config/model/status.json` (other views keep their colours). Clear, or a status without a colour, puts back the
+  default line colour, but only where a status had set it. `elementTypes` in status.json can now list relationships
+  (`flow`, `flow-relationship`). It follows the Status notes switch in Features.
 * Rule property values (model): in `config/model/rules/`, a property's `"value"` can be `null` (the element has no
   value) or an array of values, any of which matches, e.g. `["Existing", null]`. The Update property fix can set
   `"element": "both"`, and a fix that sets the status updates the status notes. See `rules.md`.

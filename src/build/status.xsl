@@ -11,7 +11,7 @@
   The JSON file:
     {
       "propertyName": "Status",
-      "elementTypes": ["application-component"],      optional: absent or empty means every element
+      "elementTypes": ["application-component"],      optional: absent or empty means every element and relationship
       "values": [
         { "name": "New", "letter": "N", "colour": "#1F8A4C" },
         "Approved"
@@ -21,10 +21,12 @@
   Each value is either its name, or an object with a "name" and, optionally, a "letter" and
   a "colour" (#RRGGBB, both or neither): a value with a letter and a colour has a status
   note, the small coloured note with the letter in the top-left corner of the element on
-  views, added by Set status and by Archi Toolbox > Status notes.
+  views, added by Set status and by Archi Toolbox > Status notes. On a relationship, the
+  colour is the line colour of its connections on the active view (Set status).
 
   elementTypes take Archi element names in PascalCase (ApplicationComponent) or
-  kebab-case (application-component), or groups such as $ApplicationElements$; they
+  kebab-case (application-component), groups such as $ApplicationElements$, or
+  relationships (flow, flow-relationship or FlowRelationship); they
   are written as <type name="..."/> and allTypes is then false.
 
   The input document is ignored. XSLT 3.0: run by Saxon-HE at build time (see pom.xml).
@@ -42,7 +44,10 @@
 
    <xsl:param name="status" as="xs:string" required="yes"/>
 
-   <xsl:variable name="types" select="($allElements, 'Grouping', 'Junction')"/>
+   <xsl:variable name="relationshipTypes" select="('AccessRelationship', 'AggregationRelationship', 'AssignmentRelationship',
+         'AssociationRelationship', 'CompositionRelationship', 'FlowRelationship', 'InfluenceRelationship',
+         'RealizationRelationship', 'ServingRelationship', 'SpecializationRelationship', 'TriggeringRelationship')"/>
+   <xsl:variable name="types" select="($allElements, 'Grouping', 'Junction', $relationshipTypes)"/>
 
    <xsl:template match="/">
       <xsl:variable name="config" select="parse-json(unparsed-text($status))"/>
@@ -59,13 +64,15 @@
          <xsl:for-each select="$config?elementTypes?*">
             <xsl:variable name="raw" select="normalize-space(string(.))"/>
             <!-- application-component -> ApplicationComponent -->
-            <xsl:variable name="pascal" select="string-join(for $part in tokenize($raw, '-') return upper-case(substring($part, 1, 1)) || substring($part, 2))"/>
+            <xsl:variable name="pascal0" select="string-join(for $part in tokenize($raw, '-') return upper-case(substring($part, 1, 1)) || substring($part, 2))"/>
+            <!-- flow -> FlowRelationship -->
+            <xsl:variable name="pascal" select="if ($pascal0 || 'Relationship' = $relationshipTypes) then $pascal0 || 'Relationship' else $pascal0"/>
             <xsl:variable name="group" select="if (starts-with($raw, '$')) then $raw else '$' || $pascal || '$'"/>
             <xsl:choose>
                <xsl:when test="$pascal = $types"><xsl:sequence select="$pascal"/></xsl:when>
                <xsl:when test="map:contains($groups, $group)"><xsl:sequence select="$groups($group)"/></xsl:when>
                <xsl:otherwise>
-                  <xsl:message terminate="yes">status.json: unknown element type "<xsl:value-of select="$raw"/>". Use an Archi element name such as application-component or ApplicationComponent, or a group such as $ApplicationElements$.</xsl:message>
+                  <xsl:message terminate="yes">status.json: unknown element type "<xsl:value-of select="$raw"/>". Use an Archi element name such as application-component or ApplicationComponent, a group such as $ApplicationElements$, or a relationship such as flow or flow-relationship.</xsl:message>
                </xsl:otherwise>
             </xsl:choose>
          </xsl:for-each>

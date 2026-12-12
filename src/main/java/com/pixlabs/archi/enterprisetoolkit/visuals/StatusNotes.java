@@ -144,6 +144,65 @@ public final class StatusNotes {
         return edits;
     }
 
+    /** Marks a connection whose line colour Set status gave it (the status), so Clear only resets those. */
+    static final String LINE_FEATURE = "enterprisetoolkit.statusLine";
+
+    /**
+     * The edits that colour the relationships' connections on one view (the active view)
+     * with the colour of the status they are about to get. A status without a colour, or
+     * null (Clear), puts back the default line colour, but only on connections whose colour
+     * Set status gave; a colour chosen by hand is then left alone. Other views don't change.
+     */
+    public List<com.pixlabs.archi.enterprisetoolkit.EditsCommand.Edit> lineEditsFor(Collection<? extends IArchimateConcept> relationships,
+            String status, com.archimatetool.model.IDiagramModel view) {
+        List<com.pixlabs.archi.enterprisetoolkit.EditsCommand.Edit> edits = new ArrayList<>();
+        if(view == null) {
+            return edits;
+        }
+        Note wanted = noteFor(status);
+        for(IArchimateConcept concept : relationships) {
+            if(!(concept instanceof com.archimatetool.model.IArchimateRelationship relationship)) {
+                continue;
+            }
+            for(com.archimatetool.model.IDiagramModelArchimateConnection connection : relationship.getReferencingDiagramConnections()) {
+                if(connection.getDiagramModel() != view) {
+                    continue;
+                }
+                String oldColour = connection.getLineColor();
+                String oldMark = connection.getFeatures().getString(LINE_FEATURE, null);
+                String newColour;
+                String newMark;
+                if(wanted != null) {
+                    newColour = wanted.colour();
+                    newMark = wanted.status();
+                }
+                else if(oldMark != null) {
+                    newColour = null; // back to the default line colour
+                    newMark = null;
+                }
+                else {
+                    continue; // never coloured by a status: keep its colour
+                }
+                if(java.util.Objects.equals(oldColour, newColour) && java.util.Objects.equals(oldMark, newMark)) {
+                    continue;
+                }
+                edits.add(new com.pixlabs.archi.enterprisetoolkit.EditsCommand.Edit(
+                        () -> mark(connection, newColour, newMark), () -> mark(connection, oldColour, oldMark)));
+            }
+        }
+        return edits;
+    }
+
+    private static void mark(com.archimatetool.model.IDiagramModelArchimateConnection connection, String colour, String status) {
+        connection.setLineColor(colour);
+        if(status == null) {
+            connection.getFeatures().remove(LINE_FEATURE);
+        }
+        else {
+            connection.getFeatures().putString(LINE_FEATURE, status);
+        }
+    }
+
     /** The configured note for a status, or null. Statuses match ignoring case and spaces at the ends. */
     Note noteFor(String status) {
         if(status == null) {

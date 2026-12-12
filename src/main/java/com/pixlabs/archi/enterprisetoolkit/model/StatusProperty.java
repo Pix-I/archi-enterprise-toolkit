@@ -15,16 +15,16 @@ import org.eclipse.gef.EditPart;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
-import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IArchimateConcept;
 import com.archimatetool.model.IArchimateFactory;
-import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IDiagramModelArchimateComponent;
 import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
  * The "Set status" menu's configuration (config/model/status.json, built into
  * status.xml): the property it sets, its allowed values and, optionally, the element
- * types it applies to (every element when none are given).
+ * and relationship types it applies to (every element and relationship when none are given).
  */
 public final class StatusProperty {
 
@@ -85,21 +85,24 @@ public final class StatusProperty {
         return values;
     }
 
-    /** The element behind a selected item (on a view or in the model tree), if the menu applies to its type. */
-    public IArchimateElement elementOf(Object item) {
+    /**
+     * The element or relationship behind a selected item (on a view or in the model tree),
+     * if the menu applies to its type.
+     */
+    public IArchimateConcept elementOf(Object item) {
         Object object = item instanceof EditPart part ? part.getModel() : item;
-        if(object instanceof IDiagramModelArchimateObject diagramObject) {
-            object = diagramObject.getArchimateConcept();
+        if(object instanceof IDiagramModelArchimateComponent component) {
+            object = component.getArchimateConcept();
         }
-        return object instanceof IArchimateElement element && (elementTypes == null || elementTypes.contains(element.eClass().getName()))
-                ? element : null;
+        return object instanceof IArchimateConcept concept && (elementTypes == null || elementTypes.contains(concept.eClass().getName()))
+                ? concept : null;
     }
 
-    /** The elements among the selected items, without duplicates. */
-    public List<IArchimateElement> elementsOf(List<?> items) {
-        Set<IArchimateElement> result = new LinkedHashSet<>();
+    /** The elements and relationships among the selected items, without duplicates. */
+    public List<IArchimateConcept> elementsOf(List<?> items) {
+        Set<IArchimateConcept> result = new LinkedHashSet<>();
         for(Object item : items) {
-            IArchimateElement element = elementOf(item);
+            IArchimateConcept element = elementOf(item);
             if(element != null) {
                 result.add(element);
             }
@@ -108,7 +111,7 @@ public final class StatusProperty {
     }
 
     /** The element's status: the value of its first property with the configured name, or null. */
-    public String valueOf(IArchimateElement element) {
+    public String valueOf(IArchimateConcept element) {
         for(IProperty property : element.getProperties()) {
             if(propertyName.equals(property.getKey())) {
                 return property.getValue();
@@ -118,7 +121,7 @@ public final class StatusProperty {
     }
 
     /** The status the elements share, or null when they differ or have none. */
-    public String sharedValue(List<IArchimateElement> elements) {
+    public String sharedValue(List<? extends IArchimateConcept> elements) {
         String shared = null;
         for(int i = 0; i < elements.size(); i++) {
             String value = valueOf(elements.get(i));
@@ -135,9 +138,9 @@ public final class StatusProperty {
      * The first property with the name gets the value (a new one is added when there is
      * none); any further properties with the same name are removed.
      */
-    public List<EditsCommand.Edit> editsFor(List<IArchimateElement> elements, String value) {
+    public List<EditsCommand.Edit> editsFor(List<? extends IArchimateConcept> elements, String value) {
         List<EditsCommand.Edit> edits = new ArrayList<>();
-        for(IArchimateElement element : elements) {
+        for(IArchimateConcept element : elements) {
             List<IProperty> named = element.getProperties().stream().filter(p -> propertyName.equals(p.getKey())).toList();
             if(value != null && named.size() == 1 && value.equals(named.get(0).getValue())) {
                 continue; // already set

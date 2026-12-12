@@ -15,7 +15,7 @@ import org.eclipse.ui.menus.CommandContributionItemParameter;
 import org.eclipse.ui.menus.IWorkbenchContribution;
 import org.eclipse.ui.services.IServiceLocator;
 
-import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IArchimateConcept;
 
 /**
  * The items of the Set status submenu: one per value in status.json, the selection's
@@ -55,13 +55,13 @@ public class StatusMenuItems extends CompoundContributionItem implements IWorkbe
         return items.toArray(new IContributionItem[0]);
     }
 
-    /** The status every selected element has, or null. */
+    /** The status every selected element and relationship has, or null. */
     private String currentValue(StatusProperty status) {
         try {
             ISelectionService service = locator.getService(ISelectionService.class);
             ISelection selection = service == null ? null : service.getSelection();
             if(selection instanceof IStructuredSelection structured) {
-                List<IArchimateElement> elements = status.elementsOf(structured.toList());
+                List<IArchimateConcept> elements = status.elementsOf(structured.toList());
                 return elements.isEmpty() ? null : status.sharedValue(elements);
             }
         }
