@@ -325,3 +325,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   Rationalize networking zones. A networking zone drawn more than once on the view becomes one figure: what the others
   hold moves into it, laid out in rows, the zone grows to fit, and their connections move to it. Only the view
   changes.
+* Set diagram type (model): right-click views in the model tree, or the background of an open view > Set diagram type
+  > (type) sets their `diagramType` property, read by Validate and Generate, to a type of
+  `config/model/diagram-types.json`, ticking the current one. Clear removes it.

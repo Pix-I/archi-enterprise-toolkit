@@ -23,6 +23,7 @@ public final class Features {
         SET_VITAL("setVital", "Set vital", "Model", "Right-click > Set vital (next to Set status), with its marker on views"),
         SET_STATUS("setStatus", "Set status", "Model", "Set status menu next to Set Concept Type (values from status.json)"),
         SET_ACCESS_CHANNEL("setAccessChannel", "Set access channel", "Model", "Set access channel menu just under Set status (values from access-channel.json)"),
+        SET_DIAGRAM_TYPE("setDiagramType", "Set diagram type", "Model", "Right-click views > Set diagram type: sets their diagramType from diagram-types.json"),
         CHECK_RULES("checkRules", "Validate", "Model", "Archi Toolbox > Validate > (diagram type): lists the broken connection rules, with fixes"),
         GENERATE("generate", "Generate", "Model", "Archi Toolbox > Generate > (diagram type): creates a view of that type, built from the selected view by config/model/generate/, or empty"),
         CHECK_PROPERTIES("checkProperties", "Check properties", "Model", "Archi Toolbox > Check properties (incompatible properties)"),

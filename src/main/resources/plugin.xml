@@ -25,6 +25,15 @@
                optional="true"/>
       </command>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.setDiagramType"
+            name="%setDiagramType.label">
+         <!-- The diagram type: a name in config/model/diagram-types.json; absent clears it -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.type"
+               name="Diagram type"
+               optional="true"/>
+      </command>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.generate"
             name="%generate.label">
          <!-- The diagram type: a name in config/model/diagram-types.json -->
@@ -122,6 +131,13 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="statusApplicable,accessChannelApplicable"
             class="com.pixlabs.archi.enterprisetoolkit.model.StatusPropertyTester"/>
+      <!-- Model: "isView" is true for views (in the model tree, or a view's background), for Set diagram type -->
+      <propertyTester
+            id="com.pixlabs.archi.enterprisetoolkit.diagramTypeViews"
+            type="java.lang.Object"
+            namespace="com.pixlabs.archi.enterprisetoolkit"
+            properties="isView"
+            class="com.pixlabs.archi.enterprisetoolkit.model.DiagramTypeViews"/>
       <!-- Model: "hasQuestions" is true for elements and relationships with questions (config/model/find-my-properties.json) -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.findPropertiesTester"
@@ -166,6 +182,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
             class="com.pixlabs.archi.enterprisetoolkit.model.CheckRulesHandler"/>
+      <!-- Model: Set diagram type on views (config/model/diagram-types.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.setDiagramType"
+            class="com.pixlabs.archi.enterprisetoolkit.model.SetDiagramTypeHandler"/>
       <!-- Model: Generate (config/model/diagram-types.json and config/model/generate/) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.generate"
@@ -281,6 +301,24 @@
       <!-- Set status, Set vital and Edit as Markdown, next to Archi's "Set Concept Type" (just before Rename): the model tree -->
       <menuContribution
             locationURI="popup:com.archimatetool.editor.treeModelView?before=rename">
+         <!-- Set diagram type: on views (config/model/diagram-types.json) -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.tree"
+               label="%setDiagramType.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setDiagramType" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.isView" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.tree.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.DiagramTypeMenuItems"/>
+         </menu>
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.setStatus.tree"
                label="%setStatus.label">
@@ -368,6 +406,24 @@
       <!-- Set status, Set vital and Edit as Markdown, next to Archi's "Set Concept Type" (just before Rename): a view -->
       <menuContribution
             locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=rename">
+         <!-- Set diagram type: on views (config/model/diagram-types.json) -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.diagram"
+               label="%setDiagramType.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setDiagramType" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.isView" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.diagram.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.DiagramTypeMenuItems"/>
+         </menu>
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.setStatus.diagram"
                label="%setStatus.label">
