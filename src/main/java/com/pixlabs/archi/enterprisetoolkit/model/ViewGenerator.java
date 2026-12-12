@@ -260,7 +260,9 @@ public final class ViewGenerator {
                 List<IArchimateRelationship> existing = new ArrayList<>();
                 for(IArchimateRelationship relationship : connect.otherIsSource() ? element.getTargetRelationships() : element.getSourceRelationships()) {
                     IArchimateConcept other = connect.otherIsSource() ? relationship.getSource() : relationship.getTarget();
-                    if(relationship.eClass() == relationshipType && other.eClass() == otherType) {
+                    // a relationship or element no longer in the model (deleted, or left by an older build) isn't reused
+                    if(relationship.eClass() == relationshipType && other.eClass() == otherType
+                            && relationship.eContainer() != null && other.eContainer() != null) {
                         existing.add(relationship);
                     }
                 }
@@ -313,7 +315,7 @@ public final class ViewGenerator {
                 if(otherFigure == null) {
                     otherFigure = place(other, figure, placed++);
                 }
-                draw(relationship, connect.otherIsSource() ? otherFigure : figure, connect.otherIsSource() ? figure : otherFigure);
+                drawNew(relationship, connect.otherIsSource() ? otherFigure : figure, connect.otherIsSource() ? figure : otherFigure);
             }
         }
 
@@ -415,6 +417,19 @@ public final class ViewGenerator {
             connection.setArchimateRelationship(relationship);
             id(connection);
             connection.connect(from, to);
+        }
+
+        /**
+         * Draws a relationship this generation creates. Connecting a figure connection also
+         * connects its relationship to the elements, so it is done in the command (after the
+         * relationship is added): a build that isn't applied (dialog cancelled, a required
+         * property missing) must leave the model as it was.
+         */
+        private void drawNew(IArchimateRelationship relationship, IDiagramModelArchimateObject from, IDiagramModelArchimateObject to) {
+            IDiagramModelArchimateConnection connection = F.createDiagramModelArchimateConnection();
+            connection.setArchimateRelationship(relationship);
+            id(connection);
+            edits.add(new EditsCommand.Edit(() -> connection.connect(from, to), connection::disconnect));
         }
 
         private static void id(IIdentifier object) {
