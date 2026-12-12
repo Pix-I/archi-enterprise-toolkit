@@ -12,6 +12,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.IProperties;
 import com.archimatetool.model.IProperty;
 
@@ -37,7 +38,12 @@ public final class DiagramTypes {
      * remove types are left out, except those of the keep types.
      */
     public record Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
-            List<Required> required, List<Specialize> specialize) {
+            List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize) {
+
+        public Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
+                List<Required> required, List<Specialize> specialize) {
+            this(name, from, to, remove, keep, connects, required, List.of(), specialize);
+        }
 
         public Generation(String name, String from, String to, Set<String> remove, Set<String> keep) {
             this(name, from, to, remove, keep, List.of());
@@ -69,6 +75,20 @@ public final class DiagramTypes {
 
     /** Elements of the types (EClass names) the new view copies must have the property, not empty. */
     public record Required(Set<String> types, String key) {
+    }
+
+    /**
+     * Relationships of the types (EClass names) the new view copies between an element of
+     * types and one of otherTypes (either direction) must have the property, not empty.
+     */
+    public record RequiredConnection(Set<String> types, Set<String> relationships, Set<String> otherTypes, String key) {
+
+        public boolean applies(IArchimateRelationship relationship) {
+            String s = relationship.getSource().eClass().getName();
+            String t = relationship.getTarget().eClass().getName();
+            return relationships.contains(relationship.eClass().getName())
+                    && (types.contains(s) && otherTypes.contains(t) || types.contains(t) && otherTypes.contains(s));
+        }
     }
 
     /** Elements of the types copied from the source view get the Archi specialization (profile) name. */
@@ -190,13 +210,18 @@ public final class DiagramTypes {
                 for(Element r : children(g, "required")) {
                     required.add(new Required(words(r.getAttribute("types")), r.getAttribute("key")));
                 }
+                List<RequiredConnection> requiredConnections = new ArrayList<>();
+                for(Element r : children(g, "requiredConnection")) {
+                    requiredConnections.add(new RequiredConnection(words(r.getAttribute("types")), words(r.getAttribute("relationships")),
+                            words(r.getAttribute("otherTypes")), r.getAttribute("key")));
+                }
                 List<Specialize> specialize = new ArrayList<>();
                 for(Element sp : children(g, "specialize")) {
                     specialize.add(new Specialize(words(sp.getAttribute("types")), sp.getAttribute("name")));
                 }
                 result.add(new Generation(g.getAttribute("name"), g.getAttribute("from"), g.getAttribute("to"),
                         words(g.getAttribute("remove")), words(g.getAttribute("keep")), List.copyOf(connects),
-                        List.copyOf(required), List.copyOf(specialize)));
+                        List.copyOf(required), List.copyOf(requiredConnections), List.copyOf(specialize)));
             }
         }
         return result;

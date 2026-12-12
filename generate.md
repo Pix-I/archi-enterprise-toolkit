@@ -53,6 +53,7 @@ file is an array of rules:
 | `keepElements` | no | Element types kept even though `removeElements` names them. |
 | `connect` | no | Links elements of the new view to elements of another type, e.g. each application service to its application component (see below). |
 | `requiredProperties` | no | Properties the copied elements must have before the view can be generated (see below). |
+| `requiredConnectionProperties` | no | Properties the copied relationships between two element types must have (see below). |
 | `specialize` | no | An Archi specialization given to the copied elements of a type (see below). |
 | `description` | no | A note for whoever writes the rules; Archi doesn't show it. |
 
@@ -104,6 +105,24 @@ each property, with a value (an empty one counts as missing; upper and lower cas
 name are ignored). Otherwise Generate stops before asking anything, and lists the elements
 and the properties they miss. Only the elements that would be copied count: with figures
 selected, only those.
+
+### Required connection properties
+
+```json
+"requiredConnectionProperties": [
+  {
+    "elementType": "application-component",
+    "connectionType": ["flow", "triggering", "serving"],
+    "otherElementType": "application-component",
+    "properties": ["access-channel", "Protocol"]
+  }
+]
+```
+
+The same check for relationships: every relationship of `connectionType` the new view
+would copy, between an element of `elementType` and one of `otherElementType` (in either
+direction), must have each property with a value. Otherwise Generate stops and lists the
+relationships (their two ends and type) and what they miss.
 
 ### Specialize
 

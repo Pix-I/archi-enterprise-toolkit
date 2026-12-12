@@ -318,3 +318,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `generate.md`.
 * Generate places the next layer at the bottom (model): the elements a generate rule's `connect` adds (e.g. the
   application components) go in one row at the bottom of the new view, each under the element it links to.
+* Generate required connection properties (model): a generate rule can require properties on the relationships it
+  copies between two element types (`requiredConnectionProperties`, e.g. `access-channel` and `Protocol` on the flows
+  between application components): Generate stops and lists those missing them. See `generate.md`.

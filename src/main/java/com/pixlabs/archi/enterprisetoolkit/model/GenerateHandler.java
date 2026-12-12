@@ -139,9 +139,9 @@ public class GenerateHandler extends AbstractHandler {
             String list = String.join("\n", missing.subList(0, Math.min(20, missing.size())))
                     + (missing.size() > 20 ? "\n... and " + (missing.size() - 20) + " more" : "");
             MessageDialog.openError(shell, TITLE + " " + type.name(), "The view can't be generated: "
-                    + (missing.size() == 1 ? "this element misses a required property" : "these elements miss required properties")
+                    + (missing.size() == 1 ? "this misses a required property" : "these elements and connections miss required properties")
                     + " (generate rule \"" + generation.name() + "\"):\n\n" + list
-                    + "\n\nFill them in (e.g. with Set access channel) and generate again.");
+                    + "\n\nFill them in (in the Properties tab, or with Set access channel on services) and generate again.");
             return null;
         }
         intro += " Choose its name and the folder it goes in.";

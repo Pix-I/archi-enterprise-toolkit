@@ -114,6 +114,7 @@ public final class ViewGenerator {
                 }
             }
             List<String> missing = missing(copied, generation.required());
+            missing.addAll(missingOnConnections(view, generation.requiredConnections()));
             List<EditsCommand.Edit> edits = new ArrayList<>();
             List<String> notes = new ArrayList<>();
             List<String> specialized = new ArrayList<>();
@@ -150,6 +151,35 @@ public final class ViewGenerator {
             }
         }
         return result;
+    }
+
+    /** "Source - Target (FlowRelationship): key" for each copied relationship that misses a required property. */
+    private static List<String> missingOnConnections(IArchimateDiagramModel view, List<DiagramTypes.RequiredConnection> required) {
+        List<String> result = new ArrayList<>();
+        if(required.isEmpty()) {
+            return result;
+        }
+        Set<IArchimateRelationship> relationships = new LinkedHashSet<>();
+        for(var it = view.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelArchimateConnection connection && connection.getArchimateRelationship() != null) {
+                relationships.add(connection.getArchimateRelationship());
+            }
+        }
+        for(IArchimateRelationship relationship : relationships) {
+            for(DiagramTypes.RequiredConnection r : required) {
+                if(r.applies(relationship) && !has(relationship, r.key())) {
+                    result.add("\"" + relationship.getSource().getName() + "\" - \"" + relationship.getTarget().getName() + "\" ("
+                            + relationship.eClass().getName() + "): " + r.key());
+                }
+            }
+        }
+        return result;
+    }
+
+    /** Whether the concept has the property (name case ignored) with a value. */
+    private static boolean has(IArchimateConcept concept, String key) {
+        return concept.getProperties().stream().anyMatch(p -> key.equalsIgnoreCase(p.getKey() == null ? "" : p.getKey().strip())
+                && p.getValue() != null && !p.getValue().isBlank());
     }
 
     /**

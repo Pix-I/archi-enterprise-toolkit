@@ -38,6 +38,13 @@
   have these properties, not empty, or Generate stops and lists them:
       "requiredProperties": [ { "elementType": "application-service", "properties": ["access-channel"] } ]
   written <required types key/> per property.
+  "requiredConnectionProperties" (optional): the same for the relationships the new view
+  would copy between an element of "elementType" and one of "otherElementType" (either
+  direction), of the "connectionType" relationships:
+      "requiredConnectionProperties": [ { "elementType": "application-component",
+          "connectionType": ["flow", "triggering", "serving"], "otherElementType": "application-component",
+          "properties": ["access-channel", "Protocol"] } ]
+  written <requiredConnection types relationships otherTypes key/> per property.
   "specialize" (optional): the elements of these types copied from the source view get this
   Archi specialization (created when the model doesn't have it):
       "specialize": [ { "elementType": "application-service", "name": "Business support service" } ]
@@ -114,8 +121,8 @@
                <xsl:if test="not(. instance of map(*))">
                   <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an object.</xsl:message>
                </xsl:if>
-               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'specialize', 'description'))]">
-                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "specialize" and "description".</xsl:message>
+               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'specialize', 'description'))]">
+                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize" and "description".</xsl:message>
                </xsl:for-each>
                <xsl:if test="exists(.?description) and not(.?description instance of xs:string)">
                   <xsl:message terminate="yes"><xsl:value-of select="$where"/> "description" must be text.</xsl:message>
@@ -174,6 +181,22 @@
                      </xsl:for-each>
                   </xsl:for-each>
                </xsl:variable>
+               <xsl:variable name="requiredConnections" as="element()*">
+                  <xsl:for-each select="f:list(.?requiredConnectionProperties, $where || ' requiredConnectionProperties', '{ &quot;elementType&quot;: ..., &quot;connectionType&quot;: ..., &quot;otherElementType&quot;: ..., &quot;properties&quot;: [...] }')">
+                     <xsl:variable name="rwhere" select="$where || ' requiredConnectionProperties ' || position()"/>
+                     <xsl:sequence select="f:keys(., ('elementType', 'connectionType', 'otherElementType', 'properties'), $rwhere)"/>
+                     <xsl:if test="not(.?properties instance of array(*)) or array:size(.?properties) = 0
+                                   or (some $p in .?properties?* satisfies not($p instance of xs:string) or normalize-space($p) = '')">
+                        <xsl:message terminate="yes"><xsl:value-of select="$rwhere"/> "properties" must be a non-empty array of property names, e.g. ["Protocol"].</xsl:message>
+                     </xsl:if>
+                     <xsl:variable name="types" select="f:elementTypes(.?elementType, $rwhere || ' elementType')"/>
+                     <xsl:variable name="relationships" select="f:relationships(.?connectionType, $rwhere || ' connectionType')"/>
+                     <xsl:variable name="otherTypes" select="f:elementTypes(.?otherElementType, $rwhere || ' otherElementType')"/>
+                     <xsl:for-each select=".?properties?*">
+                        <requiredConnection types="{$types}" relationships="{$relationships}" otherTypes="{$otherTypes}" key="{normalize-space(.)}"/>
+                     </xsl:for-each>
+                  </xsl:for-each>
+               </xsl:variable>
                <xsl:variable name="specialize" as="element()*">
                   <xsl:for-each select="f:list(.?specialize, $where || ' specialize', '{ &quot;elementType&quot;: ..., &quot;name&quot;: ... }')">
                      <xsl:variable name="swhere" select="$where || ' specialize ' || position()"/>
@@ -189,7 +212,7 @@
                         <xsl:message terminate="yes"><xsl:value-of select="$where"/>: "<xsl:value-of select="$source"/>" is not connected to "<xsl:value-of select="."/>". Add "<xsl:value-of select="."/>" to the connectedDiagrams of "<xsl:value-of select="$source"/>" in diagram-types.json.</xsl:message>
                      </xsl:if>
                      <generation name="{$name} {$n}" from="{$source}" to="{.}" remove="{$remove}" keep="{$keep}">
-                        <xsl:sequence select="$connect, $required, $specialize"/>
+                        <xsl:sequence select="$connect, $required, $requiredConnections, $specialize"/>
                      </generation>
                   </xsl:for-each>
                </xsl:for-each>
