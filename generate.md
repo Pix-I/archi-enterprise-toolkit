@@ -92,6 +92,58 @@ reused by a realization link. A relationship ArchiMate doesn't allow between the
 is not created; Generate says so. After generating, a message lists the elements it
 created; Edit > Undo removes the view and everything created with it.
 
+`"copyProperties"` (optional) lists properties a **created** element takes from the
+element it is made for: with `"copyProperties": ["access-channel"]`, a new `Payments
+component` gets the access-channel of the Payments service. Elements reused from the model
+are left as they are.
+
+### Add elements
+
+`addElements` adds an element to the new view when some element on it has a property
+value, and links it:
+
+```json
+"addElements": [
+  {
+    "when": { "elementType": "application-service", "key": "access-channel", "value": "customer" },
+    "elementType": "application-component",
+    "name": "Customer portal",
+    "properties": [ { "key": "access-channel", "value": "customer" } ],
+    "link": { "connectionType": "serving", "elementType": "business-actor", "name": "Customer" },
+    "trigger": {
+      "connectionType": "triggering",
+      "elementType": "application-component",
+      "linkedTo": "business-process",
+      "properties": [ { "key": "Protocol", "value": "REST" } ]
+    }
+  }
+]
+```
+
+* `when`: the entry applies when an element of `elementType` on the new view has the
+  property `key` with `value`, upper and lower case ignored; the property may hold a
+  comma-separated list (`customer, employee`), and one item matching is enough. When no
+  element matches, nothing is added.
+* `elementType`, `name` and `properties`: the element added. An element of that type and
+  name in the model is reused (upper and lower case and extra spaces ignored) and left as
+  it is; otherwise it is created with the `properties`. It goes in a row **above**
+  everything on the view, over the element it links to (the view moves down when there is
+  no room above).
+* `link` (optional): a relationship of `connectionType` from the added element to each
+  element of `elementType` named `name` on the view (the Customer actor). Generate says so
+  when the view has none.
+* `trigger` (optional): a relationship of `connectionType`, with the `properties`, from
+  the added element to each element of `elementType` linked to a matching element: by a
+  relationship in the model, or by `connect` (e.g. the component realizing the service).
+  With `linkedTo`, only the matching elements drawn connected, on the source view, to an
+  element of one of those types count (the services linked directly to a business
+  process).
+
+A relationship the model already has between the two elements is reused (drawn, left as it
+is) instead of creating another one, so generating again doesn't duplicate anything. A
+relationship ArchiMate doesn't allow is not created; Generate says so. `addElements` runs
+after `connect`.
+
 ### Required properties
 
 ```json
@@ -154,5 +206,8 @@ they are copied into `config/` only when `config/model/generate/` doesn't exist 
 | `Business to application.json` | Business Architecture Diagram | Application Architecture Diagram | Every business element except business actors and business objects |
 
 `Business to application.json` also connects each application service to the application
-components that realize it, or to a new `<service> component` when it has none.
+components that realize it, or to a new `<service> component` (with the service's
+access-channel) when it has none. When a service has access-channel customer, it adds a
+Customer portal that serves the Customer actor and triggers the components of the
+customer services linked to a business process.
 | `Application to technical.json` | Application Architecture Diagram | Technical Architecture Diagram | Every business element |

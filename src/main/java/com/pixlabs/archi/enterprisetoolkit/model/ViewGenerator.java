@@ -123,10 +123,13 @@ public final class ViewGenerator {
             }
             List<String> created = List.of();
             int reused = 0;
-            if(!generation.connects().isEmpty() && model != null) {
+            if((!generation.connects().isEmpty() || !generation.add().isEmpty()) && model != null) {
                 Connector connector = new Connector(view, model);
                 for(DiagramTypes.Connect connect : generation.connects()) {
                     connector.connect(connect);
+                }
+                for(DiagramTypes.Add add : generation.add()) {
+                    connector.add(add, source);
                 }
                 edits.addAll(connector.edits);
                 notes.addAll(connector.notes);
@@ -237,6 +240,16 @@ public final class ViewGenerator {
         int rowY = -1;
         final List<int[]> row = new ArrayList<>();
 
+        /** The row at the top of the view added elements go in (null until the first one), and the x ranges used in it. */
+        Integer topY;
+        final List<int[]> topRow = new ArrayList<>();
+
+        /** The elements each element is linked to by connect (in the model or by this generation). */
+        final Map<IArchimateElement, Set<IArchimateElement>> linked = new HashMap<>();
+
+        /** "relationship type/source id/target id" of the relationships this generation creates. */
+        final Set<String> createdLinks = new HashSet<>();
+
         Connector(IArchimateDiagramModel view, IArchimateModel model) {
             this.view = view;
             this.model = model;
@@ -270,6 +283,7 @@ public final class ViewGenerator {
                 if(!existing.isEmpty()) {
                     for(IArchimateRelationship relationship : existing) {
                         IArchimateElement other = (IArchimateElement)(connect.otherIsSource() ? relationship.getSource() : relationship.getTarget());
+                        link(element, other);
                         IDiagramModelArchimateObject otherFigure = figureOf(other);
                         if(otherFigure == null) {
                             otherFigure = place(other, figure, placed++);
@@ -286,6 +300,16 @@ public final class ViewGenerator {
                     other = (IArchimateElement)F.create(otherType);
                     other.setName(name);
                     id(other);
+                    // a new element: its properties are set before it is added to the model
+                    for(String key : connect.copy()) {
+                        String value = valueOf(element, key);
+                        if(value != null) {
+                            IProperty property = F.createProperty();
+                            property.setKey(key);
+                            property.setValue(value);
+                            other.getProperties().add(property);
+                        }
+                    }
                 }
                 IArchimateConcept from = connect.otherIsSource() ? other : element;
                 IArchimateConcept to = connect.otherIsSource() ? element : other;
@@ -301,6 +325,7 @@ public final class ViewGenerator {
                     made.put(key(otherType, name), add);
                     created.add(name);
                 }
+                link(element, other);
                 IArchimateRelationship relationship = (IArchimateRelationship)F.create(relationshipType);
                 id(relationship);
                 IFolder folder = model.getDefaultFolderForObject(relationship);
@@ -317,6 +342,235 @@ public final class ViewGenerator {
                 }
                 drawNew(relationship, connect.otherIsSource() ? otherFigure : figure, connect.otherIsSource() ? figure : otherFigure);
             }
+        }
+
+        private void link(IArchimateElement a, IArchimateElement b) {
+            linked.computeIfAbsent(a, k -> new LinkedHashSet<>()).add(b);
+            linked.computeIfAbsent(b, k -> new LinkedHashSet<>()).add(a);
+        }
+
+        /** The element's value for the property (name case ignored), or null when it has none. */
+        private static String valueOf(IArchimateConcept element, String key) {
+            for(IProperty property : element.getProperties()) {
+                if(key.equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip())
+                        && property.getValue() != null && !property.getValue().isBlank()) {
+                    return property.getValue();
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Applies an "addElements" entry: when an element of the view matches, adds the element
+         * (reused when the model has one with that name), in a row at the top of the view, then
+         * its link and its triggers.
+         */
+        void add(DiagramTypes.Add add, IArchimateDiagramModel source) {
+            EClass type = (EClass)IArchimatePackage.eINSTANCE.getEClassifier(add.type());
+            if(type == null) {
+                return;
+            }
+            Set<IArchimateElement> matching = new LinkedHashSet<>();
+            for(var it = view.eAllContents(); it.hasNext();) {
+                if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null && add.matches(figure.getArchimateElement())) {
+                    matching.add(figure.getArchimateElement());
+                }
+            }
+            if(matching.isEmpty()) {
+                return;
+            }
+            IArchimateElement added = named(type, add.name());
+            if(added == null) {
+                IArchimateElement element = (IArchimateElement)F.create(type);
+                element.setName(add.name());
+                id(element);
+                for(DiagramTypes.Prop p : add.properties()) {
+                    IProperty property = F.createProperty();
+                    property.setKey(p.key());
+                    property.setValue(p.value());
+                    element.getProperties().add(property);
+                }
+                IFolder folder = model.getDefaultFolderForObject(element);
+                edits.add(new EditsCommand.Edit(() -> folder.getElements().add(element), () -> folder.getElements().remove(element)));
+                made.put(key(type, add.name()), element);
+                created.add(add.name());
+                added = element;
+            }
+            List<IDiagramModelArchimateObject> linkFigures = new ArrayList<>();
+            if(add.link() != null) {
+                for(var it = view.eAllContents(); it.hasNext();) {
+                    if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null
+                            && add.link().types().contains(figure.getArchimateElement().eClass().getName())
+                            && DuplicateNames.normalise(figure.getArchimateElement().getName()).equals(DuplicateNames.normalise(add.link().name()))) {
+                        linkFigures.add(figure);
+                    }
+                }
+            }
+            IDiagramModelArchimateObject addedFigure = figureOf(added);
+            if(addedFigure == null) {
+                IDiagramModelArchimateObject anchor = !linkFigures.isEmpty() ? linkFigures.get(0) : figureOf(matching.iterator().next());
+                addedFigure = placeTop(added, anchor);
+            }
+            if(add.link() != null) {
+                if(linkFigures.isEmpty()) {
+                    notes.add("\"" + add.name() + "\" isn't linked to \"" + add.link().name() + "\": the view has no such element.");
+                }
+                Set<IArchimateElement> done = new HashSet<>();
+                for(IDiagramModelArchimateObject figure : linkFigures) {
+                    if(done.add(figure.getArchimateElement())) {
+                        linkTo(added, addedFigure, figure.getArchimateElement(), figure, add.link().relationship(), List.of());
+                    }
+                }
+            }
+            DiagramTypes.Trigger trigger = add.trigger();
+            if(trigger != null) {
+                Set<IArchimateElement> targets = new LinkedHashSet<>();
+                for(IArchimateElement element : matching) {
+                    if(!trigger.linkedTo().isEmpty() && !linkedOnSource(source, element, trigger.linkedTo())) {
+                        continue;
+                    }
+                    for(IArchimateElement other : linkedTo(element)) {
+                        if(other != added && trigger.types().contains(other.eClass().getName())) {
+                            targets.add(other);
+                        }
+                    }
+                }
+                for(IArchimateElement target : targets) {
+                    IDiagramModelArchimateObject targetFigure = figureOf(target);
+                    if(targetFigure == null) {
+                        targetFigure = place(target, addedFigure, 0);
+                    }
+                    linkTo(added, addedFigure, target, targetFigure, trigger.relationship(), trigger.properties());
+                }
+            }
+        }
+
+        /** The elements linked to the element: by relationships in the model, and by connect in this generation. */
+        private Set<IArchimateElement> linkedTo(IArchimateElement element) {
+            Set<IArchimateElement> result = new LinkedHashSet<>(linked.getOrDefault(element, Set.of()));
+            List<IArchimateRelationship> relationships = new ArrayList<>(element.getSourceRelationships());
+            relationships.addAll(element.getTargetRelationships());
+            for(IArchimateRelationship relationship : relationships) {
+                IArchimateConcept other = relationship.getSource() == element ? relationship.getTarget() : relationship.getSource();
+                if(relationship.eContainer() != null && other instanceof IArchimateElement e && e.eContainer() != null) {
+                    result.add(e);
+                }
+            }
+            return result;
+        }
+
+        /** Whether the element is drawn on the source view connected to an element of one of the types. */
+        private static boolean linkedOnSource(IArchimateDiagramModel source, IArchimateElement element, Set<String> types) {
+            if(source == null) {
+                return false;
+            }
+            for(var it = source.eAllContents(); it.hasNext();) {
+                if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() == element) {
+                    List<IDiagramModelConnection> connections = new ArrayList<>(figure.getSourceConnections());
+                    connections.addAll(figure.getTargetConnections());
+                    for(IDiagramModelConnection connection : connections) {
+                        Object other = connection.getSource() == figure ? connection.getTarget() : connection.getSource();
+                        if(other instanceof IDiagramModelArchimateObject o && o.getArchimateElement() != null
+                                && types.contains(o.getArchimateElement().eClass().getName())) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        /**
+         * Links from to to by a relationship of the type: the one the model has, or a new one with
+         * the properties (a note when ArchiMate doesn't allow it). Drawn between the figures.
+         */
+        private void linkTo(IArchimateElement from, IDiagramModelArchimateObject fromFigure, IArchimateElement to,
+                IDiagramModelArchimateObject toFigure, String relationshipName, List<DiagramTypes.Prop> properties) {
+            EClass relationshipType = (EClass)IArchimatePackage.eINSTANCE.getEClassifier(relationshipName);
+            if(relationshipType == null) {
+                return;
+            }
+            for(IArchimateRelationship relationship : from.getSourceRelationships()) {
+                if(relationship.eClass() == relationshipType && relationship.getTarget() == to && relationship.eContainer() != null) {
+                    draw(relationship, fromFigure, toFigure);
+                    return;
+                }
+            }
+            if(!createdLinks.add(relationshipType.getName() + "/" + from.getId() + "/" + to.getId())) {
+                return;
+            }
+            if(!RelationshipMigration.rules.allowed(from, to, relationshipType)) {
+                notes.add("\"" + from.getName() + "\" was not linked to \"" + to.getName() + "\": ArchiMate doesn't allow "
+                        + RelationshipMigration.name(relationshipType) + " from " + from.eClass().getName() + " to " + to.eClass().getName() + ".");
+                return;
+            }
+            IArchimateRelationship relationship = (IArchimateRelationship)F.create(relationshipType);
+            id(relationship);
+            for(DiagramTypes.Prop p : properties) {
+                IProperty property = F.createProperty();
+                property.setKey(p.key());
+                property.setValue(p.value());
+                relationship.getProperties().add(property);
+            }
+            IFolder folder = model.getDefaultFolderForObject(relationship);
+            edits.add(new EditsCommand.Edit(() -> {
+                folder.getElements().add(relationship);
+                relationship.connect(from, to);
+            }, () -> {
+                relationship.disconnect();
+                folder.getElements().remove(relationship);
+            }));
+            drawNew(relationship, fromFigure, toFigure);
+        }
+
+        /**
+         * Draws the element in a row above everything on the view, at the anchor's x (moved right
+         * when it would overlap one already placed in the row); the view moves down when there
+         * is no room above.
+         */
+        private IDiagramModelArchimateObject placeTop(IArchimateElement element, IDiagramModelArchimateObject anchor) {
+            int w = 120;
+            int h = 55;
+            if(topY == null) {
+                int top = Integer.MAX_VALUE;
+                for(IDiagramModelObject object : view.getChildren()) {
+                    top = Math.min(top, object.getBounds().getY());
+                }
+                if(top == Integer.MAX_VALUE) {
+                    top = h + 2 * GAP + 20;
+                }
+                int y = top - h - 2 * GAP;
+                if(y < 20) {
+                    int dy = 20 - y;
+                    for(IDiagramModelObject object : view.getChildren()) {
+                        IBounds b = object.getBounds();
+                        object.setBounds(b.getX(), b.getY() + dy, b.getWidth(), b.getHeight());
+                    }
+                    if(rowY >= 0) {
+                        rowY += dy;
+                    }
+                    y = 20;
+                }
+                topY = y;
+            }
+            int x = anchor == null ? 20 : absolute(anchor)[0];
+            boolean moved = true;
+            while(moved) {
+                moved = false;
+                for(int[] used : topRow) {
+                    if(x < used[1] + 20 && x + w + 20 > used[0]) {
+                        x = used[1] + 20;
+                        moved = true;
+                    }
+                }
+            }
+            topRow.add(new int[] { x, x + w });
+            IDiagramModelArchimateObject figure = F.createDiagramModelArchimateObject();
+            figure.setArchimateElement(element);
+            figure.setBounds(x, topY, w, h);
+            id(figure);
+            view.getChildren().add(figure);
+            return figure;
         }
 
         /** An element of the type with that name: one created by this generation, or one in the model. */

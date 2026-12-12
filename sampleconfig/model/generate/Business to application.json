@@ -1,17 +1,62 @@
 [
   {
-    "diagramType": ["Application Architecture Diagram"],
-    "from": ["Business Architecture Diagram"],
-    "removeElements": ["$BusinessElements$"],
-    "keepElements": ["business-actor", "business-object"],
+    "diagramType": [
+      "Application Architecture Diagram"
+    ],
+    "from": [
+      "Business Architecture Diagram"
+    ],
+    "removeElements": [
+      "$BusinessElements$"
+    ],
+    "keepElements": [
+      "business-actor",
+      "business-object"
+    ],
     "connect": [
       {
         "elementType": "application-service",
         "connectionType": "realization",
         "source": "application-component",
-        "name": "{name} component"
+        "name": "{name} component",
+        "copyProperties": [
+          "access-channel"
+        ]
       }
     ],
-    "description": "Starts the application view from the business one: every business element is left out except the actors and the business objects, with the application elements and their connections. Each application service gets the application components that realize it, or a new \"<service> component\" when it has none."
+    "addElements": [
+      {
+        "when": {
+          "elementType": "application-service",
+          "key": "access-channel",
+          "value": "customer"
+        },
+        "elementType": "application-component",
+        "name": "Customer portal",
+        "properties": [
+          {
+            "key": "access-channel",
+            "value": "customer"
+          }
+        ],
+        "link": {
+          "connectionType": "serving",
+          "elementType": "business-actor",
+          "name": "Customer"
+        },
+        "trigger": {
+          "connectionType": "triggering",
+          "elementType": "application-component",
+          "linkedTo": "business-process",
+          "properties": [
+            {
+              "key": "Protocol",
+              "value": "REST"
+            }
+          ]
+        }
+      }
+    ],
+    "description": "Starts the application view from the business one: every business element is left out except the actors and the business objects, with the application elements and their connections. Each application service gets the application components that realize it, or a new \"<service> component\" (with the service's access-channel) when it has none. When a service has access-channel customer, a Customer portal serves the Customer actor and triggers the components of the customer services linked to a business process."
   }
 ]

@@ -33,7 +33,9 @@
   "name" ({name} is the element's name) is created (or reused) with a new relationship:
       "connect": [ { "elementType": "application-service", "connectionType": "realization",
                      "source": "application-component", "name": "{name} component" } ]
-  written <connect types relationship end="source" otherType name/>.
+  written <connect types relationship end="source" otherType name/>. "copyProperties"
+  (optional) names properties a created element takes from the element it is made for
+  (e.g. ["access-channel"]), written <copy key/>.
   "requiredProperties" (optional): the elements of these types the new view would copy must
   have these properties, not empty, or Generate stops and lists them:
       "requiredProperties": [ { "elementType": "application-service", "properties": ["access-channel"] } ]
@@ -49,6 +51,20 @@
   Archi specialization (created when the model doesn't have it):
       "specialize": [ { "elementType": "application-service", "name": "Business support service" } ]
   written <specialize types name/>.
+  "addElements" (optional): when an element of the new view of "when"'s elementType has the
+  property (one item of a comma-separated list, case ignored), an element of "elementType"
+  named "name" is added (reused when the model has one) with "properties", linked by
+  "link" to the elements of that type and name on the view, and by "trigger" to the
+  elements of its type linked to the matching elements ("linkedTo": only the matching
+  elements drawn connected to one of these types on the source view):
+      "addElements": [ { "when": { "elementType": "application-service", "key": "access-channel", "value": "customer" },
+          "elementType": "application-component", "name": "Phone banking app",
+          "properties": [ { "key": "technology-stack", "value": "phone app" } ],
+          "link": { "connectionType": "serving", "elementType": "business-actor", "name": "Customer" },
+          "trigger": { "connectionType": "triggering", "elementType": "application-component", "linkedTo": "business-process",
+                       "properties": [ { "key": "Protocol", "value": "REST" } ] } } ]
+  written <add whenTypes whenKey whenValue type name><property key value/>
+  <link types relationship name/><trigger types relationship linkedTo><property key value/></trigger></add>.
 
   XSLT 3.0: run by Saxon-HE at build time (see pom.xml).
 -->
@@ -91,6 +107,17 @@
       </xsl:for-each>
    </xsl:function>
 
+   <!-- An optional array of { "key": ..., "value": ... }: <property key value/> each -->
+   <xsl:function name="f:properties" as="element()*">
+      <xsl:param name="value"/>
+      <xsl:param name="where" as="xs:string"/>
+      <xsl:for-each select="f:list($value, $where, '{ &quot;key&quot;: ..., &quot;value&quot;: ... }')">
+         <xsl:variable name="pwhere" select="$where || ' ' || position()"/>
+         <xsl:sequence select="f:keys(., ('key', 'value'), $pwhere)"/>
+         <property key="{normalize-space(f:text(.?key, $pwhere || ' key', true()))}" value="{f:text(.?value, $pwhere || ' value', true())}"/>
+      </xsl:for-each>
+   </xsl:function>
+
    <xsl:template match="/">
       <xsl:variable name="files" select="sort(tokenize($generateFiles, '/')[ends-with(lower-case(.), '.json')], (), function($f) { lower-case($f) })"/>
       <xsl:variable name="all" as="element()*">
@@ -121,8 +148,8 @@
                <xsl:if test="not(. instance of map(*))">
                   <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an object.</xsl:message>
                </xsl:if>
-               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'specialize', 'description'))]">
-                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize" and "description".</xsl:message>
+               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'specialize', 'addElements', 'description'))]">
+                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize", "addElements" and "description".</xsl:message>
                </xsl:for-each>
                <xsl:if test="exists(.?description) and not(.?description instance of xs:string)">
                   <xsl:message terminate="yes"><xsl:value-of select="$where"/> "description" must be text.</xsl:message>
@@ -149,8 +176,8 @@
                      <xsl:if test="not(. instance of map(*))">
                         <xsl:message terminate="yes"><xsl:value-of select="$cwhere"/> must be an object.</xsl:message>
                      </xsl:if>
-                     <xsl:for-each select="map:keys(.)[not(. = ('elementType', 'connectionType', 'source', 'target', 'name'))]">
-                        <xsl:message terminate="yes"><xsl:value-of select="$cwhere"/> has an unknown field "<xsl:value-of select="."/>": use "elementType", "connectionType", "source" or "target", and "name".</xsl:message>
+                     <xsl:for-each select="map:keys(.)[not(. = ('elementType', 'connectionType', 'source', 'target', 'name', 'copyProperties'))]">
+                        <xsl:message terminate="yes"><xsl:value-of select="$cwhere"/> has an unknown field "<xsl:value-of select="."/>": use "elementType", "connectionType", "source" or "target", "name" and "copyProperties".</xsl:message>
                      </xsl:for-each>
                      <xsl:if test="count((.?source, .?target)) ne 1">
                         <xsl:message terminate="yes"><xsl:value-of select="$cwhere"/> needs "source" or "target" (not both): the type of the element at the other end, and which end of the relationship it is.</xsl:message>
@@ -160,11 +187,19 @@
                      <xsl:if test="not(contains($label, '{name}'))">
                         <xsl:message terminate="yes"><xsl:value-of select="$cwhere"/> "name" must contain {name} (the element's name), e.g. "{name} component".</xsl:message>
                      </xsl:if>
+                     <xsl:if test="exists(.?copyProperties) and (not(.?copyProperties instance of array(*)) or array:size(.?copyProperties) = 0
+                                   or (some $p in .?copyProperties?* satisfies not($p instance of xs:string) or normalize-space($p) = ''))">
+                        <xsl:message terminate="yes"><xsl:value-of select="$cwhere"/> "copyProperties" must be a non-empty array of property names, e.g. ["access-channel"].</xsl:message>
+                     </xsl:if>
                      <connect types="{f:elementTypes(.?elementType, $cwhere || ' elementType')}"
                               relationship="{f:relationship(.?connectionType, $cwhere || ' connectionType')}"
                               end="{$end}"
                               otherType="{f:elementType(if ($end = 'source') then .?source else .?target, $cwhere || ' ' || $end)}"
-                              name="{$label}"/>
+                              name="{$label}">
+                        <xsl:for-each select=".?copyProperties?*">
+                           <copy key="{normalize-space(.)}"/>
+                        </xsl:for-each>
+                     </connect>
                   </xsl:for-each>
                </xsl:variable>
                <xsl:variable name="required" as="element()*">
@@ -205,6 +240,45 @@
                                  name="{normalize-space(f:text(.?name, $swhere || ' name', true()))}"/>
                   </xsl:for-each>
                </xsl:variable>
+               <xsl:variable name="add" as="element()*">
+                  <xsl:for-each select="f:list(.?addElements, $where || ' addElements', '{ &quot;when&quot;: ..., &quot;elementType&quot;: ..., &quot;name&quot;: ... }')">
+                     <xsl:variable name="awhere" select="$where || ' addElements ' || position()"/>
+                     <xsl:sequence select="f:keys(., ('when', 'elementType', 'name', 'properties', 'link', 'trigger'), $awhere)"/>
+                     <xsl:if test="not(.?when instance of map(*))">
+                        <xsl:message terminate="yes"><xsl:value-of select="$awhere"/> needs "when": { "elementType": ..., "key": ..., "value": ... }, the elements whose property makes it add the element.</xsl:message>
+                     </xsl:if>
+                     <xsl:sequence select="f:keys(.?when, ('elementType', 'key', 'value'), $awhere || ' when')"/>
+                     <add whenTypes="{f:elementTypes(.?when?elementType, $awhere || ' when elementType')}"
+                          whenKey="{normalize-space(f:text(.?when?key, $awhere || ' when key', true()))}"
+                          whenValue="{normalize-space(f:text(.?when?value, $awhere || ' when value', true()))}"
+                          type="{f:elementType(.?elementType, $awhere || ' elementType')}"
+                          name="{normalize-space(f:text(.?name, $awhere || ' name', true()))}">
+                        <xsl:sequence select="f:properties(.?properties, $awhere || ' properties')"/>
+                        <xsl:if test="exists(.?link)">
+                           <xsl:variable name="lwhere" select="$awhere || ' link'"/>
+                           <xsl:if test="not(.?link instance of map(*))">
+                              <xsl:message terminate="yes"><xsl:value-of select="$lwhere"/> must be { "connectionType": ..., "elementType": ..., "name": ... }.</xsl:message>
+                           </xsl:if>
+                           <xsl:sequence select="f:keys(.?link, ('connectionType', 'elementType', 'name'), $lwhere)"/>
+                           <link types="{f:elementTypes(.?link?elementType, $lwhere || ' elementType')}"
+                                 relationship="{f:relationship(.?link?connectionType, $lwhere || ' connectionType')}"
+                                 name="{normalize-space(f:text(.?link?name, $lwhere || ' name', true()))}"/>
+                        </xsl:if>
+                        <xsl:if test="exists(.?trigger)">
+                           <xsl:variable name="twhere" select="$awhere || ' trigger'"/>
+                           <xsl:if test="not(.?trigger instance of map(*))">
+                              <xsl:message terminate="yes"><xsl:value-of select="$twhere"/> must be { "connectionType": ..., "elementType": ..., "linkedTo": ..., "properties": [...] }.</xsl:message>
+                           </xsl:if>
+                           <xsl:sequence select="f:keys(.?trigger, ('connectionType', 'elementType', 'linkedTo', 'properties'), $twhere)"/>
+                           <trigger types="{f:elementTypes(.?trigger?elementType, $twhere || ' elementType')}"
+                                    relationship="{f:relationship(.?trigger?connectionType, $twhere || ' connectionType')}"
+                                    linkedTo="{if (exists(.?trigger?linkedTo)) then f:elementTypes(.?trigger?linkedTo, $twhere || ' linkedTo') else ''}">
+                              <xsl:sequence select="f:properties(.?trigger?properties, $twhere || ' properties')"/>
+                           </trigger>
+                        </xsl:if>
+                     </add>
+                  </xsl:for-each>
+               </xsl:variable>
                <xsl:for-each select="$from">
                   <xsl:variable name="source" select="."/>
                   <xsl:for-each select="$to">
@@ -212,7 +286,7 @@
                         <xsl:message terminate="yes"><xsl:value-of select="$where"/>: "<xsl:value-of select="$source"/>" is not connected to "<xsl:value-of select="."/>". Add "<xsl:value-of select="."/>" to the connectedDiagrams of "<xsl:value-of select="$source"/>" in diagram-types.json.</xsl:message>
                      </xsl:if>
                      <generation name="{$name} {$n}" from="{$source}" to="{.}" remove="{$remove}" keep="{$keep}">
-                        <xsl:sequence select="$connect, $required, $requiredConnections, $specialize"/>
+                        <xsl:sequence select="$connect, $required, $requiredConnections, $specialize, $add"/>
                      </generation>
                   </xsl:for-each>
                </xsl:for-each>

@@ -12,6 +12,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import com.archimatetool.model.IArchimateConcept;
 import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.IProperties;
 import com.archimatetool.model.IProperty;
@@ -38,7 +39,12 @@ public final class DiagramTypes {
      * remove types are left out, except those of the keep types.
      */
     public record Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
-            List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize) {
+            List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add) {
+
+        public Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
+                List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize) {
+            this(name, from, to, remove, keep, connects, required, requiredConnections, specialize, List.of());
+        }
 
         public Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
                 List<Required> required, List<Specialize> specialize) {
@@ -63,9 +69,13 @@ public final class DiagramTypes {
      * Links each element of the types (EClass names) on the generated view to an element
      * of otherType through a relationship (an EClass name); otherIsSource says which end
      * the other element is. name is the name of an element to create, {name} being the
-     * element's name.
+     * element's name; a created element takes the copy properties of the element.
      */
-    public record Connect(Set<String> types, String relationship, boolean otherIsSource, String otherType, String name) {
+    public record Connect(Set<String> types, String relationship, boolean otherIsSource, String otherType, String name, List<String> copy) {
+
+        public Connect(Set<String> types, String relationship, boolean otherIsSource, String otherType, String name) {
+            this(types, relationship, otherIsSource, otherType, name, List.of());
+        }
 
         /** The name of the element created for element. */
         public String nameFor(String element) {
@@ -93,6 +103,50 @@ public final class DiagramTypes {
 
     /** Elements of the types copied from the source view get the Archi specialization (profile) name. */
     public record Specialize(Set<String> types, String name) {
+    }
+
+    /** A property to set: key and value. */
+    public record Prop(String key, String value) {
+    }
+
+    /**
+     * When an element of the whenTypes on the new view has whenKey containing whenValue (one
+     * item of a comma-separated list, case ignored), an element of type named name is added
+     * (reused when the model has one) with the properties, linked (link) to the elements of
+     * the link's types and name on the view, and (trigger) to the elements linked to the
+     * matching ones. link and trigger may be null.
+     */
+    public record Add(Set<String> whenTypes, String whenKey, String whenValue, String type, String name, List<Prop> properties,
+            Link link, Trigger trigger) {
+
+        /** Whether the element has the property (one item of the list, case ignored). */
+        public boolean matches(IArchimateConcept element) {
+            if(!whenTypes.contains(element.eClass().getName())) {
+                return false;
+            }
+            for(var property : element.getProperties()) {
+                if(whenKey.equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip()) && property.getValue() != null) {
+                    for(String item : property.getValue().split(",")) {
+                        if(item.strip().equalsIgnoreCase(whenValue)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+    }
+
+    /** The added element is the source of a relationship to the elements of the types named name on the view. */
+    public record Link(Set<String> types, String relationship, String name) {
+    }
+
+    /**
+     * The added element is the source of a relationship, with the properties, to the elements
+     * of the types linked to the matching elements (only the matching elements drawn connected
+     * to one of the linkedTo types on the source view, when it isn't empty).
+     */
+    public record Trigger(Set<String> types, String relationship, Set<String> linkedTo, List<Prop> properties) {
     }
 
     private static DiagramTypes instance;
@@ -204,7 +258,8 @@ public final class DiagramTypes {
                 List<Connect> connects = new ArrayList<>();
                 for(Element c : children(g, "connect")) {
                     connects.add(new Connect(words(c.getAttribute("types")), c.getAttribute("relationship"),
-                            "source".equals(c.getAttribute("end")), c.getAttribute("otherType"), c.getAttribute("name")));
+                            "source".equals(c.getAttribute("end")), c.getAttribute("otherType"), c.getAttribute("name"),
+                            children(c, "copy").stream().map(e -> e.getAttribute("key")).toList()));
                 }
                 List<Required> required = new ArrayList<>();
                 for(Element r : children(g, "required")) {
@@ -219,12 +274,26 @@ public final class DiagramTypes {
                 for(Element sp : children(g, "specialize")) {
                     specialize.add(new Specialize(words(sp.getAttribute("types")), sp.getAttribute("name")));
                 }
+                List<Add> add = new ArrayList<>();
+                for(Element a : children(g, "add")) {
+                    Link link = children(a, "link").stream().findFirst()
+                            .map(l -> new Link(words(l.getAttribute("types")), l.getAttribute("relationship"), l.getAttribute("name"))).orElse(null);
+                    Trigger trigger = children(a, "trigger").stream().findFirst()
+                            .map(t -> new Trigger(words(t.getAttribute("types")), t.getAttribute("relationship"), words(t.getAttribute("linkedTo")), props(t)))
+                            .orElse(null);
+                    add.add(new Add(words(a.getAttribute("whenTypes")), a.getAttribute("whenKey"), a.getAttribute("whenValue"),
+                            a.getAttribute("type"), a.getAttribute("name"), props(a), link, trigger));
+                }
                 result.add(new Generation(g.getAttribute("name"), g.getAttribute("from"), g.getAttribute("to"),
                         words(g.getAttribute("remove")), words(g.getAttribute("keep")), List.copyOf(connects),
-                        List.copyOf(required), List.copyOf(requiredConnections), List.copyOf(specialize)));
+                        List.copyOf(required), List.copyOf(requiredConnections), List.copyOf(specialize), List.copyOf(add)));
             }
         }
         return result;
+    }
+
+    private static List<Prop> props(Element parent) {
+        return children(parent, "property").stream().map(p -> new Prop(p.getAttribute("key"), p.getAttribute("value"))).toList();
     }
 
     private static Set<String> words(String text) {

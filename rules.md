@@ -105,7 +105,8 @@ on a view when all of these hold:
 | `requiredProperties` | no | Property names, e.g. `["Protocol"]`. The rule then matches only relationships **missing** one of them (see [Required properties and links](#required-properties-and-links)). |
 
 Property keys are compared ignoring upper and lower case (`Owner` and `owner` are the
-same key); values must match exactly.
+same key); values must match exactly, unless the property says `"match": "ignoreCase"`
+or `"contains"` (below).
 
 A property's `"value"` can be:
 
@@ -122,6 +123,9 @@ Two optional fields change how a property is read:
   "value": "customer", "match": "contains" }` matches `customer`, `Customer` and
   `employee, customer`, but not `customers`. The default, `"exact"`, compares the whole
   value.
+* `"match": "ignoreCase"`: compares the whole value, ignoring upper and lower case.
+  `{ "key": "Protocol", "value": "REST", "match": "ignoreCase" }` matches `REST`, `Rest`
+  and `rest`, but not `REST over HTTPS`.
 * `"realizedBy"`: element types, written as for `elementType`. The property is read from
   the elements of these types that realize the element, instead of from the element
   itself, and one of them matching is enough. It lets a rule judge a service by its

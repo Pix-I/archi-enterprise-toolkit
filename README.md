@@ -328,3 +328,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Set diagram type (model): right-click views in the model tree, or the background of an open view > Set diagram type
   > (type) sets their `diagramType` property, read by Validate and Generate, to a type of
   `config/model/diagram-types.json`, ticking the current one. Clear removes it.
+* Generate add elements (model): a generate rule's `addElements` adds an element when one on the new view has a
+  property value (e.g. a customer portal when a service has access-channel customer), linked to an actor and
+  triggering the components of the matching services; `copyProperties` on `connect` gives created elements their
+  source's properties. See `generate.md`.
+* Rules ignoring case (model): a rule property can say `"match": "ignoreCase"` to compare its value ignoring upper and
+  lower case (`REST`, `Rest`, `rest`). See `rules.md`.

@@ -47,7 +47,8 @@
         "severity": "warning", "reason": "...", "description": "..." }
 
   A property can have "match": "contains" (the value is one item of a comma-separated
-  list, case ignored; written match="contains") and "realizedBy": element types (the
+  list, case ignored; written match="contains") or "ignoreCase" (the whole value, upper
+  and lower case ignored; written match="ignoreCase"), and "realizedBy": element types (the
   property is read from the elements of these types that realize the element; written
   realizedBy="ApplicationComponent").
 
@@ -202,13 +203,16 @@
          <xsl:if test="exists(.?realizedBy) and $end = 'connection'">
             <xsl:message terminate="yes"><xsl:value-of select="$where"/> can't have "realizedBy": only elements are realized.</xsl:message>
          </xsl:if>
-         <xsl:if test="exists(.?match) and not(.?match instance of xs:string and lower-case(normalize-space(.?match)) = ('exact', 'contains'))">
-            <xsl:message terminate="yes"><xsl:value-of select="$where"/> "match" must be "exact" (the default) or "contains" (one item of a comma-separated list, upper and lower case ignored).</xsl:message>
+         <xsl:if test="exists(.?match) and not(.?match instance of xs:string and lower-case(normalize-space(.?match)) = ('exact', 'contains', 'ignorecase'))">
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> "match" must be "exact" (the default), "ignoreCase" (the whole value, upper and lower case ignored) or "contains" (one item of a comma-separated list, upper and lower case ignored).</xsl:message>
          </xsl:if>
          <xsl:element name="{$end}">
             <xsl:attribute name="key" select="normalize-space(.?key)"/>
             <xsl:if test="lower-case(normalize-space(string(.?match))) = 'contains'">
                <xsl:attribute name="match" select="'contains'"/>
+            </xsl:if>
+            <xsl:if test="lower-case(normalize-space(string(.?match))) = 'ignorecase'">
+               <xsl:attribute name="match" select="'ignoreCase'"/>
             </xsl:if>
             <xsl:if test="exists(.?realizedBy)">
                <xsl:attribute name="realizedBy" select="f:elementTypes(.?realizedBy, $where || ' realizedBy')"/>

@@ -63,11 +63,16 @@ public final class ConnectionRules {
      * A property a rule matches: the key, and the values that match. none: having no value
      * also matches (no property with that key, or only empty ones). contains: the value is a
      * comma-separated list ("customer, employee") that matches when one of its items is one
-     * of the values, upper and lower case ignored. realizedBy: when not empty, the property is
+     * of the values, upper and lower case ignored. ignoreCase: the value is one of the values,
+     * upper and lower case ignored. realizedBy: when not empty, the property is
      * read from the elements of these types that realize the element (a service's
      * component), and one of them matching is enough.
      */
-    public record Property(String key, List<String> values, boolean none, boolean contains, Set<String> realizedBy) {
+    public record Property(String key, List<String> values, boolean none, boolean contains, boolean ignoreCase, Set<String> realizedBy) {
+
+        public Property(String key, List<String> values, boolean none, boolean contains, Set<String> realizedBy) {
+            this(key, values, none, contains, false, realizedBy);
+        }
 
         public Property(String key, String value) {
             this(key, List.of(value), false);
@@ -95,7 +100,9 @@ public final class ConnectionRules {
             boolean anyValue = false;
             for(IProperty actual : object.getProperties()) {
                 if(key.equalsIgnoreCase(actual.getKey())) {
-                    if(contains ? containsOne(actual.getValue()) : values.contains(actual.getValue())) {
+                    if(contains ? containsOne(actual.getValue())
+                            : ignoreCase ? values.stream().anyMatch(v -> v != null && v.equalsIgnoreCase(actual.getValue()))
+                            : values.contains(actual.getValue())) {
                         return true;
                     }
                     anyValue |= actual.getValue() != null && !actual.getValue().isBlank();
@@ -478,7 +485,7 @@ public final class ConnectionRules {
             }
             children(e, "value").forEach(v -> values.add(v.getTextContent()));
             return new Property(e.getAttribute("key"), List.copyOf(values), "true".equals(e.getAttribute("none")),
-                    "contains".equals(e.getAttribute("match")),
+                    "contains".equals(e.getAttribute("match")), "ignoreCase".equals(e.getAttribute("match")),
                     e.hasAttribute("realizedBy") ? Set.of(e.getAttribute("realizedBy").split(" ")) : Set.of());
         }).toList();
     }
