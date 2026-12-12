@@ -76,6 +76,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
             name="%applyFrameworks.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.rationalizeZones"
+            name="%rationalizeZones.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
             name="%propagateProperties.label"/>
       <command
@@ -160,6 +163,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             class="com.pixlabs.archi.enterprisetoolkit.visuals.ExportHtmlHandler"/>
+      <!-- Visuals: Rationalize networking zones (one figure per zone on a view) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.rationalizeZones"
+            class="com.pixlabs.archi.enterprisetoolkit.visuals.RationalizeZonesHandler"/>
       <!-- Connectors: Sync with the repository (config/connectors/repository-connector.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.sync"
@@ -532,6 +539,15 @@
                </visibleWhen>
             </command>
             <separator name="group2" visible="true"/>
+            <!-- Rationalize networking zones: a zone drawn more than once becomes one, holding all -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.rationalizeZones"
+                  label="%rationalizeZones.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="rationalizeZones" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
                   label="%statusNotes.label"
@@ -711,6 +727,22 @@
                </visibleWhen>
             </command>
             <separator name="group2" visible="true"/>
+            <!-- Rationalize networking zones: on the selected views -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.rationalizeZones"
+                  label="%rationalizeZones.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="rationalizeZones" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+            </command>
             <!-- Status notes: elements (every view they appear on) and views -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"

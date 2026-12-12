@@ -321,3 +321,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Generate required connection properties (model): a generate rule can require properties on the relationships it
   copies between two element types (`requiredConnectionProperties`, e.g. `access-channel` and `Protocol` on the flows
   between application components): Generate stops and lists those missing them. See `generate.md`.
+* Rationalize networking zones (visuals): right-click a view (or views in the model tree) > Archi Toolbox >
+  Rationalize networking zones. A networking zone drawn more than once on the view becomes one figure: what the others
+  hold moves into it, laid out in rows, the zone grows to fit, and their connections move to it. Only the view
+  changes.
