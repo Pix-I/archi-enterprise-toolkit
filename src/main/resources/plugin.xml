@@ -64,6 +64,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
             name="%applyFrameworks.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
+            name="%propagateProperties.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
             name="%importIntoModel.label"/>
       <command
@@ -152,6 +155,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.initFolderStructure"
             class="com.pixlabs.archi.enterprisetoolkit.model.InitFolderStructureHandler"/>
+      <!-- Model: Propagate properties (config/model/property-propagation.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
+            class="com.pixlabs.archi.enterprisetoolkit.model.PropagatePropertiesHandler"/>
       <!-- Model: Find my properties (config/model/find-my-properties.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
@@ -463,6 +470,15 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Propagate properties: down the chain of connected elements (config/model/property-propagation.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
+                  label="%propagateProperties.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="propagateProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Apply pattern: the selected relationships, drawn on the "technological view" (config/model/patterns.json) -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.applyPattern.diagram"
@@ -619,6 +635,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Propagate properties: down the chain of connected elements (config/model/property-propagation.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
+                  label="%propagateProperties.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="propagateProperties" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Init folder structure: creates a structure's folders in the selected folders (config/model/folder-structures.json) -->

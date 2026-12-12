@@ -280,3 +280,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Rule property values (model): in `config/model/rules/`, a property's `"value"` can be `null` (the element has no
   value) or an array of values, any of which matches, e.g. `["Existing", null]`. The Update property fix can set
   `"element": "both"`, and a fix that sets the status updates the status notes. See `rules.md`.
+* Propagate properties (model): "Archi Toolbox > Propagate properties..." on elements, views or folders passes a
+  property (e.g. `access-channel`) from the selected elements down the chain of elements they call, following the
+  relationships and directions in `config/model/property-propagation.json` (flow and triggering forwards, serving
+  backwards, access to data objects). Values combine (`customer, employee`) and none are removed. A summary lists
+  every change before anything is set; Edit > Undo reverts it. See `property-propagation.md`.

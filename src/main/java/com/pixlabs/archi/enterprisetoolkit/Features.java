@@ -27,6 +27,7 @@ public final class Features {
         FRAMEWORKS("frameworks", "Apply frameworks", "Model", "Archi Toolbox > Apply frameworks (zones from frameworks.json)"),
         PATTERNS("patterns", "Apply pattern", "Model", "Archi Toolbox > Apply pattern > (pattern): draws the selected relationships' pattern on the technological view"),
         FOLDER_STRUCTURES("folderStructures", "Init folder structure", "Model", "Archi Toolbox > Init folder structure > (structure) on folders (folder-structures.json)"),
+        PROPAGATE_PROPERTIES("propagateProperties", "Propagate properties", "Model", "Archi Toolbox > Propagate properties: passes properties down the chain of connected elements (property-propagation.json)"),
         DUPLICATE_NAMES("duplicateNames", "Duplicate names", "Model", "Merge offer after a rename, and Archi Toolbox > Find duplicates"),
         IMPORT_INTO_MODEL("importIntoModel", "Import into other model", "Model", "Archi Toolbox > Import into other model (views, merging duplicates)"),
         FIND_PROPERTIES("findProperties", "Find my properties", "Model", "Right-click > Find my properties... on elements and relationships (questions in find-my-properties.json)"),

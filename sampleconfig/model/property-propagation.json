@@ -1,0 +1,12 @@
+[
+  {
+    "property": "access-channel",
+    "elementTypes": ["application-component", "data-object"],
+    "follow": {
+      "flow": "forward",
+      "triggering": "forward",
+      "serving": "backward",
+      "access": "forward"
+    }
+  }
+]
