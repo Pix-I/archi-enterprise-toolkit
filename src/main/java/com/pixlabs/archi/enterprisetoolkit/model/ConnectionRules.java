@@ -17,6 +17,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import com.archimatetool.model.IArchimateConcept;
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateRelationship;
@@ -60,25 +61,61 @@ public final class ConnectionRules {
 
     /**
      * A property a rule matches: the key, and the values that match. none: having no value
-     * also matches (no property with that key, or only empty ones).
+     * also matches (no property with that key, or only empty ones). contains: the value is a
+     * comma-separated list ("customer, employee") that matches when one of its items is one
+     * of the values, upper and lower case ignored. realizedBy: when not empty, the property is
+     * read from the elements of these types that realize the element (a service's
+     * component), and one of them matching is enough.
      */
-    public record Property(String key, List<String> values, boolean none) {
+    public record Property(String key, List<String> values, boolean none, boolean contains, Set<String> realizedBy) {
 
         public Property(String key, String value) {
             this(key, List.of(value), false);
         }
 
+        public Property(String key, List<String> values, boolean none) {
+            this(key, values, none, false, Set.of());
+        }
+
         boolean matches(IProperties object) {
+            if(!realizedBy.isEmpty()) {
+                if(!(object instanceof IArchimateConcept concept)) {
+                    return false;
+                }
+                List<IArchimateConcept> realizers = concept.getTargetRelationships().stream()
+                        .filter(r -> r instanceof com.archimatetool.model.IRealizationRelationship
+                                && realizedBy.contains(r.getSource().eClass().getName()))
+                        .map(IArchimateRelationship::getSource).toList();
+                return realizers.stream().anyMatch(this::matchesOwn);
+            }
+            return matchesOwn(object);
+        }
+
+        private boolean matchesOwn(IProperties object) {
             boolean anyValue = false;
             for(IProperty actual : object.getProperties()) {
                 if(key.equalsIgnoreCase(actual.getKey())) {
-                    if(values.contains(actual.getValue())) {
+                    if(contains ? containsOne(actual.getValue()) : values.contains(actual.getValue())) {
                         return true;
                     }
                     anyValue |= actual.getValue() != null && !actual.getValue().isBlank();
                 }
             }
             return none && !anyValue;
+        }
+
+        private boolean containsOne(String actual) {
+            if(actual == null) {
+                return false;
+            }
+            for(String item : actual.split(",")) {
+                for(String value : values) {
+                    if(value != null && item.trim().equalsIgnoreCase(value.trim())) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
     }
 
@@ -440,7 +477,9 @@ public final class ConnectionRules {
                 values.add(e.getAttribute("value"));
             }
             children(e, "value").forEach(v -> values.add(v.getTextContent()));
-            return new Property(e.getAttribute("key"), List.copyOf(values), "true".equals(e.getAttribute("none")));
+            return new Property(e.getAttribute("key"), List.copyOf(values), "true".equals(e.getAttribute("none")),
+                    "contains".equals(e.getAttribute("match")),
+                    e.hasAttribute("realizedBy") ? Set.of(e.getAttribute("realizedBy").split(" ")) : Set.of());
         }).toList();
     }
 

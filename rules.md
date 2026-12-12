@@ -73,6 +73,22 @@ A property's `"value"` can be:
 * an array of these, any of which matches: `{ "key": "Status", "value": ["Existing", null] }`
   matches an element whose Status is Existing, or that has no Status.
 
+Two optional fields change how a property is read:
+
+* `"match": "contains"`: the property holds a comma-separated list, as Propagate
+  properties writes it (`customer, employee`), and matches when one of its items is the
+  value (or one of the values), upper and lower case ignored. `{ "key": "access-channel",
+  "value": "customer", "match": "contains" }` matches `customer`, `Customer` and
+  `employee, customer`, but not `customers`. The default, `"exact"`, compares the whole
+  value.
+* `"realizedBy"`: element types, written as for `elementType`. The property is read from
+  the elements of these types that realize the element, instead of from the element
+  itself, and one of them matching is enough. It lets a rule judge a service by its
+  component: `{ "key": "access-channel", "value": "customer", "match": "contains",
+  "realizedBy": "application-component" }` matches a service realized by a customer
+  component, whether or not the realization is drawn on the view. An element nothing of
+  those types realizes doesn't match. Not for `connectionProperties`.
+
 Rules are one way: from the source element to the target element. To forbid both
 directions, write two rules (see the business and technology layer example below).
 

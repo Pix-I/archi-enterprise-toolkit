@@ -43,6 +43,11 @@
       { "count": "application-component", "max": 9, "min": 1, "elementProperties": [...],
         "severity": "warning", "reason": "...", "description": "..." }
 
+  A property can have "match": "contains" (the value is one item of a comma-separated
+  list, case ignored; written match="contains") and "realizedBy": element types (the
+  property is read from the elements of these types that realize the element; written
+  realizedBy="ApplicationComponent").
+
   A connection rule can also have "connectionProperties" (properties the relationship must
   have to match, written <connection key value/>) and "requiredProperties" (it then
   matches only relationships missing one of these keys, written <required key/>).
@@ -298,8 +303,23 @@
                             (exists($alternatives($i)) and not($alternatives($i) instance of xs:string)))">
             <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an array of { "key": ..., "value": ... } objects. A value is a text, null (no value), or an array of these, e.g. ["Existing", null].</xsl:message>
          </xsl:if>
+         <xsl:for-each select="map:keys(.)[not(. = ('key', 'value', 'match', 'realizedBy'))]">
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> has "<xsl:value-of select="."/>", which isn't known. A property has "key", "value", and optionally "match" and "realizedBy".</xsl:message>
+         </xsl:for-each>
+         <xsl:if test="exists(.?realizedBy) and $end = 'connection'">
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> can't have "realizedBy": only elements are realized.</xsl:message>
+         </xsl:if>
+         <xsl:if test="exists(.?match) and not(.?match instance of xs:string and lower-case(normalize-space(.?match)) = ('exact', 'contains'))">
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> "match" must be "exact" (the default) or "contains" (one item of a comma-separated list, upper and lower case ignored).</xsl:message>
+         </xsl:if>
          <xsl:element name="{$end}">
             <xsl:attribute name="key" select="normalize-space(.?key)"/>
+            <xsl:if test="lower-case(normalize-space(string(.?match))) = 'contains'">
+               <xsl:attribute name="match" select="'contains'"/>
+            </xsl:if>
+            <xsl:if test="exists(.?realizedBy)">
+               <xsl:attribute name="realizedBy" select="f:elementTypes(.?realizedBy, $where || ' realizedBy')"/>
+            </xsl:if>
             <xsl:variable name="texts" select="for $i in 1 to array:size($alternatives) return $alternatives($i)"/>
             <xsl:if test="some $i in 1 to array:size($alternatives) satisfies empty($alternatives($i))">
                <xsl:attribute name="none" select="'true'"/>

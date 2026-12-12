@@ -289,3 +289,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   actor), keeping its id, name, documentation, properties, folder, relationships (changed to the closest type
   ArchiMate allows when needed) and figures on every view. An element rule with only this fix lists every element of
   its type on the view. Edit > Undo reverts it. See `rules.md`.
+* Rule property matching (model): a rule property can use `"match": "contains"` to match one item of a list such as
+  `customer, employee` (case ignored), and `"realizedBy"` to read the property from the elements that realize the
+  element (e.g. a service judged by its component). See `rules.md`.
