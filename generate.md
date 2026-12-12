@@ -144,6 +144,19 @@ is) instead of creating another one, so generating again doesn't duplicate anyth
 relationship ArchiMate doesn't allow is not created; Generate says so. `addElements` runs
 after `connect`.
 
+### Set on linked elements
+
+```json
+"setOnLinked": [ { "key": "Status", "value": "Modified" } ]
+```
+
+Both ends of every relationship the rule **creates** (with `connect` and `addElements`)
+get these properties when they have no value for them: new elements, and elements already
+in the model that a new relationship now joins (a service that gets a new component, the
+actor a new app serves). An element that already has a value keeps it (a component whose
+Status is Existing stays Existing); an empty one is filled in. Relationships reused from
+the model change nothing. Edit > Undo takes the values off again.
+
 ### Required properties
 
 ```json
@@ -209,5 +222,6 @@ they are copied into `config/` only when `config/model/generate/` doesn't exist 
 components that realize it, or to a new `<service> component` (with the service's
 access-channel) when it has none. When a service has access-channel customer, it adds a
 Customer portal that serves the Customer actor and triggers the components of the
-customer services linked to a business process.
+customer services linked to a business process. Every element a new relationship joins
+gets Status Modified when it has no Status (`setOnLinked`).
 | `Application to technical.json` | Application Architecture Diagram | Technical Architecture Diagram | Every business element |

@@ -334,3 +334,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   source's properties. See `generate.md`.
 * Rules ignoring case (model): a rule property can say `"match": "ignoreCase"` to compare its value ignoring upper and
   lower case (`REST`, `Rest`, `rest`). See `rules.md`.
+* Generate set on linked elements (model): a generate rule's `setOnLinked` gives both ends of every relationship it
+  creates properties they don't have yet, e.g. Status Modified on new elements and on existing elements a new
+  relationship joins. See `generate.md`.

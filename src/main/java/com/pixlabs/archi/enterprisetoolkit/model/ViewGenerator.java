@@ -131,6 +131,7 @@ public final class ViewGenerator {
                 for(DiagramTypes.Add add : generation.add()) {
                     connector.add(add, source);
                 }
+                connector.setOnLinked(generation.setOnLinked());
                 edits.addAll(connector.edits);
                 notes.addAll(connector.notes);
                 created = connector.created;
@@ -250,6 +251,9 @@ public final class ViewGenerator {
         /** "relationship type/source id/target id" of the relationships this generation creates. */
         final Set<String> createdLinks = new HashSet<>();
 
+        /** The elements at either end of a relationship this generation creates. */
+        final Set<IArchimateElement> newEnds = new LinkedHashSet<>();
+
         Connector(IArchimateDiagramModel view, IArchimateModel model) {
             this.view = view;
             this.model = model;
@@ -326,6 +330,8 @@ public final class ViewGenerator {
                     created.add(name);
                 }
                 link(element, other);
+                newEnds.add(element);
+                newEnds.add(other);
                 IArchimateRelationship relationship = (IArchimateRelationship)F.create(relationshipType);
                 id(relationship);
                 IFolder folder = model.getDefaultFolderForObject(relationship);
@@ -445,6 +451,38 @@ public final class ViewGenerator {
             }
         }
 
+        /**
+         * Gives both ends of the relationships this generation creates the properties they have
+         * no value for (an empty one is filled in).
+         */
+        void setOnLinked(List<DiagramTypes.Prop> properties) {
+            for(DiagramTypes.Prop p : properties) {
+                for(IArchimateElement element : newEnds) {
+                    if(valueOf(element, p.key()) != null) {
+                        continue;
+                    }
+                    IProperty empty = null;
+                    for(IProperty property : element.getProperties()) {
+                        if(p.key().equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip())) {
+                            empty = property;
+                            break;
+                        }
+                    }
+                    if(empty != null) {
+                        IProperty property = empty;
+                        String old = property.getValue();
+                        edits.add(new EditsCommand.Edit(() -> property.setValue(p.value()), () -> property.setValue(old)));
+                    }
+                    else {
+                        IProperty property = F.createProperty();
+                        property.setKey(p.key());
+                        property.setValue(p.value());
+                        edits.add(new EditsCommand.Edit(() -> element.getProperties().add(property), () -> element.getProperties().remove(property)));
+                    }
+                }
+            }
+        }
+
         /** The elements linked to the element: by relationships in the model, and by connect in this generation. */
         private Set<IArchimateElement> linkedTo(IArchimateElement element) {
             Set<IArchimateElement> result = new LinkedHashSet<>(linked.getOrDefault(element, Set.of()));
@@ -504,6 +542,8 @@ public final class ViewGenerator {
                         + RelationshipMigration.name(relationshipType) + " from " + from.eClass().getName() + " to " + to.eClass().getName() + ".");
                 return;
             }
+            newEnds.add(from);
+            newEnds.add(to);
             IArchimateRelationship relationship = (IArchimateRelationship)F.create(relationshipType);
             id(relationship);
             for(DiagramTypes.Prop p : properties) {

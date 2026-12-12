@@ -39,7 +39,13 @@ public final class DiagramTypes {
      * remove types are left out, except those of the keep types.
      */
     public record Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
-            List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add) {
+            List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add,
+            List<Prop> setOnLinked) {
+
+        public Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
+                List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add) {
+            this(name, from, to, remove, keep, connects, required, requiredConnections, specialize, add, List.of());
+        }
 
         public Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
                 List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize) {
@@ -286,7 +292,8 @@ public final class DiagramTypes {
                 }
                 result.add(new Generation(g.getAttribute("name"), g.getAttribute("from"), g.getAttribute("to"),
                         words(g.getAttribute("remove")), words(g.getAttribute("keep")), List.copyOf(connects),
-                        List.copyOf(required), List.copyOf(requiredConnections), List.copyOf(specialize), List.copyOf(add)));
+                        List.copyOf(required), List.copyOf(requiredConnections), List.copyOf(specialize), List.copyOf(add),
+                        children(g, "setOnLinked").stream().map(p -> new Prop(p.getAttribute("key"), p.getAttribute("value"))).toList()));
             }
         }
         return result;
