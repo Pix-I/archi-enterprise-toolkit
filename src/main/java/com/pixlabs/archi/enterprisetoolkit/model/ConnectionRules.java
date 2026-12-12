@@ -86,7 +86,8 @@ public final class ConnectionRules {
         REMOVE("Remove"),
         UPDATE_PROPERTY("Update property"),
         UPDATE_RELATIONSHIP("Update relationship"),
-        CREATE_OBJECT("Create object");
+        CREATE_OBJECT("Create object"),
+        CHANGE_TYPE("Change type");
 
         private final String label;
 
@@ -109,7 +110,8 @@ public final class ConnectionRules {
      * <li>UPDATE_PROPERTY: element ("source" or "target"), key, value (proposed, may be null);</li>
      * <li>UPDATE_RELATIONSHIP: relationship (the type to change to);</li>
      * <li>CREATE_OBJECT: name ("{source}" and "{target}" are replaced by the ends' names),
-     *     elementType, sourceRelationship and targetRelationship (null: the relationship's own type).</li>
+     *     elementType, sourceRelationship and targetRelationship (null: the relationship's own type);</li>
+     * <li>CHANGE_TYPE (element rules only): elementType (the type to change the element to).</li>
      * </ul>
      */
     public record Fix(FixType type, String element, String key, String value, String relationship,
@@ -172,10 +174,16 @@ public final class ConnectionRules {
     /**
      * An element rule: each element of these types (with all these properties) drawn on the
      * view must have the required properties, the required link when there is one, and a real
-     * name when realName is set (see {@link ConnectionRules#defaultName}).
+     * name when realName is set (see {@link ConnectionRules#defaultName}). A rule with a
+     * Change type fix and none of these checks lists every such element, to change its type.
      */
     public record ElementRule(int number, Set<String> types, List<Property> properties, List<String> requiredProperties,
-            Link requiredLink, boolean realName, Severity severity, String reason) {
+            Link requiredLink, boolean realName, Severity severity, String reason, Fix fix) {
+
+        /** Whether the rule checks something, rather than only proposing a Change type fix. */
+        boolean checks() {
+            return realName || !requiredProperties.isEmpty() || requiredLink != null;
+        }
 
         boolean applies(IArchimateElement element) {
             return types.contains(element.eClass().getName()) && Rule.hasAll(element, properties);
@@ -202,6 +210,9 @@ public final class ConnectionRules {
                         ? "not linked to " + String.join(" or ", requiredLink.types().stream().sorted()
                                 .map(t -> t.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase()).toList()) + " on the view"
                         : "not linked as required on the view");
+            }
+            if(!checks() && fix != null && fix.type() == FixType.CHANGE_TYPE && !element.eClass().getName().equals(fix.elementType())) {
+                problems.add("use " + fix.elementType().replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase() + " instead");
             }
             return problems.isEmpty() ? null : String.join("; ", problems);
         }
@@ -385,7 +396,8 @@ public final class ConnectionRules {
                                     Set.of(links.get(0).getAttribute("types").split(" "))),
                             "true".equals(rule.getAttribute("realName")),
                             Severity.valueOf(rule.getAttribute("severity").toUpperCase()),
-                            rule.hasAttribute("reason") ? rule.getAttribute("reason") : null));
+                            rule.hasAttribute("reason") ? rule.getAttribute("reason") : null,
+                            fix(rule)));
                 }
                 diagramTypes.put(diagramType.getAttribute("name"), List.copyOf(rules));
                 viewRules.put(diagramType.getAttribute("name"), List.copyOf(viewRulesOfType));

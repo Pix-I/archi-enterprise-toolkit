@@ -285,3 +285,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   relationships and directions in `config/model/property-propagation.json` (flow and triggering forwards, serving
   backwards, access to data objects). Values combine (`customer, employee`) and none are removed. A summary lists
   every change before anything is set; Edit > Undo reverts it. See `property-propagation.md`.
+* Change type fix (model): a rule's fix can change an element to another type (e.g. a business role to a business
+  actor), keeping its id, name, documentation, properties, folder, relationships (changed to the closest type
+  ArchiMate allows when needed) and figures on every view. An element rule with only this fix lists every element of
+  its type on the view. Edit > Undo reverts it. See `rules.md`.

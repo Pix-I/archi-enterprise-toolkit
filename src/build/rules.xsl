@@ -69,6 +69,9 @@
     { "type": "update-relationship", "relationship": "serving" }
     { "type": "create-object", "object": { "name": "...", "elementType": "...",
                                            "source": "serving", "target": "realization" } }
+  An element rule can have a "change-type" fix (written <fix type="change-type" elementType/>):
+    { "type": "change-type", "elementType": "business-actor" }
+  With no other check, the rule lists every element of its "elementType" on the view.
 
   XSLT 3.0: run by Saxon-HE at build time (see pom.xml).
 -->
@@ -205,6 +208,13 @@
       <xsl:sequence select="if (exists($value)) then string($value) else ()"/>
    </xsl:function>
 
+   <!-- Whether a fix is a Change type fix ("Change type" and change-type are both accepted) -->
+   <xsl:function name="f:changeType" as="xs:boolean">
+      <xsl:param name="fix"/>
+      <xsl:sequence select="$fix instance of map(*) and $fix?type instance of xs:string
+            and replace(lower-case(normalize-space($fix?type)), '[\s_]+', '-') = 'change-type'"/>
+   </xsl:function>
+
    <!-- The optional fix: "Update property" and update-property are both accepted -->
    <xsl:function name="f:fix" as="element()?">
       <xsl:param name="fix"/>
@@ -247,8 +257,11 @@
                      <xsl:attribute name="targetRelationship" select="f:relationship($object?target, $where || ' object target')"/>
                   </xsl:if>
                </xsl:when>
+               <xsl:when test="$type = 'change-type'">
+                  <xsl:attribute name="elementType" select="f:elementType($fix?elementType, $where || ' elementType')"/>
+               </xsl:when>
                <xsl:otherwise>
-                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> type "<xsl:value-of select="$fix?type"/>" is not supported. Use "remove", "update-property", "update-relationship" or "create-object".</xsl:message>
+                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> type "<xsl:value-of select="$fix?type"/>" is not supported. Use "remove", "update-property", "update-relationship", "create-object" or, in an element rule, "change-type".</xsl:message>
                </xsl:otherwise>
             </xsl:choose>
          </fix>
@@ -405,16 +418,19 @@
                         <xsl:sequence select="f:properties(.?elementProperties, 'source', $where || ' elementProperties')"/>
                      </viewRule>
                   </xsl:when>
-                  <xsl:when test="map:contains(., 'requiredLink') or map:contains(., 'realName') or (map:contains(., 'requiredProperties') and not(map:contains(., 'connectionType')))">
+                  <xsl:when test="map:contains(., 'requiredLink') or map:contains(., 'realName') or (not(map:contains(., 'connectionType')) and (map:contains(., 'requiredProperties') or f:changeType(.?fix)))">
                      <!-- an element rule: what each element drawn on the view must have -->
-                     <xsl:for-each select="('connectionType', 'targetElementType', 'targetProperties', 'connectionProperties', 'fix')[map:contains(current(), .)]">
-                        <xsl:message terminate="yes"><xsl:value-of select="$where"/> is an element rule (it has "requiredLink", "realName", or "requiredProperties" without "connectionType"), so it can't have "<xsl:value-of select="."/>". An element rule has "elementType", one or more of "requiredProperties", "requiredLink" and "realName", and optionally "elementProperties", "severity", "reason" and "description".</xsl:message>
+                     <xsl:for-each select="('connectionType', 'targetElementType', 'targetProperties', 'connectionProperties')[map:contains(current(), .)]">
+                        <xsl:message terminate="yes"><xsl:value-of select="$where"/> is an element rule (it has "requiredLink", "realName", a "change-type" fix, or "requiredProperties" without "connectionType"), so it can't have "<xsl:value-of select="."/>". An element rule has "elementType", one or more of "requiredProperties", "requiredLink", "realName" and a "change-type" fix, and optionally "elementProperties", "severity", "reason" and "description".</xsl:message>
                      </xsl:for-each>
+                     <xsl:if test="exists(.?fix) and not(f:changeType(.?fix))">
+                        <xsl:message terminate="yes"><xsl:value-of select="$where"/> is an element rule, so its fix can only be "change-type".</xsl:message>
+                     </xsl:if>
                      <xsl:if test="map:contains(., 'realName') and not(.?realName instance of xs:boolean)">
                         <xsl:message terminate="yes"><xsl:value-of select="$where"/> "realName" must be true or false (without quotes).</xsl:message>
                      </xsl:if>
-                     <xsl:if test="not(.?realName = true()) and empty(.?requiredProperties) and empty(.?requiredLink)">
-                        <xsl:message terminate="yes"><xsl:value-of select="$where"/> checks nothing: an element rule needs "requiredProperties", "requiredLink" or "realName": true.</xsl:message>
+                     <xsl:if test="not(.?realName = true()) and empty(.?requiredProperties) and empty(.?requiredLink) and not(f:changeType(.?fix))">
+                        <xsl:message terminate="yes"><xsl:value-of select="$where"/> checks nothing: an element rule needs "requiredProperties", "requiredLink", "realName": true or a "change-type" fix.</xsl:message>
                      </xsl:if>
                      <elementRule number="{$n}" types="{f:elementTypes(.?elementType, $where || ' elementType')}" severity="{$severity}">
                         <xsl:if test=".?realName = true()"><xsl:attribute name="realName" select="'true'"/></xsl:if>
@@ -424,9 +440,13 @@
                         <xsl:sequence select="f:properties(.?elementProperties, 'source', $where || ' elementProperties')"/>
                         <xsl:sequence select="f:required(.?requiredProperties, $where || ' requiredProperties')"/>
                         <xsl:sequence select="f:link(.?requiredLink, $where || ' requiredLink')"/>
+                        <xsl:sequence select="f:fix(.?fix, $where || ' fix')"/>
                      </elementRule>
                   </xsl:when>
                   <xsl:otherwise>
+                  <xsl:if test="f:changeType(.?fix)">
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> has a "change-type" fix, which changes an element: it is for element rules, so leave out "connectionType" and the other connection fields.</xsl:message>
+                  </xsl:if>
                   <rule number="{$n}"
                         sourceTypes="{f:elementTypes(.?elementType, $where || ' elementType')}"
                         relationships="{f:relationships(.?connectionType, $where || ' connectionType')}"

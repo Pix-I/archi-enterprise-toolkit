@@ -192,6 +192,9 @@ class BrokenRulesDialog extends Dialog {
                         "",
                         String.join(", ", row.views()),
                         "" });
+                if(finding.rule().fix() != null) {
+                    fixButton(table, item, row, finding.rule().fix(), RuleFixes.describe(finding.element(), finding.rule().fix()));
+                }
                 continue;
             }
             Rule rule = row.rule();
@@ -205,21 +208,29 @@ class BrokenRulesDialog extends Dialog {
                     String.join(", ", row.views()),
                     "" });
             if(rule.fix() != null) {
-                Button fix = new Button(table, SWT.PUSH);
-                fix.setText("Fix: " + rule.fix().type().label());
-                fix.setToolTipText(RuleFixes.describe(relationship, rule.fix()));
-                fix.addListener(SWT.Selection, e -> fix(row));
-                fix.pack();
-                TableEditor editor = new TableEditor(table);
-                editor.grabHorizontal = true;
-                editor.setEditor(fix, item, COLUMNS.length - 1);
-                editors.add(editor);
+                fixButton(table, item, row, rule.fix(), RuleFixes.describe(relationship, rule.fix()));
             }
         }
         table.getParent().layout(true, true);
     }
 
+    private void fixButton(Table table, TableItem item, Row row, ConnectionRules.Fix rowFix, String tooltip) {
+        Button fix = new Button(table, SWT.PUSH);
+        fix.setText("Fix: " + rowFix.type().label());
+        fix.setToolTipText(tooltip);
+        fix.addListener(SWT.Selection, e -> fix(row));
+        fix.pack();
+        TableEditor editor = new TableEditor(table);
+        editor.grabHorizontal = true;
+        editor.setEditor(fix, item, COLUMNS.length - 1);
+        editors.add(editor);
+    }
+
     private void fix(Row row) {
+        if(row.elementFinding() != null) {
+            fixElement(row.elementFinding());
+            return;
+        }
         IArchimateRelationship relationship = row.relationship();
         ConnectionRules.Fix fix = row.rule().fix();
         try {
@@ -237,6 +248,29 @@ class BrokenRulesDialog extends Dialog {
             RuleFixes.Planned planned = RuleFixes.plan(relationship, fix, value);
             CommandStack stack = relationship.getArchimateModel() == null ? null
                     : (CommandStack)relationship.getArchimateModel().getAdapter(CommandStack.class);
+            if(stack != null) {
+                stack.execute(planned.command());
+            }
+            else {
+                planned.command().execute();
+            }
+            status.setText(planned.done() + " Edit > Undo reverts it.");
+        }
+        catch(RuleFixes.FixException ex) {
+            MessageDialog.openInformation(getShell(), "Fix", ex.getMessage());
+            return;
+        }
+        catch(RuntimeException ex) {
+            ILog.of(BrokenRulesDialog.class).error("The fix failed", ex);
+            MessageDialog.openError(getShell(), "Fix", "The fix failed: " + ex);
+        }
+        refresh();
+    }
+
+    private void fixElement(ElementFinding finding) {
+        try {
+            RuleFixes.Planned planned = RuleFixes.plan(finding.element(), finding.rule().fix());
+            CommandStack stack = (CommandStack)finding.element().getArchimateModel().getAdapter(CommandStack.class);
             if(stack != null) {
                 stack.execute(planned.command());
             }

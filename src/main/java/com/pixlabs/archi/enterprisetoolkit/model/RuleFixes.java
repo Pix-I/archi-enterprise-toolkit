@@ -2,9 +2,11 @@ package com.pixlabs.archi.enterprisetoolkit.model;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import org.eclipse.emf.ecore.EAttribute;
 import org.eclipse.emf.ecore.EClass;
@@ -47,6 +49,8 @@ import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.FixType;
  *     when both or neither do) keeps its name, documentation and properties. The element is reused when the model already has
  *     one of that type and name, and so is a relationship that is already there. On
  *     each view, the element is drawn between the two ends.</li>
+ * <li>Change type (element rules): the element becomes one of another type, with its id,
+ *     name, documentation, properties, relationships and figures on the views.</li>
  * </ul>
  * A new relationship goes in the direction ArchiMate allows (first from source to
  * target); when neither direction is allowed, it becomes an Association and the
@@ -86,7 +90,25 @@ final class RuleFixes {
             case CREATE_OBJECT -> "Put the " + type(P.getEClassifier(fix.elementType())) + " \"" + objectName(relationship, fix)
                     + "\" between " + label(relationship.getSource()) + " and " + label(relationship.getTarget())
                     + ", and move the relationship to it.";
+            case CHANGE_TYPE -> "Change type is a fix for element rules.";
         };
+    }
+
+    /** What an element rule's fix will do, for the Fix button's tooltip. */
+    static String describe(IArchimateElement element, Fix fix) {
+        return "Change " + label(element) + " to " + article(type(P.getEClassifier(fix.elementType())))
+                + ", keeping its name, documentation, properties and relationships, on every view.";
+    }
+
+    /** Plans an element rule's fix. Throws FixException when it can't be applied. */
+    static Planned plan(IArchimateElement element, Fix fix) {
+        if(element.getArchimateModel() == null) {
+            throw new FixException("This element is no longer in the model.");
+        }
+        if(fix.type() != FixType.CHANGE_TYPE) {
+            throw new FixException("This fix is only for connection rules.");
+        }
+        return changeType(element, (EClass)P.getEClassifier(fix.elementType()));
     }
 
     /** The elements an Update property fix changes: the source, the target, or both. */
@@ -131,6 +153,7 @@ final class RuleFixes {
             case UPDATE_PROPERTY -> updateProperty(relationship, fix, value);
             case UPDATE_RELATIONSHIP -> updateRelationship(relationship, (EClass)P.getEClassifier(fix.relationship()));
             case CREATE_OBJECT -> createObject(relationship, fix);
+            case CHANGE_TYPE -> throw new FixException("Change type is a fix for element rules.");
         };
     }
 
@@ -264,6 +287,104 @@ final class RuleFixes {
             done += " " + note;
         }
         return new Planned(new EditsCommand("Create " + name, edits), done);
+    }
+
+    /**
+     * Replaces the element by one of another type, with the same id, name, documentation,
+     * properties and features, in the same folder when it suits the new type. Each
+     * relationship moves to it, changed to the closest type ArchiMate allows when its own
+     * isn't (see {@link RelationshipMigration}), and each figure on the views shows it.
+     */
+    private static Planned changeType(IArchimateElement element, EClass type) {
+        if(type == element.eClass()) {
+            throw new FixException(label(element) + " is already " + article(type(type)) + ".");
+        }
+        IArchimateModel model = element.getArchimateModel();
+        IArchimateElement changed = (IArchimateElement)F.create(type);
+        for(EAttribute attribute : element.eClass().getEAllAttributes()) {
+            if(attribute.isChangeable() && !attribute.isDerived() && !attribute.isTransient()
+                    && element.eIsSet(attribute) && type.getEAllAttributes().contains(attribute)) {
+                changed.eSet(attribute, element.eGet(attribute)); // the id too: links to the element still find it
+            }
+        }
+        changed.getProperties().addAll(EcoreUtil.copyAll(element.getProperties()));
+        changed.getFeatures().addAll(EcoreUtil.copyAll(element.getFeatures()));
+        for(IProfile profile : element.getProfiles()) {
+            if(type.getName().equals(profile.getConceptType())) {
+                changed.getProfiles().add(profile);
+            }
+        }
+        List<EditsCommand.Edit> edits = new ArrayList<>();
+        List<String> notes = new ArrayList<>();
+
+        // the folder: the element's own when it is in the new type's top folder, else that top folder
+        IFolder home = model.getDefaultFolderForObject(changed);
+        IFolder folder = element.eContainer() instanceof IFolder own && topFolder(own) == home ? own : home;
+        IFolder oldFolder = (IFolder)element.eContainer();
+        int index = oldFolder.getElements().indexOf(element);
+        edits.add(new EditsCommand.Edit(() -> {
+            oldFolder.getElements().remove(element);
+            if(folder == oldFolder) {
+                folder.getElements().add(Math.min(index, folder.getElements().size()), changed);
+            }
+            else {
+                folder.getElements().add(changed);
+            }
+        }, () -> {
+            folder.getElements().remove(changed);
+            oldFolder.getElements().add(Math.min(index, oldFolder.getElements().size()), element);
+        }));
+
+        // the relationships, each once (one from the element to itself is in both lists)
+        Set<IArchimateRelationship> relationships = new LinkedHashSet<>(element.getSourceRelationships());
+        relationships.addAll(element.getTargetRelationships());
+        for(IArchimateRelationship relationship : relationships) {
+            IArchimateConcept from = relationship.getSource() == element ? changed : relationship.getSource();
+            IArchimateConcept to = relationship.getTarget() == element ? changed : relationship.getTarget();
+            EClass relationshipType = RelationshipMigration.type(relationship.eClass(), from, to);
+            if(relationshipType == relationship.eClass()) {
+                IArchimateConcept oldFrom = relationship.getSource(), oldTo = relationship.getTarget();
+                edits.add(new EditsCommand.Edit(() -> {
+                    relationship.disconnect();
+                    relationship.connect(from, to);
+                }, () -> {
+                    relationship.disconnect();
+                    relationship.connect(oldFrom, oldTo);
+                }));
+                continue;
+            }
+            noRelationshipsOn(relationship, "changed");
+            IArchimateRelationship copy = copy(relationship, relationshipType);
+            addRelationship(edits, folder(relationship), copy, from, to);
+            for(IDiagramModelArchimateConnection connection : relationship.getReferencingDiagramConnections()) {
+                edits.add(new EditsCommand.Edit(() -> connection.setArchimateRelationship(copy), () -> connection.setArchimateRelationship(relationship)));
+            }
+            removeRelationship(edits, relationship);
+            notes.add("ArchiMate doesn't allow its " + type(relationship.eClass()) + " " + (relationship.getSource() == element ? "to " + label(to) : "from " + label(from))
+                    + ", so it became " + article(type(relationshipType)) + ".");
+        }
+
+        // the views
+        for(var figure : List.copyOf(element.getReferencingDiagramComponents())) {
+            if(figure instanceof IDiagramModelArchimateObject object) {
+                edits.add(new EditsCommand.Edit(() -> object.setArchimateElement(changed), () -> object.setArchimateElement(element)));
+            }
+        }
+
+        String done = "Changed " + label(element) + " to " + article(type(type)) + ".";
+        for(String note : notes) {
+            done += " " + note;
+        }
+        return new Planned(new EditsCommand("Change type to " + type(type), edits), done);
+    }
+
+    /** The model's top folder this folder is in (itself when it is one). */
+    private static IFolder topFolder(IFolder folder) {
+        IFolder top = folder;
+        while(top.eContainer() instanceof IFolder parent) {
+            top = parent;
+        }
+        return top;
     }
 
     // ---------------------------------------------------------------- helpers

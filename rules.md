@@ -156,8 +156,8 @@ instead: a property every element of a type must have, or a connection it must h
 
 ### Element rules
 
-A rule with `"requiredLink"` or `"realName"`, or with `"requiredProperties"` but no
-`"connectionType"`, is an **element rule**. It checks each element of `elementType` drawn on the view:
+A rule with `"requiredLink"`, `"realName"` or a `change-type` fix, or with
+`"requiredProperties"` but no `"connectionType"`, is an **element rule**. It checks each element of `elementType` drawn on the view:
 
 ```json
 {
@@ -181,10 +181,11 @@ A rule with `"requiredLink"` or `"realName"`, or with `"requiredProperties"` but
 | `requiredProperties` | at least one of the three | Property names each element must have. A property that is there with an empty value counts as missing. |
 | `requiredLink` | at least one of the three | A connection each element must have **on the view**: `connectionType` (written as for connection rules, `"any"` included) to or from an element of `elementType`. Either direction counts. A relationship that exists in the model but isn't drawn on the view doesn't count. |
 | `realName` | at least one of the three | `true`: each element must have a real name (see [Default names](#default-names)). |
+| `fix` | no | Only a [Change type](#change-type) fix. With none of the three checks above, the rule lists every element of `elementType` on the view, to change its type. |
 | `severity`, `reason`, `description` | no | As for connection rules. |
 
 An element rule can't have `connectionType`, `targetElementType`, `targetProperties`,
-`connectionProperties` or a `fix`. The window shows one row per element and rule, with
+`connectionProperties`, or a fix other than Change type. The window shows one row per element and rule, with
 what the element lacks (e.g. `CRM: no Owner property` or `CRM service: not linked to
 application component on the view`) and the views where it lacks it.
 
@@ -273,7 +274,7 @@ Each fix is one step on Archi's undo stack: **Edit > Undo** reverts it.
 
 ## Fixes
 
-`fix` is optional. Its `type` is one of the four below; the display names (`"Update
+`fix` is optional. Its `type` is one of the five below; the display names (`"Update
 property"`) are accepted too.
 
 ### Remove
@@ -359,6 +360,38 @@ target when they are in different containers), with the two new connections.
 
 A relationship that other relationships are connected to can't be removed, changed or
 moved automatically. The window says so; fix it by hand.
+
+### Change type
+
+```json
+{
+  "elementType": "business-role",
+  "severity": "info",
+  "reason": "Use a business actor instead of a business role",
+  "fix": { "type": "change-type", "elementType": "business-actor" }
+}
+```
+
+For [element rules](#element-rules) only. Without `requiredProperties`, `requiredLink`
+or `realName`, the rule lists each element of `elementType` on the view (e.g.
+`"Seller" (Business Role): use business actor instead`). With them, only the elements
+that break them are listed, and the fix is offered on those rows.
+
+The fix changes the element to `elementType` (one element type, not a group). It keeps:
+
+* the element's id, name, documentation, properties and features, so links to it from
+  outside Archi still find it;
+* its folder, when that folder is in the new type's top folder (e.g. a role in
+  Business/People stays there as an actor), and otherwise moves it to that top folder;
+* its relationships. When ArchiMate doesn't allow a relationship with the new type (an
+  actor can't be assigned to another actor), the relationship changes to the closest
+  type allowed (as "Import into other model" does for Archi 3 relationships), and the
+  window says so;
+* its figures on every view, at the same place and size.
+
+A specialization of the old type is not kept. A relationship that has to change type
+and has other relationships connected to it can't be changed automatically: the window
+says so; fix it by hand.
 
 ## Examples
 
