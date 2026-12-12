@@ -263,3 +263,15 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   one is for, and questions whose answers set (or remove) properties, the name (`$name`) or the documentation
   (`$documentation`) and can jump to another question, or ask for a value to type. A summary shows each property's
   current and new value before anything is set; Edit > Undo reverts it. See `find-my-properties.md`.
+* Required properties and links (model): a rule in `config/model/rules/` can check what is missing. An element rule
+  (`"requiredProperties"` and/or `"requiredLink"`) checks each element of a type drawn on the view: the properties it
+  must have (an empty value counts as missing), and a connection it must have on the view to or from an element of a
+  given type. On a connection rule, `"requiredProperties"` matches relationships missing a property, and
+  `"connectionProperties"` matches on the relationship's own properties. Property keys now ignore upper and lower
+  case. See `rules.md`.
+* Default names (model): an element rule with `"realName": true` lists the elements drawn on a view that have no name
+  or Archi's default name for a new element (e.g. "Application Component"), also with " (copy)" appended by copy and
+  paste, so they get renamed. It is added to every sample rule file. See `rules.md`.
+* Rule property values (model): in `config/model/rules/`, a property's `"value"` can be `null` (the element has no
+  value) or an array of values, any of which matches, e.g. `["Existing", null]`. The Update property fix can set
+  `"element": "both"`, and a fix that sets the status updates the status notes. See `rules.md`.

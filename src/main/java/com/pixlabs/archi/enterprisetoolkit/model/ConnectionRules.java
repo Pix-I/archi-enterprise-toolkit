@@ -22,6 +22,7 @@ import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.IDiagramModelArchimateConnection;
 import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IJunction;
 import com.archimatetool.model.IProperties;
 import com.archimatetool.model.IProperty;
 
@@ -38,7 +39,11 @@ import com.archimatetool.model.IProperty;
  * (info, warning or error) and, when the rule has one, a fix (see {@link RuleFixes}).
  * <p>
  * A view rule ({@link ViewRule}) checks the whole view instead: how many elements of some
- * types it may hold (e.g. at most 9 application components).
+ * types it may hold (e.g. at most 9 application components). An element rule
+ * ({@link ElementRule}) checks each element drawn on the view: the properties it must have,
+ * or a connection it must have on the view.
+ * <p>
+ * Property keys are compared ignoring upper and lower case; values exactly.
  */
 public final class ConnectionRules {
 
@@ -53,7 +58,28 @@ public final class ConnectionRules {
         }
     }
 
-    public record Property(String key, String value) {
+    /**
+     * A property a rule matches: the key, and the values that match. none: having no value
+     * also matches (no property with that key, or only empty ones).
+     */
+    public record Property(String key, List<String> values, boolean none) {
+
+        public Property(String key, String value) {
+            this(key, List.of(value), false);
+        }
+
+        boolean matches(IProperties object) {
+            boolean anyValue = false;
+            for(IProperty actual : object.getProperties()) {
+                if(key.equalsIgnoreCase(actual.getKey())) {
+                    if(values.contains(actual.getValue())) {
+                        return true;
+                    }
+                    anyValue |= actual.getValue() != null && !actual.getValue().isBlank();
+                }
+            }
+            return none && !anyValue;
+        }
     }
 
     public enum FixType {
@@ -90,8 +116,14 @@ public final class ConnectionRules {
             String name, String elementType, String sourceRelationship, String targetRelationship) {
     }
 
+    /**
+     * A connection rule. connectionProperties: properties the relationship must all have to
+     * match. requiredProperties: when not empty, the rule matches only relationships missing
+     * one of these properties (absent or empty).
+     */
     public record Rule(int number, Set<String> sourceTypes, Set<String> relationships, Set<String> targetTypes,
-            List<Property> sourceProperties, List<Property> targetProperties, Severity severity, String reason, Fix fix) {
+            List<Property> sourceProperties, List<Property> targetProperties, List<Property> connectionProperties,
+            List<String> requiredProperties, Severity severity, String reason, Fix fix) {
 
         boolean matches(IArchimateRelationship relationship) {
             return relationships.contains(relationship.eClass().getName())
@@ -100,24 +132,142 @@ public final class ConnectionRules {
                     && sourceTypes.contains(source.eClass().getName())
                     && targetTypes.contains(target.eClass().getName())
                     && hasAll(source, sourceProperties)
-                    && hasAll(target, targetProperties);
+                    && hasAll(target, targetProperties)
+                    && hasAll(relationship, connectionProperties)
+                    && (requiredProperties.isEmpty() || !missing(relationship, requiredProperties).isEmpty());
         }
 
         static boolean hasAll(IProperties element, List<Property> wanted) {
             for(Property property : wanted) {
-                boolean found = false;
-                for(IProperty actual : element.getProperties()) {
-                    if(property.key().equals(actual.getKey()) && property.value().equals(actual.getValue())) {
-                        found = true;
-                        break;
-                    }
-                }
-                if(!found) {
+                if(!property.matches(element)) {
                     return false;
                 }
             }
             return true;
         }
+
+        /** The keys the object lacks: no property with that key, or only empty values. */
+        static List<String> missing(IProperties object, List<String> keys) {
+            List<String> missing = new ArrayList<>();
+            for(String key : keys) {
+                boolean found = false;
+                for(IProperty actual : object.getProperties()) {
+                    if(key.equalsIgnoreCase(actual.getKey()) && actual.getValue() != null && !actual.getValue().isBlank()) {
+                        found = true;
+                        break;
+                    }
+                }
+                if(!found) {
+                    missing.add(key);
+                }
+            }
+            return missing;
+        }
+    }
+
+    /** A connection an element must have on the view: one of these relationships, to or from an element of these types. */
+    public record Link(Set<String> relationships, Set<String> types) {
+    }
+
+    /**
+     * An element rule: each element of these types (with all these properties) drawn on the
+     * view must have the required properties, the required link when there is one, and a real
+     * name when realName is set (see {@link ConnectionRules#defaultName}).
+     */
+    public record ElementRule(int number, Set<String> types, List<Property> properties, List<String> requiredProperties,
+            Link requiredLink, boolean realName, Severity severity, String reason) {
+
+        boolean applies(IArchimateElement element) {
+            return types.contains(element.eClass().getName()) && Rule.hasAll(element, properties);
+        }
+
+        /** What the element lacks, e.g. "no Owner property", or null when it breaks nothing. */
+        String broken(IArchimateElement element, Set<IArchimateRelationship> drawn) {
+            List<String> problems = new ArrayList<>();
+            if(realName && !(element instanceof IJunction)) {
+                String name = element.getName() == null ? "" : element.getName().trim();
+                if(name.isEmpty()) {
+                    problems.add("no name");
+                }
+                else if(defaultName(element, name)) {
+                    problems.add("default name, rename it");
+                }
+            }
+            List<String> missing = Rule.missing(element, requiredProperties);
+            if(!missing.isEmpty()) {
+                problems.add("no " + String.join(", ", missing) + (missing.size() == 1 ? " property" : " properties"));
+            }
+            if(requiredLink != null && drawn.stream().noneMatch(r -> linked(element, r))) {
+                problems.add(requiredLink.types().size() <= 3
+                        ? "not linked to " + String.join(" or ", requiredLink.types().stream().sorted()
+                                .map(t -> t.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase()).toList()) + " on the view"
+                        : "not linked as required on the view");
+            }
+            return problems.isEmpty() ? null : String.join("; ", problems);
+        }
+
+        private boolean linked(IArchimateElement element, IArchimateRelationship relationship) {
+            if(!requiredLink.relationships().contains(relationship.eClass().getName())) {
+                return false;
+            }
+            return (relationship.getSource() == element && requiredLink.types().contains(relationship.getTarget().eClass().getName()))
+                    || (relationship.getTarget() == element && requiredLink.types().contains(relationship.getSource().eClass().getName()));
+        }
+    }
+
+    /** " (copy)", appended by Archi to a pasted or duplicated element's name, any number of times. */
+    private static final java.util.regex.Pattern COPIES = java.util.regex.Pattern.compile("(\\s*\\(copy\\))+$", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** Element type name -> its lower-case default names: "application component", and Archi's own (translated) name. */
+    private static Map<String, Set<String>> defaultNames;
+
+    /**
+     * Whether the name is the default name Archi gives a new element ("Application Component",
+     * "Node"...), upper and lower case ignored, with or without " (copy)" appended (once or
+     * more). The element's own type's default name always counts; another type's only when it
+     * has several words ("Application Component", kept when an element's type is changed), so
+     * a business object can still be called "Contract" or "Product".
+     */
+    static boolean defaultName(IArchimateElement element, String name) {
+        String stripped = COPIES.matcher(name.trim()).replaceAll("").trim().toLowerCase();
+        if(stripped.isEmpty()) {
+            return true; // a copy of an element without a name: "(copy)"
+        }
+        for(Map.Entry<String, Set<String>> type : defaultNames().entrySet()) {
+            if(type.getValue().contains(stripped) && (type.getKey().equals(element.eClass().getName()) || stripped.contains(" "))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static synchronized Map<String, Set<String>> defaultNames() {
+        if(defaultNames == null) {
+            Map<String, Set<String>> names = new LinkedHashMap<>();
+            for(org.eclipse.emf.ecore.EClassifier classifier : com.archimatetool.model.IArchimatePackage.eINSTANCE.getEClassifiers()) {
+                if(classifier instanceof org.eclipse.emf.ecore.EClass eClass && !eClass.isAbstract()
+                        && com.archimatetool.model.IArchimatePackage.eINSTANCE.getArchimateElement().isSuperTypeOf(eClass)) {
+                    Set<String> ofType = new java.util.HashSet<>();
+                    ofType.add(eClass.getName().replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase());
+                    try {
+                        String label = com.archimatetool.editor.ui.ArchiLabelProvider.INSTANCE.getDefaultName(eClass);
+                        if(label != null && !label.isBlank()) {
+                            ofType.add(label.trim().toLowerCase());
+                        }
+                    }
+                    catch(Throwable notRunningInArchi) {
+                        // outside Archi (tests): the English name above
+                    }
+                    names.put(eClass.getName(), Set.copyOf(ofType));
+                }
+            }
+            defaultNames = Collections.unmodifiableMap(names);
+        }
+        return defaultNames;
+    }
+
+    /** An element rule broken by an element drawn on a view, and what the element lacks. */
+    public record ElementFinding(IArchimateElement element, ElementRule rule, String problem) {
     }
 
     /**
@@ -153,7 +303,8 @@ public final class ConnectionRules {
     }
 
     /** The broken rules on one view, checked against a diagram type. */
-    public record ViewResult(IArchimateDiagramModel view, String diagramType, List<Finding> findings, List<ViewFinding> viewFindings) {
+    public record ViewResult(IArchimateDiagramModel view, String diagramType, List<Finding> findings, List<ViewFinding> viewFindings,
+            List<ElementFinding> elementFindings) {
     }
 
     private static ConnectionRules instance;
@@ -162,14 +313,18 @@ public final class ConnectionRules {
     private final Map<String, List<Rule>> diagramTypes;
     /** Diagram type name -> its view rules, in file order. */
     private final Map<String, List<ViewRule>> viewRules;
+    /** Diagram type name -> its element rules, in file order. */
+    private final Map<String, List<ElementRule>> elementRules;
 
     ConnectionRules(Map<String, List<Rule>> diagramTypes) {
-        this(diagramTypes, Map.of());
+        this(diagramTypes, Map.of(), Map.of());
     }
 
-    ConnectionRules(Map<String, List<Rule>> diagramTypes, Map<String, List<ViewRule>> viewRules) {
+    ConnectionRules(Map<String, List<Rule>> diagramTypes, Map<String, List<ViewRule>> viewRules,
+            Map<String, List<ElementRule>> elementRules) {
         this.diagramTypes = Collections.unmodifiableMap(new LinkedHashMap<>(diagramTypes));
         this.viewRules = Collections.unmodifiableMap(new LinkedHashMap<>(viewRules));
+        this.elementRules = Collections.unmodifiableMap(new LinkedHashMap<>(elementRules));
     }
 
     /** The rules built into this bundle (read once). */
@@ -190,6 +345,7 @@ public final class ConnectionRules {
             Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
             Map<String, List<Rule>> diagramTypes = new LinkedHashMap<>();
             Map<String, List<ViewRule>> viewRules = new LinkedHashMap<>();
+            Map<String, List<ElementRule>> elementRules = new LinkedHashMap<>();
             for(Element diagramType : children(root, "diagramType")) {
                 List<Rule> rules = new ArrayList<>();
                 for(Element rule : children(diagramType, "rule")) {
@@ -200,6 +356,8 @@ public final class ConnectionRules {
                             Set.of(rule.getAttribute("targetTypes").split(" ")),
                             properties(rule, "source"),
                             properties(rule, "target"),
+                            properties(rule, "connection"),
+                            required(rule),
                             Severity.valueOf(rule.getAttribute("severity").toUpperCase()),
                             rule.hasAttribute("reason") ? rule.getAttribute("reason") : null,
                             fix(rule)));
@@ -215,10 +373,25 @@ public final class ConnectionRules {
                             Severity.valueOf(rule.getAttribute("severity").toUpperCase()),
                             rule.hasAttribute("reason") ? rule.getAttribute("reason") : null));
                 }
+                List<ElementRule> elementRulesOfType = new ArrayList<>();
+                for(Element rule : children(diagramType, "elementRule")) {
+                    List<Element> links = children(rule, "link");
+                    elementRulesOfType.add(new ElementRule(
+                            Integer.parseInt(rule.getAttribute("number")),
+                            Set.of(rule.getAttribute("types").split(" ")),
+                            properties(rule, "source"),
+                            required(rule),
+                            links.isEmpty() ? null : new Link(Set.of(links.get(0).getAttribute("relationships").split(" ")),
+                                    Set.of(links.get(0).getAttribute("types").split(" "))),
+                            "true".equals(rule.getAttribute("realName")),
+                            Severity.valueOf(rule.getAttribute("severity").toUpperCase()),
+                            rule.hasAttribute("reason") ? rule.getAttribute("reason") : null));
+                }
                 diagramTypes.put(diagramType.getAttribute("name"), List.copyOf(rules));
                 viewRules.put(diagramType.getAttribute("name"), List.copyOf(viewRulesOfType));
+                elementRules.put(diagramType.getAttribute("name"), List.copyOf(elementRulesOfType));
             }
-            return new ConnectionRules(diagramTypes, viewRules);
+            return new ConnectionRules(diagramTypes, viewRules, elementRules);
         }
     }
 
@@ -249,7 +422,18 @@ public final class ConnectionRules {
     }
 
     private static List<Property> properties(Element rule, String end) {
-        return children(rule, end).stream().map(e -> new Property(e.getAttribute("key"), e.getAttribute("value"))).toList();
+        return children(rule, end).stream().map(e -> {
+            List<String> values = new ArrayList<>();
+            if(e.hasAttribute("value")) {
+                values.add(e.getAttribute("value"));
+            }
+            children(e, "value").forEach(v -> values.add(v.getTextContent()));
+            return new Property(e.getAttribute("key"), List.copyOf(values), "true".equals(e.getAttribute("none")));
+        }).toList();
+    }
+
+    private static List<String> required(Element rule) {
+        return children(rule, "required").stream().map(e -> e.getAttribute("key")).toList();
     }
 
     public boolean isEmpty() {
@@ -270,6 +454,12 @@ public final class ConnectionRules {
     /** The view rules for a diagram type (empty when it has none). */
     public List<ViewRule> viewRulesFor(String diagramType) {
         List<ViewRule> rules = diagramType == null ? null : viewRules.get(diagramType);
+        return rules == null ? List.of() : rules;
+    }
+
+    /** The element rules for a diagram type (empty when it has none). */
+    public List<ElementRule> elementRulesFor(String diagramType) {
+        List<ElementRule> rules = diagramType == null ? null : elementRules.get(diagramType);
         return rules == null ? List.of() : rules;
     }
 
@@ -309,6 +499,15 @@ public final class ConnectionRules {
                 viewFindings.add(new ViewFinding(rule, count));
             }
         }
-        return new ViewResult(view, diagramType, List.copyOf(findings), List.copyOf(viewFindings));
+        List<ElementFinding> elementFindings = new ArrayList<>();
+        for(ElementRule rule : elementRulesFor(diagramType)) {
+            for(IArchimateElement element : elements) {
+                String problem = rule.applies(element) ? rule.broken(element, relationships) : null;
+                if(problem != null) {
+                    elementFindings.add(new ElementFinding(element, rule, problem));
+                }
+            }
+        }
+        return new ViewResult(view, diagramType, List.copyOf(findings), List.copyOf(viewFindings), List.copyOf(elementFindings));
     }
 }

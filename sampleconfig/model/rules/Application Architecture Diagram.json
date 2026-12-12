@@ -95,5 +95,19 @@
     "severity": "warning",
     "reason": "More than 9 application components: the view is becoming too complex, split it",
     "description": "A view rule: it counts the application components on the whole view (each one once, even when drawn twice)."
+  },
+  {
+    "elementType": "application-component",
+    "requiredProperties": ["Owner"],
+    "severity": "info",
+    "reason": "An application component should have an Owner",
+    "description": "An element rule: lists each component drawn on the view that has no Owner property, or an empty one."
+  },
+  {
+    "elementType": "any",
+    "realName": true,
+    "severity": "error",
+    "reason": "Default names aren't allowed: rename the element to a real name",
+    "description": "Flags elements with no name or Archi's default name for a new element (e.g. \"Application Component\"), also with \" (copy)\" appended by copy and paste. Junctions aren't checked."
   }
 ]

@@ -13,5 +13,12 @@
     "severity": "info",
     "reason": "This role is out of scope",
     "description": "Information only: highlights actors serving roles that are out of scope, for review."
+  },
+  {
+    "elementType": "any",
+    "realName": true,
+    "severity": "error",
+    "reason": "Default names aren't allowed: rename the element to a real name",
+    "description": "Flags elements with no name or Archi's default name for a new element (e.g. \"Application Component\"), also with \" (copy)\" appended by copy and paste. Junctions aren't checked."
   }
 ]

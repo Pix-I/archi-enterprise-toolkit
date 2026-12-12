@@ -15,6 +15,10 @@
           <viewRule number="2" types="ApplicationComponent" max="9" severity="warning" reason="...">
              <source key="Status" value="New"/>
           </viewRule>
+          <elementRule number="3" types="ApplicationService" severity="error" reason="...">
+             <required key="Owner"/>
+             <link relationships="RealizationRelationship" types="ApplicationComponent"/>
+          </elementRule>
        </diagramType>
     </rules>
 
@@ -38,6 +42,18 @@
   types (each element once, however often it is drawn) a view may hold:
       { "count": "application-component", "max": 9, "min": 1, "elementProperties": [...],
         "severity": "warning", "reason": "...", "description": "..." }
+
+  A connection rule can also have "connectionProperties" (properties the relationship must
+  have to match, written <connection key value/>) and "requiredProperties" (it then
+  matches only relationships missing one of these keys, written <required key/>).
+
+  A rule with "requiredLink", or with "requiredProperties" but no "connectionType", is an
+  element rule: each element of "elementType" drawn on the view must have the properties,
+  and a connection on the view to or from an element of the link's type, and with
+  "realName": true a real name (not empty, not a type's default name such as
+  "Application Component", even with " (copy)" appended; written realName="true"):
+      { "elementType": "application-service", "requiredProperties": ["Owner"],
+        "requiredLink": { "connectionType": "realization", "elementType": "application-component" } }
   It needs "max" or "min" (whole numbers), and can't have the connection rule fields.
 
   Each other rule describes a connection that breaks the rules. Element types take Archi
@@ -205,8 +221,8 @@
                </xsl:when>
                <xsl:when test="$type = 'update-property'">
                   <xsl:variable name="element" select="lower-case(normalize-space(string(($fix?element, 'source')[1])))"/>
-                  <xsl:if test="not($element = ('source', 'target'))">
-                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> "element" must be "source" or "target".</xsl:message>
+                  <xsl:if test="not($element = ('source', 'target', 'both'))">
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> "element" must be "source", "target" or "both".</xsl:message>
                   </xsl:if>
                   <xsl:attribute name="element" select="$element"/>
                   <xsl:attribute name="key" select="normalize-space(f:text($fix?key, $where || ' key', true()))"/>
@@ -259,15 +275,59 @@
          <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an array of { "key": ..., "value": ... } objects.</xsl:message>
       </xsl:if>
       <xsl:for-each select="$value?*">
+         <!-- "value": a text; null (no value: the property is missing or empty); or an array of
+              these, any of which matches. JSON null is the empty sequence. -->
+         <xsl:variable name="alternatives" as="array(*)?" select="if (. instance of map(*) and .?value instance of array(*)) then .?value
+                       else if (. instance of map(*) and map:contains(., 'value')) then [.?value] else ()"/>
          <xsl:if test="not(. instance of map(*)) or not(.?key instance of xs:string) or normalize-space(.?key) = ''
-                       or not(.?value instance of xs:string)">
-            <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an array of { "key": ..., "value": ... } objects with text values.</xsl:message>
+                       or empty($alternatives) or array:size($alternatives) = 0
+                       or (some $i in 1 to array:size($alternatives) satisfies
+                            (exists($alternatives($i)) and not($alternatives($i) instance of xs:string)))">
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an array of { "key": ..., "value": ... } objects. A value is a text, null (no value), or an array of these, e.g. ["Existing", null].</xsl:message>
          </xsl:if>
          <xsl:element name="{$end}">
             <xsl:attribute name="key" select="normalize-space(.?key)"/>
-            <xsl:attribute name="value" select=".?value"/>
+            <xsl:variable name="texts" select="for $i in 1 to array:size($alternatives) return $alternatives($i)"/>
+            <xsl:if test="some $i in 1 to array:size($alternatives) satisfies empty($alternatives($i))">
+               <xsl:attribute name="none" select="'true'"/>
+            </xsl:if>
+            <xsl:choose>
+               <xsl:when test="count($texts) = 1 and array:size($alternatives) = 1">
+                  <xsl:attribute name="value" select="$texts"/>
+               </xsl:when>
+               <xsl:otherwise>
+                  <xsl:for-each select="$texts"><value><xsl:value-of select="."/></value></xsl:for-each>
+               </xsl:otherwise>
+            </xsl:choose>
          </xsl:element>
       </xsl:for-each>
+   </xsl:function>
+
+   <!-- requiredProperties: an array of property keys -->
+   <xsl:function name="f:required" as="element()*">
+      <xsl:param name="value"/>
+      <xsl:param name="where" as="xs:string"/>
+      <xsl:if test="exists($value) and (not($value instance of array(*)) or array:size($value) = 0
+                    or (some $k in $value?* satisfies (not($k instance of xs:string) or normalize-space($k) = '')))">
+         <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an array of property names, e.g. ["Owner"].</xsl:message>
+      </xsl:if>
+      <xsl:for-each select="$value?*">
+         <required key="{normalize-space(.)}"/>
+      </xsl:for-each>
+   </xsl:function>
+
+   <!-- requiredLink: { "connectionType": ..., "elementType": ... } -->
+   <xsl:function name="f:link" as="element()?">
+      <xsl:param name="value"/>
+      <xsl:param name="where" as="xs:string"/>
+      <xsl:if test="exists($value)">
+         <xsl:if test="not($value instance of map(*)) or empty($value?connectionType) or empty($value?elementType)
+                       or (some $k in map:keys($value) satisfies not($k = ('connectionType', 'elementType')))">
+            <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be { "connectionType": ..., "elementType": ... }: the connection the element must have on the view, and the type of the element at its other end.</xsl:message>
+         </xsl:if>
+         <link relationships="{f:relationships($value?connectionType, $where || ' connectionType')}"
+               types="{f:elementTypes($value?elementType, $where || ' elementType')}"/>
+      </xsl:if>
    </xsl:function>
 
    <xsl:template match="/">
@@ -325,7 +385,7 @@
                   <xsl:choose>
                   <xsl:when test="map:contains(., 'count')">
                      <!-- a view rule: how many elements of these types the view may hold -->
-                     <xsl:for-each select="('elementType', 'connectionType', 'targetElementType', 'targetProperties', 'fix')[map:contains(current(), .)]">
+                     <xsl:for-each select="('elementType', 'connectionType', 'targetElementType', 'targetProperties', 'connectionProperties', 'requiredProperties', 'requiredLink', 'realName', 'fix')[map:contains(current(), .)]">
                         <xsl:message terminate="yes"><xsl:value-of select="$where"/> is a view rule (it has "count"), so it can't have "<xsl:value-of select="."/>". A view rule has "count", "min" and/or "max", and optionally "elementProperties", "severity", "reason" and "description".</xsl:message>
                      </xsl:for-each>
                      <xsl:variable name="min" select="f:limit(.?min, $where || ' min')"/>
@@ -345,6 +405,27 @@
                         <xsl:sequence select="f:properties(.?elementProperties, 'source', $where || ' elementProperties')"/>
                      </viewRule>
                   </xsl:when>
+                  <xsl:when test="map:contains(., 'requiredLink') or map:contains(., 'realName') or (map:contains(., 'requiredProperties') and not(map:contains(., 'connectionType')))">
+                     <!-- an element rule: what each element drawn on the view must have -->
+                     <xsl:for-each select="('connectionType', 'targetElementType', 'targetProperties', 'connectionProperties', 'fix')[map:contains(current(), .)]">
+                        <xsl:message terminate="yes"><xsl:value-of select="$where"/> is an element rule (it has "requiredLink", "realName", or "requiredProperties" without "connectionType"), so it can't have "<xsl:value-of select="."/>". An element rule has "elementType", one or more of "requiredProperties", "requiredLink" and "realName", and optionally "elementProperties", "severity", "reason" and "description".</xsl:message>
+                     </xsl:for-each>
+                     <xsl:if test="map:contains(., 'realName') and not(.?realName instance of xs:boolean)">
+                        <xsl:message terminate="yes"><xsl:value-of select="$where"/> "realName" must be true or false (without quotes).</xsl:message>
+                     </xsl:if>
+                     <xsl:if test="not(.?realName = true()) and empty(.?requiredProperties) and empty(.?requiredLink)">
+                        <xsl:message terminate="yes"><xsl:value-of select="$where"/> checks nothing: an element rule needs "requiredProperties", "requiredLink" or "realName": true.</xsl:message>
+                     </xsl:if>
+                     <elementRule number="{$n}" types="{f:elementTypes(.?elementType, $where || ' elementType')}" severity="{$severity}">
+                        <xsl:if test=".?realName = true()"><xsl:attribute name="realName" select="'true'"/></xsl:if>
+                        <xsl:if test="exists(.?reason)">
+                           <xsl:attribute name="reason" select="normalize-space(.?reason)"/>
+                        </xsl:if>
+                        <xsl:sequence select="f:properties(.?elementProperties, 'source', $where || ' elementProperties')"/>
+                        <xsl:sequence select="f:required(.?requiredProperties, $where || ' requiredProperties')"/>
+                        <xsl:sequence select="f:link(.?requiredLink, $where || ' requiredLink')"/>
+                     </elementRule>
+                  </xsl:when>
                   <xsl:otherwise>
                   <rule number="{$n}"
                         sourceTypes="{f:elementTypes(.?elementType, $where || ' elementType')}"
@@ -356,6 +437,8 @@
                      </xsl:if>
                      <xsl:sequence select="f:properties(.?elementProperties, 'source', $where || ' elementProperties')"/>
                      <xsl:sequence select="f:properties(.?targetProperties, 'target', $where || ' targetProperties')"/>
+                     <xsl:sequence select="f:properties(.?connectionProperties, 'connection', $where || ' connectionProperties')"/>
+                     <xsl:sequence select="f:required(.?requiredProperties, $where || ' requiredProperties')"/>
                      <xsl:sequence select="f:fix(.?fix, $where || ' fix')"/>
                   </rule>
                   </xsl:otherwise>

@@ -60,6 +60,18 @@ on a view when all of these hold:
 | `connectionType` | yes | The type of the relationship. |
 | `targetElementType` | yes | The type of the relationship's target element. |
 | `targetProperties` | no | Properties the target element must all have. |
+| `connectionProperties` | no | Properties the relationship itself must all have, e.g. `[ { "key": "Protocol", "value": "REST" } ]`. |
+| `requiredProperties` | no | Property names, e.g. `["Protocol"]`. The rule then matches only relationships **missing** one of them (see [Required properties and links](#required-properties-and-links)). |
+
+Property keys are compared ignoring upper and lower case (`Owner` and `owner` are the
+same key); values must match exactly.
+
+A property's `"value"` can be:
+
+* a text: `{ "key": "Status", "value": "New" }`;
+* `null`, for no value: the element doesn't have the property, or only an empty one;
+* an array of these, any of which matches: `{ "key": "Status", "value": ["Existing", null] }`
+  matches an element whose Status is Existing, or that has no Status.
 
 Rules are one way: from the source element to the target element. To forbid both
 directions, write two rules (see the business and technology layer example below).
@@ -137,6 +149,108 @@ More examples:
 * At least one application component: `{ "count": "application-component", "min": 1 }`.
 * No elements to be deleted: `{ "count": "any", "elementProperties": [ { "key": "Status", "value": "To be deleted" } ], "max": 0 }`.
 
+## Required properties and links
+
+The rules above describe what is wrong. Some checks are about what is **missing**
+instead: a property every element of a type must have, or a connection it must have.
+
+### Element rules
+
+A rule with `"requiredLink"` or `"realName"`, or with `"requiredProperties"` but no
+`"connectionType"`, is an **element rule**. It checks each element of `elementType` drawn on the view:
+
+```json
+{
+  "elementType": "application-component",
+  "requiredProperties": ["Owner"],
+  "severity": "warning",
+  "reason": "Every application component needs an owner"
+},
+{
+  "elementType": "application-service",
+  "requiredLink": { "connectionType": "realization", "elementType": "application-component" },
+  "severity": "error",
+  "reason": "A service is realized by a component on the view"
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `elementType` | yes | The element types to check, written as for connection rules. |
+| `elementProperties` | no | Check only the elements that have all these properties. |
+| `requiredProperties` | at least one of the three | Property names each element must have. A property that is there with an empty value counts as missing. |
+| `requiredLink` | at least one of the three | A connection each element must have **on the view**: `connectionType` (written as for connection rules, `"any"` included) to or from an element of `elementType`. Either direction counts. A relationship that exists in the model but isn't drawn on the view doesn't count. |
+| `realName` | at least one of the three | `true`: each element must have a real name (see [Default names](#default-names)). |
+| `severity`, `reason`, `description` | no | As for connection rules. |
+
+An element rule can't have `connectionType`, `targetElementType`, `targetProperties`,
+`connectionProperties` or a `fix`. The window shows one row per element and rule, with
+what the element lacks (e.g. `CRM: no Owner property` or `CRM service: not linked to
+application component on the view`) and the views where it lacks it.
+
+### Default names
+
+With `"realName": true`, an element rule lists the elements that still have no real
+name:
+
+* no name, or only spaces;
+* the name Archi gives a new element, such as `Application Component` or `Node`;
+* either of these with ` (copy)` appended, once or more, as Archi does when you copy
+  and paste or duplicate an element: `Application Component (copy)`, `Node (copy) (copy)`
+  or `(copy)` alone.
+
+Upper and lower case don't matter. The element's own type's default name always counts.
+Another type's default name counts only when it has several words, so a node still
+called `Application Component` after its type was changed is listed, but a business
+object called `Contract` or `Product` is not. `CRM (copy)` is not listed: it is a real
+name. Junctions are never checked, because they have no name. In Archi, the default
+names are read from Archi itself, so a translated Archi's names count too.
+
+```json
+{
+  "elementType": "any",
+  "realName": true,
+  "severity": "error",
+  "reason": "Default names aren't allowed: rename the element to a real name"
+}
+```
+
+Every sample rule file ends with this rule. Its row reads, for example,
+`"Application Component (copy)" (Application Component): default name, rename it`.
+
+### Required properties on connections
+
+On a connection rule, `requiredProperties` makes the rule match only the relationships
+that are missing one of these properties. This checks that every flow has a protocol:
+
+```json
+{
+  "elementType": "any",
+  "connectionType": ["flow", "serving", "triggering"],
+  "targetElementType": "any",
+  "requiredProperties": ["Protocol"],
+  "severity": "warning",
+  "reason": "A connection must say which protocol it uses"
+}
+```
+
+A connection rule can also match on the relationship's own properties with
+`connectionProperties`, for example a REST connection that triggers something it
+shouldn't:
+
+```json
+{
+  "elementType": "any",
+  "connectionType": "triggering",
+  "connectionProperties": [ { "key": "Protocol", "value": "REST" } ],
+  "targetElementType": "application-process",
+  "severity": "error"
+}
+```
+
+Connection rules keep their fixes (an `update-property` fix can then ask for the missing
+value on the source or target element, not on the relationship).
+
 ## The broken rules window
 
 The window lists one row per broken rule and relationship, and one row per broken view
@@ -145,7 +259,8 @@ rule and view, errors first, then warnings, then info. Each row shows:
 * the severity;
 * the rule's number and reason;
 * the source element, the relationship and the target element; for a view rule, "Whole
-  view" with the count and the limit (e.g. `Whole view: 12 counted (max 9)`);
+  view" with the count and the limit (e.g. `Whole view: 12 counted (max 9)`); for an
+  element rule, the element and what it lacks (e.g. `CRM: no Owner property`);
 * the views the relationship is drawn on;
 * a **Fix** button, when the rule has a fix. Its tooltip says what the fix will do.
 
@@ -178,10 +293,14 @@ Removes the relationship from the model and from every view.
 Asks you for the new value of a property and sets it. The proposed value is `value`, or
 the property's current value when `value` is left out. You can change it before you
 confirm; Cancel changes nothing. The property is added when the element doesn't have it.
+With `"element": "both"`, the source and the target both get the value, in one step.
+
+When `key` is the status property of `config/model/status.json` (e.g. `Status`), the
+status notes follow, as with Set status: the elements' notes are replaced on every view.
 
 | Field | Required | Meaning |
 |---|---|---|
-| `element` | no (default `source`) | Which element to change: `source` or `target`. |
+| `element` | no (default `source`) | Which element to change: `source`, `target` or `both`. |
 | `key` | yes | The property's name. |
 | `value` | no | The value to propose. |
 
@@ -394,5 +513,18 @@ complex (a view rule, see [View rules](#view-rules)).
   "max": 9,
   "severity": "warning",
   "reason": "More than 9 application components: the view is becoming too complex, split it"
+}
+```
+
+**Application components without an Owner** (in `Application Architecture Diagram.json`):
+information only, each component drawn on the view without an Owner property (an element
+rule, see [Required properties and links](#required-properties-and-links)).
+
+```json
+{
+  "elementType": "application-component",
+  "requiredProperties": ["Owner"],
+  "severity": "info",
+  "reason": "An application component should have an Owner"
 }
 ```

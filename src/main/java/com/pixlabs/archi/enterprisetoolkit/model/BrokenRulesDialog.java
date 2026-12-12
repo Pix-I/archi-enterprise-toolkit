@@ -30,6 +30,7 @@ import org.eclipse.swt.widgets.TableItem;
 
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateRelationship;
+import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ElementFinding;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.Finding;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ViewFinding;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ViewRule;
@@ -46,12 +47,13 @@ class BrokenRulesDialog extends Dialog {
 
     /**
      * One broken rule: a relationship, the rule, and the views it is drawn on; or a view rule
-     * (viewFinding) and the view that breaks it (relationship and rule are then null).
+     * (viewFinding) and the view that breaks it; or an element rule (elementFinding) and the
+     * views the element breaks it on. Only one of rule, viewFinding and elementFinding is set.
      */
-    record Row(IArchimateRelationship relationship, Rule rule, ViewFinding viewFinding, Set<String> views) {
+    record Row(IArchimateRelationship relationship, Rule rule, ViewFinding viewFinding, ElementFinding elementFinding, Set<String> views) {
 
         ConnectionRules.Severity severity() {
-            return rule != null ? rule.severity() : viewFinding.rule().severity();
+            return rule != null ? rule.severity() : viewFinding != null ? viewFinding.rule().severity() : elementFinding.rule().severity();
         }
     }
 
@@ -118,12 +120,18 @@ class BrokenRulesDialog extends Dialog {
             if(view.getArchimateModel() == null) {
                 continue; // deleted since
             }
-            for(Finding finding : rules.check(view, diagramType).findings()) {
+            ConnectionRules.ViewResult result = rules.check(view, diagramType);
+            for(Finding finding : result.findings()) {
                 rows.computeIfAbsent(List.of(finding.relationship(), finding.rule()),
-                        k -> new Row(finding.relationship(), finding.rule(), null, new LinkedHashSet<>())).views().add(view.getName());
+                        k -> new Row(finding.relationship(), finding.rule(), null, null, new LinkedHashSet<>())).views().add(view.getName());
             }
-            for(ViewFinding finding : rules.check(view, diagramType).viewFindings()) {
-                rows.put(List.of(view, finding.rule()), new Row(null, null, finding, new LinkedHashSet<>(Set.of(view.getName()))));
+            for(ViewFinding finding : result.viewFindings()) {
+                rows.put(List.of(view, finding.rule()), new Row(null, null, finding, null, new LinkedHashSet<>(Set.of(view.getName()))));
+            }
+            for(ElementFinding finding : result.elementFindings()) {
+                // the same element is one row; a missing link is per view, so its views list where it lacks it
+                rows.computeIfAbsent(List.of(finding.element(), finding.rule(), finding.problem()),
+                        k -> new Row(null, null, null, finding, new LinkedHashSet<>())).views().add(view.getName());
             }
         }
         List<Row> sorted = new ArrayList<>(rows.values());
@@ -168,6 +176,18 @@ class BrokenRulesDialog extends Dialog {
                         viewRule.severity().label(),
                         viewRule.number() + (viewRule.reason() == null || viewRule.reason().isEmpty() ? "" : ": " + viewRule.reason()),
                         "Whole view: " + row.viewFinding().count() + " counted (" + viewRule.limits() + ")",
+                        "",
+                        "",
+                        String.join(", ", row.views()),
+                        "" });
+                continue;
+            }
+            if(row.elementFinding() != null) {
+                ElementFinding finding = row.elementFinding();
+                item.setText(new String[] {
+                        finding.rule().severity().label(),
+                        finding.rule().number() + (finding.rule().reason() == null || finding.rule().reason().isEmpty() ? "" : ": " + finding.rule().reason()),
+                        RuleFixes.label(finding.element()) + ": " + finding.problem(),
                         "",
                         "",
                         String.join(", ", row.views()),

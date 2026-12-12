@@ -78,7 +78,8 @@ final class RuleFixes {
     static String describe(IArchimateRelationship relationship, Fix fix) {
         return switch(fix.type()) {
             case REMOVE -> "Remove this " + type(relationship.eClass()) + " relationship from the model and every view.";
-            case UPDATE_PROPERTY -> "Set the property \"" + fix.key() + "\" of " + label(propertyElement(relationship, fix))
+            case UPDATE_PROPERTY -> "Set the property \"" + fix.key() + "\" of "
+                    + String.join(" and ", propertyElements(relationship, fix).stream().map(RuleFixes::label).toList())
                     + (fix.value() == null ? "" : " (proposed: \"" + fix.value() + "\")") + ".";
             case UPDATE_RELATIONSHIP -> "Change this " + type(relationship.eClass()) + " relationship to "
                     + type(P.getEClassifier(fix.relationship())) + ".";
@@ -88,19 +89,33 @@ final class RuleFixes {
         };
     }
 
-    /** The element an Update property fix changes. */
-    static IArchimateConcept propertyElement(IArchimateRelationship relationship, Fix fix) {
-        return "target".equals(fix.element()) ? relationship.getTarget() : relationship.getSource();
+    /** The elements an Update property fix changes: the source, the target, or both. */
+    static List<IArchimateConcept> propertyElements(IArchimateRelationship relationship, Fix fix) {
+        return switch(fix.element() == null ? "source" : fix.element()) {
+            case "target" -> List.of(relationship.getTarget());
+            case "both" -> List.of(relationship.getSource(), relationship.getTarget());
+            default -> List.of(relationship.getSource());
+        };
     }
 
-    /** The current value of the property an Update property fix changes, or null. */
+    /**
+     * The current value of the property an Update property fix changes, or null when it has
+     * none; with both ends, their values joined with " / " when they differ.
+     */
     static String currentValue(IArchimateRelationship relationship, Fix fix) {
-        for(IProperty property : propertyElement(relationship, fix).getProperties()) {
-            if(Objects.equals(property.getKey(), fix.key())) {
-                return property.getValue();
+        List<String> values = new ArrayList<>();
+        for(IArchimateConcept element : propertyElements(relationship, fix)) {
+            String value = null;
+            for(IProperty property : element.getProperties()) {
+                if(Objects.equals(property.getKey(), fix.key())) {
+                    value = property.getValue();
+                    break;
+                }
             }
+            values.add(value == null ? "(none)" : value);
         }
-        return null;
+        List<String> distinct = values.stream().distinct().toList();
+        return distinct.equals(List.of("(none)")) ? null : String.join(" / ", distinct);
     }
 
     /**
@@ -130,27 +145,34 @@ final class RuleFixes {
     }
 
     private static Planned updateProperty(IArchimateRelationship relationship, Fix fix, String value) {
-        IArchimateConcept element = propertyElement(relationship, fix);
         String newValue = value == null ? "" : value;
         List<EditsCommand.Edit> edits = new ArrayList<>();
-        IProperty existing = null;
-        for(IProperty property : element.getProperties()) {
-            if(Objects.equals(property.getKey(), fix.key())) {
-                existing = property;
-                break;
+        List<IArchimateConcept> elements = propertyElements(relationship, fix);
+        for(IArchimateConcept element : elements) {
+            IProperty existing = null;
+            for(IProperty property : element.getProperties()) {
+                if(Objects.equals(property.getKey(), fix.key())) {
+                    existing = property;
+                    break;
+                }
+            }
+            if(existing != null) {
+                IProperty property = existing;
+                String old = property.getValue();
+                edits.add(new EditsCommand.Edit(() -> property.setValue(newValue), () -> property.setValue(old)));
+            }
+            else {
+                IProperty property = F.createProperty(fix.key(), newValue);
+                edits.add(new EditsCommand.Edit(() -> element.getProperties().add(property), () -> element.getProperties().remove(property)));
             }
         }
-        if(existing != null) {
-            IProperty property = existing;
-            String old = property.getValue();
-            edits.add(new EditsCommand.Edit(() -> property.setValue(newValue), () -> property.setValue(old)));
-        }
-        else {
-            IProperty property = F.createProperty(fix.key(), newValue);
-            edits.add(new EditsCommand.Edit(() -> element.getProperties().add(property), () -> element.getProperties().remove(property)));
+        // Setting the status, as Set status does: the status notes follow, in the same undo step
+        if(fix.key().equals(StatusProperty.get().propertyName())
+                && com.pixlabs.archi.enterprisetoolkit.Features.isEnabled(com.pixlabs.archi.enterprisetoolkit.Features.Feature.STATUS_NOTES)) {
+            edits.addAll(com.pixlabs.archi.enterprisetoolkit.visuals.StatusNotes.load().editsFor(elements, newValue.isEmpty() ? null : newValue));
         }
         return new Planned(new EditsCommand("Update property " + fix.key(), edits),
-                "Set \"" + fix.key() + "\" of " + label(element) + " to \"" + newValue + "\".");
+                "Set \"" + fix.key() + "\" of " + String.join(" and ", elements.stream().map(RuleFixes::label).toList()) + " to \"" + newValue + "\".");
     }
 
     private static Planned updateRelationship(IArchimateRelationship relationship, EClass type) {
