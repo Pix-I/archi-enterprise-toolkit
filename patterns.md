@@ -38,7 +38,7 @@ The templates still work; the model file itself is not changed, so fix it in Arc
 * `pattern`: a pattern, listed in the Apply pattern menu (in the model's order);
 * `technology-stack`: a technology stack, applied by Generate (see
   [Technology stacks](#technology-stacks));
-* `view`: a view template, the frame of every view Generate builds for its diagram type
+* `view`: a view template, the frame of the views New > (diagram type) creates
   (see [View templates](#view-templates)).
 
 A view without a `template` property is skipped, so the patterns model can hold drafts and
@@ -325,10 +325,9 @@ diagram types of `config/model/diagram-types.json` (see `generate.md`). There is
 one per diagram type. It is drawn as the view should start: e.g. the Internet, the DMZ and
 the LAN side by side, a legend note, groups for the layers.
 
-Every view Generate builds of that diagram type gets the template's figures first, at the
-same places and with the same look, whether the view is a copy of another view or empty:
+A view New > (diagram type) creates in the Views folder gets the template's figures, at the
+same places and with the same look (Generate does not use view templates):
 
-* What Generate put on the view (and the technology stacks) moves down, below them.
 * Each element on the template is the model's element of the same type and name (case and
   extra spaces ignored), or a new one. So a fixed `DMZ` is the model's DMZ.
 * An element the new view already shows is not drawn again when the template draws it
@@ -337,7 +336,7 @@ same places and with the same look, whether the view is a copy of another view o
   two elements, or a new one. Groups and notes are copied; images and view references are
   left out.
 
-It is part of the Generate step: Edit > Undo removes it with the view.
+It is part of the New step: Edit > Undo removes it with the view.
 
 The template also frames views created by hand: in the model tree, right-click the Views
 folder (or a folder or view in it) > **New** lists the diagram types after Archi's own

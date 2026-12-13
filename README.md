@@ -547,3 +547,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   folder (or a folder or view in it), creating the folders of init-folder.json there; it left the Archi Toolbox
   submenu. A new Number folders switch in Features (on by default) names each new folder with its position in the
   list, at every level: 1. Context, 2. Business support... Folders already there count with or without their number.
+* Generate skips the view template (model): Generate no longer draws the diagram type's view template (template = view
+  in the patterns model) on the views it creates; technology stacks and patterns are still applied when the rule asks.
+  New > (diagram type) in the Views folder still starts from the view template.
