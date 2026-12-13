@@ -337,3 +337,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Generate set on linked elements (model): a generate rule's `setOnLinked` gives both ends of every relationship it
   creates properties they don't have yet, e.g. Status Modified on new elements and on existing elements a new
   relationship joins. See `generate.md`.
+* Technology stacks (model): a view of the patterns model with the property `template` = `technology-stack` describes
+  how an application whose `{source}` properties it matches is deployed (e.g. its server in the DMZ); Generate applies
+  the stacks to the technical view (`applyTechnologyStacks`), asks which one when several fit, then offers to run
+  Rationalize networking zones. Every pattern view now needs `template` = `pattern`. See `patterns.md`.

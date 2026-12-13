@@ -13,7 +13,9 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import com.archimatetool.model.IArchimateDiagramModel;
+import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
+import com.archimatetool.model.IProperty;
 import com.archimatetool.model.util.ArchimateResourceFactory;
 
 /**
@@ -33,7 +35,43 @@ public final class Patterns {
     public record Pattern(String name, String viewId, String sourceType, String targetType) {
     }
 
+    /** A property a technology stack's {source} has: an element must have it for the template to fit. */
+    public record Match(String key, String value) {
+    }
+
+    /**
+     * A technology stack template: its view in the patterns model, the element type of its
+     * {source}, and the properties an element of that type must have for it to fit.
+     */
+    public record Stack(String name, String viewId, String sourceType, List<Match> match) {
+
+        /**
+         * Whether the template fits the element: same type, and every property of {source}
+         * (name and value case ignored; a comma-separated value fits when one item does).
+         */
+        public boolean fits(IArchimateElement element) {
+            if(!element.eClass().getName().equals(sourceType)) {
+                return false;
+            }
+            for(Match m : match) {
+                boolean found = false;
+                for(IProperty property : element.getProperties()) {
+                    if(m.key().equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip()) && property.getValue() != null) {
+                        for(String item : (property.getValue() + ",").split(",")) {
+                            found |= item.strip().equalsIgnoreCase(m.value()) || property.getValue().strip().equalsIgnoreCase(m.value());
+                        }
+                    }
+                }
+                if(!found) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
     private static List<Pattern> patterns;
+    private static List<Stack> stacks;
     private static IArchimateModel model;
 
     private Patterns() {
@@ -45,6 +83,37 @@ public final class Patterns {
             patterns = load();
         }
         return patterns;
+    }
+
+    /** The technology stack templates built into this bundle, in the model's order (read once). */
+    public static synchronized List<Stack> stacks() throws Exception {
+        if(stacks == null) {
+            stacks = loadStacks();
+        }
+        return stacks;
+    }
+
+    static List<Stack> loadStacks() throws Exception {
+        try(InputStream in = Patterns.class.getResourceAsStream(CONFIG)) {
+            if(in == null) {
+                return List.of();
+            }
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            NodeList nodes = factory.newDocumentBuilder().parse(in).getDocumentElement().getElementsByTagName("stack");
+            List<Stack> result = new ArrayList<>();
+            for(int i = 0; i < nodes.getLength(); i++) {
+                Element stack = (Element)nodes.item(i);
+                List<Match> match = new ArrayList<>();
+                NodeList matches = stack.getElementsByTagName("match");
+                for(int k = 0; k < matches.getLength(); k++) {
+                    Element m = (Element)matches.item(k);
+                    match.add(new Match(m.getAttribute("key"), m.getAttribute("value")));
+                }
+                result.add(new Stack(stack.getAttribute("name"), stack.getAttribute("view"), stack.getAttribute("source"), List.copyOf(match)));
+            }
+            return List.copyOf(result);
+        }
     }
 
     static List<Pattern> load() throws Exception {
@@ -99,6 +168,22 @@ public final class Patterns {
     static synchronized void use(List<Pattern> patterns, IArchimateModel model) {
         Patterns.patterns = patterns;
         Patterns.model = model;
+    }
+
+    /** Replaces the technology stack templates and the patterns model (tests). */
+    static synchronized void useStacks(List<Stack> stacks, IArchimateModel model) {
+        Patterns.stacks = stacks;
+        Patterns.model = model;
+    }
+
+    /** The technology stack template's view in the patterns model. */
+    public static IArchimateDiagramModel view(Stack stack) throws Exception {
+        for(var it = model().eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IArchimateDiagramModel view && stack.viewId().equals(view.getId())) {
+                return view;
+            }
+        }
+        throw new IllegalStateException("The view of the technology stack \"" + stack.name() + "\" is missing from the patterns model.");
     }
 
     /** The pattern's view in the patterns model. */

@@ -65,6 +65,9 @@
                        "properties": [ { "key": "Protocol", "value": "REST" } ] } } ]
   written <add whenTypes whenKey whenValue type name><property key value/>
   <link types relationship name/><trigger types relationship linkedTo><property key value/></trigger></add>.
+  "applyTechnologyStacks" (optional, true or false): the technology stack templates of the
+  patterns model (config/model/patterns.json) are applied to the elements of the new view
+  they fit, written stacks="true".
   "setOnLinked" (optional): both ends of every relationship the rule creates (connect and
   addElements) get these properties when they have no value for them, e.g.
       "setOnLinked": [ { "key": "Status", "value": "Modified" } ]
@@ -152,8 +155,8 @@
                <xsl:if test="not(. instance of map(*))">
                   <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an object.</xsl:message>
                </xsl:if>
-               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'specialize', 'addElements', 'setOnLinked', 'description'))]">
-                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize", "addElements", "setOnLinked" and "description".</xsl:message>
+               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'specialize', 'addElements', 'setOnLinked', 'applyTechnologyStacks', 'description'))]">
+                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize", "addElements", "setOnLinked", "applyTechnologyStacks" and "description".</xsl:message>
                </xsl:for-each>
                <xsl:if test="exists(.?description) and not(.?description instance of xs:string)">
                   <xsl:message terminate="yes"><xsl:value-of select="$where"/> "description" must be text.</xsl:message>
@@ -283,6 +286,10 @@
                      </add>
                   </xsl:for-each>
                </xsl:variable>
+               <xsl:if test="exists(.?applyTechnologyStacks) and not(.?applyTechnologyStacks instance of xs:boolean)">
+                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> "applyTechnologyStacks" must be true or false.</xsl:message>
+               </xsl:if>
+               <xsl:variable name="stacks" select=".?applyTechnologyStacks = true()"/>
                <xsl:variable name="setOnLinked" as="element()*">
                   <xsl:for-each select="f:properties(.?setOnLinked, $where || ' setOnLinked')">
                      <setOnLinked key="{@key}" value="{@value}"/>
@@ -295,6 +302,9 @@
                         <xsl:message terminate="yes"><xsl:value-of select="$where"/>: "<xsl:value-of select="$source"/>" is not connected to "<xsl:value-of select="."/>". Add "<xsl:value-of select="."/>" to the connectedDiagrams of "<xsl:value-of select="$source"/>" in diagram-types.json.</xsl:message>
                      </xsl:if>
                      <generation name="{$name} {$n}" from="{$source}" to="{.}" remove="{$remove}" keep="{$keep}">
+                        <xsl:if test="$stacks">
+                           <xsl:attribute name="stacks" select="'true'"/>
+                        </xsl:if>
                         <xsl:sequence select="$connect, $required, $requiredConnections, $specialize, $add, $setOnLinked"/>
                      </generation>
                   </xsl:for-each>

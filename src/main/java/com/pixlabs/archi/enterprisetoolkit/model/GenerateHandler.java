@@ -133,7 +133,7 @@ public class GenerateHandler extends AbstractHandler {
         }
         // built before asking, so a missing required property stops it straight away
         ViewGenerator.Generated generated = ViewGenerator.build(name, type.name(), generation == null ? null : context.source(), generation,
-                context.selected());
+                context.selected(), (element, fitting) -> chooseStack(shell, TITLE + " " + type.name(), element, fitting));
         if(!generated.complete()) {
             List<String> missing = generated.missing();
             String list = String.join("\n", missing.subList(0, Math.min(20, missing.size())))
@@ -165,7 +165,7 @@ public class GenerateHandler extends AbstractHandler {
             // the view is created; opening it is only a convenience
         }
         // no message when only existing elements were drawn: the view shows them
-        if(!generated.created().isEmpty() || !generated.notes().isEmpty() || !generated.specialized().isEmpty()) {
+        if(!generated.created().isEmpty() || !generated.notes().isEmpty() || !generated.specialized().isEmpty() || !generated.stacks().isEmpty()) {
             StringBuilder report = new StringBuilder();
             if(!generated.specialized().isEmpty()) {
                 String profile = generation.specialize().stream().map(DiagramTypes.Specialize::name).distinct().reduce((a, b) -> a + "\", \"" + b).orElse("");
@@ -175,13 +175,37 @@ public class GenerateHandler extends AbstractHandler {
                 report.append(report.length() == 0 ? "" : "\n\n").append("Created ").append(generated.created().size() == 1 ? "1 element" : generated.created().size() + " elements")
                         .append(", linked on the new view: ").append(String.join(", ", generated.created())).append(".");
             }
+            if(!generated.stacks().isEmpty()) {
+                report.append(report.length() == 0 ? "" : "\n\n").append("Applied the technology stacks: ")
+                        .append(String.join(", ", generated.stacks())).append(".");
+            }
             for(String note : generated.notes()) {
                 report.append(report.length() == 0 ? "" : "\n\n").append(note);
             }
             report.append("\n\nEdit > Undo removes the view and what was created with it.");
             MessageDialog.openInformation(shell, TITLE + " " + type.name(), report.toString());
         }
+        if(!generated.stacks().isEmpty() && MessageDialog.openQuestion(shell, TITLE + " " + type.name(),
+                "The technology stacks may have drawn the same networking zone several times on the new view.\n\n"
+                + "Run Rationalize networking zones on it now (one figure per zone, what they hold moved into it)?")) {
+            com.pixlabs.archi.enterprisetoolkit.visuals.RationalizeZonesHandler.run(shell, List.of(generated.view()));
+        }
         return null;
+    }
+
+    /** Asks which technology stack template to apply to an element several fit (null: none). */
+    static Patterns.Stack chooseStack(Shell shell, String title, com.archimatetool.model.IArchimateElement element, List<Patterns.Stack> fitting) {
+        String[] buttons = new String[fitting.size() + 1];
+        for(int i = 0; i < fitting.size(); i++) {
+            buttons[i] = fitting.get(i).name();
+        }
+        buttons[fitting.size()] = "None";
+        String name = element.getName() == null ? "" : element.getName().trim();
+        int best = fitting.indexOf(StackApply.mostSpecific(fitting));
+        int answer = new MessageDialog(shell, title, null, "Several technology stacks fit \"" + name + "\" ("
+                + RuleFixes.type(element.eClass()) + "). Which one should be applied to it on the new view?",
+                MessageDialog.QUESTION, best, buttons).open();
+        return answer >= 0 && answer < fitting.size() ? fitting.get(answer) : null;
     }
 
     private static boolean inViews(IFolder folder, IFolder views) {

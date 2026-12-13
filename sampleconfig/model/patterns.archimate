@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <archimate:model xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:archimate="http://www.archimatetool.com/archimate" name="Patterns" id="id-patterns-model" version="5.0.0">
-  <purpose>Patterns for Archi Toolbox &gt; Apply pattern. Each view is a pattern, named after it. The elements named {source} and {target} stand for the two ends of the relationship the pattern is applied to.</purpose>
+  <purpose>Templates for Archi Toolbox &gt; Apply pattern and for Generate. Each view is a template, named after it, with a "template" property. A pattern ("template" = pattern) has {source} and {target}, the two ends of the relationship it is applied to. A technology stack ("template" = technology-stack) has only {source}: its properties are what an element must have for the template to fit it when the technical view is generated.</purpose>
   <folder name="Strategy" id="id-patterns-strategy" type="strategy"/>
   <folder name="Business" id="id-patterns-business" type="business"/>
   <folder name="Application" id="id-patterns-application" type="application">
     <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-phone-source"/>
     <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-phone-target"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-java-source">
+      <property key="access-channel" value="anonymous"/>
+      <property key="technology-stack" value="java"/>
+    </element>
   </folder>
   <folder name="Technology &amp; Physical" id="id-patterns-technology" type="technology">
     <element xsi:type="archimate:Device" name="Phone" id="id-phone-device"/>
     <element xsi:type="archimate:Node" name="WAF" id="id-phone-waf"/>
     <element xsi:type="archimate:Node" name="Reverse proxy" id="id-phone-rp"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="DMZ" id="id-java-dmz"/>
+    <element xsi:type="archimate:Node" name="{source} server" id="id-java-node"/>
   </folder>
   <folder name="Motivation" id="id-patterns-motivation" type="motivation"/>
   <folder name="Implementation &amp; Migration" id="id-patterns-implementation" type="implementation_migration"/>
@@ -20,9 +26,11 @@
     <element xsi:type="archimate:FlowRelationship" id="id-phone-r-waf" source="id-phone-source" target="id-phone-waf"/>
     <element xsi:type="archimate:FlowRelationship" id="id-phone-r-rp" source="id-phone-waf" target="id-phone-rp"/>
     <element xsi:type="archimate:FlowRelationship" id="id-phone-r-target" source="id-phone-rp" target="id-phone-target"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-java-r-node" source="id-java-node" target="id-java-source"/>
   </folder>
   <folder name="Views" id="id-patterns-views" type="diagrams">
     <element xsi:type="archimate:ArchimateDiagramModel" name="Phone to back-end" id="id-phone-view">
+      <property key="template" value="pattern"/>
       <documentation>A phone application calling a back-end application: the phone, then the WAF, then the reverse proxy.</documentation>
       <child xsi:type="archimate:DiagramObject" id="id-phone-d-source" archimateElement="id-phone-source">
         <bounds x="36" y="36" width="120" height="55"/>
@@ -42,6 +50,20 @@
       </child>
       <child xsi:type="archimate:DiagramObject" id="id-phone-d-target" targetConnections="id-phone-c-target" archimateElement="id-phone-target">
         <bounds x="576" y="36" width="120" height="55"/>
+      </child>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Java anonymous" id="id-java-view">
+      <property key="template" value="technology-stack"/>
+      <documentation>An anonymous Java application: its own server in the DMZ.</documentation>
+      <child xsi:type="archimate:DiagramObject" id="id-java-d-dmz" archimateElement="id-java-dmz">
+        <bounds x="36" y="36" width="300" height="190"/>
+        <child xsi:type="archimate:DiagramObject" id="id-java-d-node" archimateElement="id-java-node">
+          <bounds x="24" y="36" width="240" height="130"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-java-c-node" source="id-java-d-node" target="id-java-d-source" archimateRelationship="id-java-r-node"/>
+          <child xsi:type="archimate:DiagramObject" id="id-java-d-source" targetConnections="id-java-c-node" archimateElement="id-java-source">
+            <bounds x="60" y="48" width="120" height="55"/>
+          </child>
+        </child>
       </child>
     </element>
   </folder>

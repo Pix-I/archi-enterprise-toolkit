@@ -53,7 +53,13 @@ public final class ViewGenerator {
      * notes on what couldn't be done.
      */
     public record Generated(IArchimateDiagramModel view, int removed, List<EditsCommand.Edit> modelEdits,
-            List<String> created, int reused, List<String> notes, List<String> missing, List<String> specialized) {
+            List<String> created, int reused, List<String> notes, List<String> missing, List<String> specialized,
+            List<String> stacks) {
+
+        public Generated(IArchimateDiagramModel view, int removed, List<EditsCommand.Edit> modelEdits,
+                List<String> created, int reused, List<String> notes, List<String> missing, List<String> specialized) {
+            this(view, removed, modelEdits, created, reused, notes, missing, specialized, List.of());
+        }
 
         public Generated(IArchimateDiagramModel view, int removed) {
             this(view, removed, List.of(), List.of(), 0, List.of(), List.of(), List.of());
@@ -68,6 +74,14 @@ public final class ViewGenerator {
     private static final IArchimateFactory F = IArchimateFactory.eINSTANCE;
     private static final int GAP = 40;
 
+    /** Picks the technology stack template for an element several fit (null: none). */
+    public interface StackChooser {
+        Patterns.Stack choose(IArchimateElement element, List<Patterns.Stack> fitting);
+    }
+
+    /** The default: the template with the most properties to match. */
+    public static final StackChooser MOST_SPECIFIC = (element, fitting) -> StackApply.mostSpecific(fitting);
+
     private ViewGenerator() {
     }
 
@@ -78,6 +92,12 @@ public final class ViewGenerator {
     /** As above; with figures of the source view in only, the other figures are left out too. */
     public static Generated build(String name, String diagramType, IArchimateDiagramModel source, Generation generation,
             Set<? extends IDiagramModelObject> only) {
+        return build(name, diagramType, source, generation, only, MOST_SPECIFIC);
+    }
+
+    /** As above; chooser picks the technology stack template where several fit an element. */
+    public static Generated build(String name, String diagramType, IArchimateDiagramModel source, Generation generation,
+            Set<? extends IDiagramModelObject> only, StackChooser chooser) {
         IArchimateDiagramModel view = IArchimateFactory.eINSTANCE.createArchimateDiagramModel();
         view.setName(name);
         IProperty property = IArchimateFactory.eINSTANCE.createProperty();
@@ -137,7 +157,27 @@ public final class ViewGenerator {
                 created = connector.created;
                 reused = connector.reused;
             }
-            return new Generated(view, removed, edits, created, reused, notes, missing, specialized);
+            List<String> stacks = List.of();
+            if(generation.stacks() && model != null) {
+                StackApply apply = new StackApply(view, model);
+                try {
+                    for(var entry : StackApply.fitting(view, Patterns.stacks()).entrySet()) {
+                        Patterns.Stack stack = entry.getValue().size() == 1 ? entry.getValue().get(0) : chooser.choose(entry.getKey(), entry.getValue());
+                        if(stack != null) {
+                            apply.apply(entry.getKey(), stack, Patterns.view(stack));
+                        }
+                    }
+                }
+                catch(Exception ex) {
+                    notes.add("The technology stacks could not be applied: " + ex.getMessage());
+                }
+                edits.addAll(apply.edits);
+                notes.addAll(apply.notes);
+                created = new ArrayList<>(created);
+                created.addAll(apply.created);
+                stacks = apply.applied;
+            }
+            return new Generated(view, removed, edits, created, reused, notes, missing, specialized, stacks);
         }
         return new Generated(view, removed);
     }

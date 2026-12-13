@@ -7,6 +7,11 @@ phone itself, a WAF and a reverse proxy.
 Archi Toolbox > **Apply pattern** > *(pattern)* takes the relationships selected on a view
 and draws each one's pattern on the view **technological view**.
 
+A **technology stack** is the standard way one kind of application is deployed: e.g. an
+anonymous Java application runs on its own server in the DMZ. Generate applies the
+technology stacks when it builds the technical view (see
+[Technology stacks](#technology-stacks)).
+
 ## The patterns model
 
 The patterns are drawn in an ordinary Archi model. `config/model/patterns.json` names it:
@@ -22,8 +27,14 @@ into the plugin when it is built, so rebuild and reinstall the plugin after chan
 The sample is `sampleconfig/model/patterns.archimate`: open it in Archi to see how a
 pattern is drawn.
 
-**Each view is a pattern**, named after the view. The Apply pattern menu lists them in
-the model's order. On each view:
+**Each view is a template**, named after the view. Its `template` property (select the
+view, Properties tab) says which kind:
+
+* `pattern`: a pattern, listed in the Apply pattern menu (in the model's order);
+* `technology-stack`: a technology stack, applied by Generate (see
+  [Technology stacks](#technology-stacks)).
+
+On each pattern view:
 
 * One element is named `{source}` and one `{target}`. They stand for the two ends of the
   relationship the pattern is applied to, and their types are the types the pattern is
@@ -46,7 +57,11 @@ The build stops with a message when:
 * the file is missing or is not an Archi model;
 * the model has no views;
 * two views have the same name (case ignored);
-* a view doesn't have exactly one `{source}` and one `{target}`, or draws one of them twice.
+* a view has no `template` property, or one that is not `pattern` or `technology-stack`;
+* a pattern view doesn't have exactly one `{source}` and one `{target}`, or draws one of
+  them twice;
+* a technology stack view doesn't have exactly one `{source}` and no `{target}`, draws
+  `{source}` twice, or its `{source}` has no properties.
 
 ## Applying a pattern
 
@@ -94,3 +109,46 @@ phone app --association--> Phone
 Applied next to `tablet app` → `demo`, it adds only `tablet app`, with its links to the
 same Phone and WAF. The WAF → Reverse proxy → demo relationships are already there, so
 they are reused.
+
+## Technology stacks
+
+A technology stack view (`template` = `technology-stack`) is drawn like a pattern, with
+one element named `{source}` and none named `{target}`:
+
+* `{source}`'s **type and properties** say which elements the stack is for. An element
+  fits when it has that type and every property `{source}` has, the names and values
+  compared ignoring case. A value listing several items (`customer, anonymous`) fits when
+  one of them matches. The element's other properties don't matter.
+* Every other element and relationship drawn on the view is what the stack adds, as for a
+  pattern: `{source}` in names, documentation and property values is replaced by the
+  element's name, and the model's element of the same type and name is used when there is
+  one (so a fixed `DMZ` is shared, a `{source} server` is one per application).
+* `{source}` can be drawn inside other elements (a node, a networking zone): the
+  element is moved inside them on the generated view.
+
+The sample *Java anonymous*:
+
+```
+[DMZ (Communication network)
+   [{source} server (Node)
+      [{source}]   access-channel = anonymous, technology-stack = java
+   ]  --realization--> {source}
+]
+```
+
+### When the technical view is generated
+
+A generate rule with `"applyTechnologyStacks": true` (the sample
+`Application to technical.json` has it) applies the technology stacks to the elements of
+the new view they fit (see `generate.md`):
+
+* Each stack is drawn as a block below the view's figures, laid out as on its view, with
+  the element's figure moved to where `{source}` is. Its connections stay.
+* When several stacks fit one element, Generate asks which one to apply (or None). The
+  one with the most properties is the default button.
+* Each stack draws its own networking zone, so a zone shared by several applications is
+  drawn several times. When stacks were applied, Generate then offers to run
+  **Rationalize networking zones** on the new view, which merges them into one figure.
+
+What the stacks add to the model is part of the Generate step: Edit > Undo removes it with
+the view. Rationalize networking zones is a step of its own.

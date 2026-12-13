@@ -52,6 +52,12 @@ public class RationalizeZonesHandler extends AbstractHandler {
             MessageDialog.openInformation(shell, TITLE, "Open a view, or select views in the model tree.");
             return null;
         }
+        run(shell, views);
+        return null;
+    }
+
+    /** Rationalizes the views (one undoable step per model) and reports what changed. */
+    public static void run(Shell shell, List<IArchimateDiagramModel> views) {
         Map<IArchimateModel, List<IArchimateDiagramModel>> byModel = new LinkedHashMap<>();
         for(IArchimateDiagramModel view : views) {
             byModel.computeIfAbsent(view.getArchimateModel(), m -> new ArrayList<>()).add(view);
@@ -78,7 +84,7 @@ public class RationalizeZonesHandler extends AbstractHandler {
         String on = views.size() == 1 ? "this view" : "these views";
         if(zones == 0) {
             MessageDialog.openInformation(shell, TITLE, "No networking zone is drawn more than once on " + on + ".");
-            return null;
+            return;
         }
         MessageDialog.openInformation(shell, TITLE, (zones == 1 ? "1 networking zone" : zones + " networking zones") + " drawn more than once on "
                 + on + ": now drawn once.\n\n"
@@ -87,6 +93,5 @@ public class RationalizeZonesHandler extends AbstractHandler {
                 + "- " + reattached + " connection" + (reattached == 1 ? "" : "s") + " moved to the kept zone"
                 + (dropped > 0 ? ", " + dropped + " already there removed from the view" : "") + "\n\n"
                 + "Only the view changed: no element or relationship was touched. Edit > Undo puts it back.");
-        return null;
     }
 }

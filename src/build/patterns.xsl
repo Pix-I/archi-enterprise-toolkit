@@ -6,15 +6,21 @@
 
     <patterns>
        <pattern name="Phone to back-end" view="id-..." source="ApplicationComponent" target="ApplicationComponent"/>
+       <stack name="Java anonymous" view="id-..." source="ApplicationComponent">
+          <match key="technology-stack" value="java"/>
+       </stack>
     </patterns>
 
   The JSON file:
     { "archimate.model": "patterns.archimate" }
 
   "archimate.model" is an Archi model (.archimate), relative to the JSON file's folder
-  (or absolute). Each ArchiMate view in it is a pattern, named after the view. On each
-  view, one element must be named {source} and one {target}: they stand for the two ends
-  of the relationship the pattern is applied to. View names must be unique (case ignored).
+  (or absolute). Each ArchiMate view in it is a template, named after the view, and has a
+  "template" property: "pattern" or "technology-stack". On a pattern view, one element
+  must be named {source} and one {target}: they stand for the two ends of the relationship
+  the pattern is applied to. On a technology-stack view, one element is named {source} and
+  none {target}: its properties (at least one) are what an element must have for the
+  template to fit it. View names must be unique (case ignored).
 
   The input document is ignored. XSLT 3.0: run by Saxon-HE at build time (see pom.xml).
 -->
@@ -81,15 +87,41 @@
             <xsl:variable name="drawn" select="for $id in distinct-values(.//child/@archimateElement) return $model//element[@id = $id]"/>
             <xsl:variable name="sources" select="$drawn[normalize-space(@name) = '{source}']"/>
             <xsl:variable name="targets" select="$drawn[normalize-space(@name) = '{target}']"/>
-            <xsl:if test="count($sources) != 1 or count($targets) != 1">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> must have exactly one element named {source} and one named {target} (it has <xsl:value-of select="count($sources)"/> and <xsl:value-of select="count($targets)"/>).</xsl:message>
+            <xsl:variable name="templates" select="property[lower-case(normalize-space(@key)) = 'template']"/>
+            <xsl:variable name="template" select="lower-case(normalize-space($templates[1]/@value))"/>
+            <xsl:if test="count($templates) != 1 or not($template = ('pattern', 'technology-stack'))">
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> needs one "template" property, "pattern" or "technology-stack" (in Archi: select the view, Properties tab, Properties).</xsl:message>
             </xsl:if>
-            <xsl:if test="count(.//child[@archimateElement = $sources/@id]) > 1 or count(.//child[@archimateElement = $targets/@id]) > 1">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> draws {source} or {target} more than once: draw each of them once.</xsl:message>
-            </xsl:if>
-            <pattern name="{$name}" view="{@id}"
-                  source="{substring-after($sources/@xsi:type, ':')}"
-                  target="{substring-after($targets/@xsi:type, ':')}"/>
+            <xsl:choose>
+               <xsl:when test="$template = 'pattern'">
+                  <xsl:if test="count($sources) != 1 or count($targets) != 1">
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a pattern) must have exactly one element named {source} and one named {target} (it has <xsl:value-of select="count($sources)"/> and <xsl:value-of select="count($targets)"/>).</xsl:message>
+                  </xsl:if>
+                  <xsl:if test="count(.//child[@archimateElement = $sources/@id]) > 1 or count(.//child[@archimateElement = $targets/@id]) > 1">
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> draws {source} or {target} more than once: draw each of them once.</xsl:message>
+                  </xsl:if>
+                  <pattern name="{$name}" view="{@id}"
+                        source="{substring-after($sources/@xsi:type, ':')}"
+                        target="{substring-after($targets/@xsi:type, ':')}"/>
+               </xsl:when>
+               <xsl:otherwise>
+                  <xsl:if test="count($sources) != 1 or count($targets) != 0">
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack) must have exactly one element named {source} and none named {target} (it has <xsl:value-of select="count($sources)"/> and <xsl:value-of select="count($targets)"/>).</xsl:message>
+                  </xsl:if>
+                  <xsl:if test="count(.//child[@archimateElement = $sources/@id]) > 1">
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> draws {source} more than once: draw it once.</xsl:message>
+                  </xsl:if>
+                  <xsl:variable name="match" select="$sources/property[normalize-space(@key) != '' and normalize-space(@value) != '']"/>
+                  <xsl:if test="empty($match)">
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): give {source} the properties an element must have for the template to fit it, e.g. technology-stack = java.</xsl:message>
+                  </xsl:if>
+                  <stack name="{$name}" view="{@id}" source="{substring-after($sources/@xsi:type, ':')}">
+                     <xsl:for-each select="$match">
+                        <match key="{normalize-space(@key)}" value="{normalize-space(@value)}"/>
+                     </xsl:for-each>
+                  </stack>
+               </xsl:otherwise>
+            </xsl:choose>
          </xsl:for-each>
       </patterns>
 

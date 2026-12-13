@@ -321,7 +321,7 @@ public final class PatternApply {
     }
 
     /** The names of the two ends, put in place of {source} and {target}. */
-    private record Ends(String source, String target) {
+    record Ends(String source, String target) {
         String fill(String text) {
             return text == null ? null : text.replace("{source}", source).replace("{target}", target);
         }
@@ -331,7 +331,7 @@ public final class PatternApply {
      * A new object of the same type with the object's own values (attributes, properties,
      * features), and a new id. Children, connections and links to other objects are left out.
      */
-    private static EObject copyLook(EObject object, Ends ends) {
+    static EObject copyLook(EObject object, Ends ends) {
         EObject copy = EcoreUtil.create(object.eClass());
         for(EAttribute attribute : object.eClass().getEAllAttributes()) {
             if(attribute.isChangeable() && !attribute.isDerived() && !attribute.isTransient() && object.eIsSet(attribute)
@@ -390,7 +390,7 @@ public final class PatternApply {
     }
 
     /** The smallest box around the view's top-level objects: x, y, right, bottom. */
-    private static int[] box(IArchimateDiagramModel view) {
+    static int[] box(IArchimateDiagramModel view) {
         int[] box = {Integer.MAX_VALUE, Integer.MAX_VALUE, 0, 0};
         for(IDiagramModelObject object : view.getChildren()) {
             IBounds b = object.getBounds();

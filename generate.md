@@ -157,6 +157,20 @@ actor a new app serves). An element that already has a value keeps it (a compone
 Status is Existing stays Existing); an empty one is filled in. Relationships reused from
 the model change nothing. Edit > Undo takes the values off again.
 
+### Technology stacks
+
+```json
+"applyTechnologyStacks": true
+```
+
+The technology stack templates of the patterns model (views with `template` =
+`technology-stack`, see `patterns.md`) are applied to the elements of the new view they fit:
+each element is drawn inside its stack (e.g. its server, in the DMZ), and what the stack adds
+is created in the model, or reused by type and name. When several stacks fit an element,
+Generate asks which one to apply. Afterwards, Generate offers to run Rationalize networking
+zones on the new view, so a zone drawn by several stacks becomes one figure. Leave it out (or
+`false`) to apply none.
+
 ### Required properties
 
 ```json
@@ -225,3 +239,5 @@ Customer portal that serves the Customer actor and triggers the components of th
 customer services linked to a business process. Every element a new relationship joins
 gets Status Modified when it has no Status (`setOnLinked`).
 | `Application to technical.json` | Application Architecture Diagram | Technical Architecture Diagram | Every business element |
+
+`Application to technical.json` also applies the technology stacks (`applyTechnologyStacks`).
