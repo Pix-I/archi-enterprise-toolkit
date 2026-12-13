@@ -182,7 +182,11 @@ the one with the most rules being the default. The pattern's other elements are 
 below what the view holds and linked to the figures of the source and target already on
 the view, which stay where they are (inside their stacks); an element already drawn on the
 view is reused. Elements and relationships are reused from the model by type and name, as
-when you apply a pattern by hand. All of it is part of the Generate step.
+when you apply a pattern by hand. When the pattern draws no connection straight between
+`{source}` and `{target}` (it goes through a WAF, a gateway...), the pattern replaces the
+link: the relationship's connection is taken off the new view (the relationship stays in
+the model, and the source view keeps it); the report says so. All of it is part of the
+Generate step.
 
 ## Patterns and Technology stacks windows
 

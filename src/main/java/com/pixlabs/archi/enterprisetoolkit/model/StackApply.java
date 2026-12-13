@@ -116,8 +116,52 @@ final class StackApply {
     void applyPattern(IArchimateRelationship relationship, Patterns.Pattern pattern, com.archimatetool.model.IDiagramModelContainer template) {
         if(relationship.getSource() instanceof IArchimateElement source && relationship.getTarget() instanceof IArchimateElement target
                 && paste(source, target, template, false)) {
-            patterns.add(pattern.name() + " on \"" + name(source) + "\" to \"" + name(target) + "\"");
+            // the pattern goes another way (no connection drawn straight between {source} and
+            // {target}): the relationship's connection leaves the new view (not the model)
+            boolean direct = directLink(template);
+            int removed = direct ? 0 : removeConnections(relationship);
+            patterns.add(pattern.name() + " on \"" + name(source) + "\" to \"" + name(target) + "\""
+                    + (removed > 0 ? " (its direct connection taken off the view)" : ""));
         }
+    }
+
+    /** Whether the template draws a connection straight between {source} and {target} (either way). */
+    static boolean directLink(com.archimatetool.model.IDiagramModelContainer template) {
+        for(var it = template.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelConnection c && c.getSource() instanceof IDiagramModelArchimateObject s
+                    && c.getTarget() instanceof IDiagramModelArchimateObject t && s.getArchimateElement() != null && t.getArchimateElement() != null) {
+                String a = name(s.getArchimateElement());
+                String b = name(t.getArchimateElement());
+                if(a.equals("{source}") && b.equals("{target}") || a.equals("{target}") && b.equals("{source}")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Takes the relationship's connections off the view (and those drawn onto them); returns how many. */
+    private int removeConnections(IArchimateRelationship relationship) {
+        List<IDiagramModelConnection> found = new ArrayList<>();
+        for(var it = view.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof com.archimatetool.model.IDiagramModelArchimateConnection c && c.getArchimateRelationship() == relationship) {
+                found.add(c);
+            }
+        }
+        for(IDiagramModelConnection c : found) {
+            drop(c);
+        }
+        return found.size();
+    }
+
+    private static void drop(IDiagramModelConnection connection) {
+        for(IDiagramModelConnection on : new ArrayList<>(connection.getSourceConnections())) {
+            drop(on);
+        }
+        for(IDiagramModelConnection on : new ArrayList<>(connection.getTargetConnections())) {
+            drop(on);
+        }
+        connection.disconnect();
     }
 
     /**

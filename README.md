@@ -496,3 +496,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   an element or relationship that doesn't have the property (missing or empty), e.g. technology-stack = java, default
   or protocol = REST, default, so the template is applied by default when Generate meets one without it; Import
   template never sets "default".
+* Patterns replace the link they route (model): when Generate applies a pattern that draws no connection straight
+  between {source} and {target}, the relationship's connection is taken off the new view (the relationship stays in the
+  model and on the source view), and the Generate report says so.
