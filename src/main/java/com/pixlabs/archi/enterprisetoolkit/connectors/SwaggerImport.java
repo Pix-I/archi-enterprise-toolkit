@@ -50,7 +50,7 @@ import com.pixlabs.archi.enterprisetoolkit.ViewGeometry;
  * <p>
  * The interface's "swagger" property (see config/connectors/swagger-import.json) says
  * where the Swagger is: an http(s) URL, a file path, or the name of a sample bundled
- * with the plugin (config/connectors/swagger, e.g. demo-api). Each endpoint becomes an
+ * with the plugin (any *.json put in config/connectors/swagger). Each endpoint becomes an
  * application service named after its operation id (else its summary), with the HTTP
  * method and path as properties, assigned from the interface. The API's base URL is
  * written to the interface. Importing again updates names and adds new endpoints;

@@ -499,3 +499,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Patterns replace the link they route (model): when Generate applies a pattern that draws no connection straight
   between {source} and {target}, the relationship's connection is taken off the new view (the relationship stays in the
   model and on the source view), and the Generate report says so.
+* No example Swaggers (connectors): the sample Swagger files (demo-api, deco-api, pond-api) are removed from the
+  configuration; Import Swagger reads from a URL or a file path, and still bundles any *.json you put in
+  config/connectors/swagger/ (the folder may be absent).

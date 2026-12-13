@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.108.0</version>
+  <version>1.109.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -464,9 +464,9 @@
             <configuration>
               <target>
                 <makeurl file="${swagger.import.file}" property="swagger.import.url"/>
-                <makeurl file="${swagger.samples.dir}" property="swagger.samples.url"/>
+                <makeurl file="${swagger.samples.dir}" property="swagger.samples.url" validate="false"/>
                 <pathconvert property="swagger.samples" pathsep=",">
-                  <fileset dir="${swagger.samples.dir}" includes="*.json"/>
+                  <fileset dir="${swagger.samples.dir}" includes="*.json" erroronmissingdir="false"/>
                   <flattenmapper/>
                 </pathconvert>
                 <xslt in="${project.basedir}/src/build/swagger-import.xsl"
@@ -479,8 +479,8 @@
                   <param name="samplesDir" expression="${swagger.samples.url}"/>
                   <param name="samples" expression="${swagger.samples}"/>
                 </xslt>
-                <copy todir="${project.build.outputDirectory}/swagger">
-                  <fileset dir="${swagger.samples.dir}" includes="*.json"/>
+                <copy todir="${project.build.outputDirectory}/swagger" failonerror="false">
+                  <fileset dir="${swagger.samples.dir}" includes="*.json" erroronmissingdir="false"/>
                 </copy>
               </target>
             </configuration>
