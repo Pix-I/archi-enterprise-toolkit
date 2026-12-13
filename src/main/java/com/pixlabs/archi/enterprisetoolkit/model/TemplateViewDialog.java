@@ -37,6 +37,8 @@ final class TemplateViewDialog extends TitleAreaDialog {
     private Combo targetCombo;
     private Combo relationshipCombo;
     private Text propertiesText;
+    private org.eclipse.swt.widgets.List typeList;
+    private List<EClass> chosenTypes = List.of();
 
     private String name;
     private EClass source;
@@ -67,7 +69,7 @@ final class TemplateViewDialog extends TitleAreaDialog {
         setTitle(pattern ? "New pattern view" : "New technology-stack view");
         setMessage(pattern
                 ? "A pattern is drawn between a {source} and a {target} linked by a relationship (Apply pattern)."
-                : "A technology stack is drawn around each element that has the type and every property of its {source} (Generate).");
+                : "A technology stack is drawn around each element of the chosen types that has the properties given here (Generate).");
         Composite body = new Composite(area, SWT.NONE);
         body.setLayout(new GridLayout(2, false));
         body.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
@@ -77,9 +79,9 @@ final class TemplateViewDialog extends TitleAreaDialog {
         nameText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         nameText.setMessage(pattern ? "e.g. Phone to back-end" : "e.g. Java anonymous");
 
-        new Label(body, SWT.NONE).setText("{source} type:");
-        sourceCombo = typeCombo(body);
         if(pattern) {
+            new Label(body, SWT.NONE).setText("{source} type:");
+            sourceCombo = typeCombo(body);
             new Label(body, SWT.NONE).setText("{target} type:");
             targetCombo = typeCombo(body);
             new Label(body, SWT.NONE).setText("Relationship:");
@@ -90,14 +92,27 @@ final class TemplateViewDialog extends TitleAreaDialog {
             relationships();
         }
         else {
+            Label typesLabel = new Label(body, SWT.NONE);
+            typesLabel.setText("Fits element types:");
+            typesLabel.setLayoutData(new GridData(SWT.LEFT, SWT.TOP, false, false));
+            typeList = new org.eclipse.swt.widgets.List(body, SWT.BORDER | SWT.MULTI | SWT.V_SCROLL);
+            GridData listData = new GridData(SWT.FILL, SWT.FILL, true, true);
+            listData.heightHint = 140;
+            typeList.setLayoutData(listData);
+            for(EClass type : types) {
+                typeList.add(ArchiLabelProvider.INSTANCE.getDefaultName(type));
+            }
+            typeList.select(Math.max(0, types.indexOf(IArchimatePackage.Literals.APPLICATION_COMPONENT)));
+            typeList.showSelection();
+            typeList.addListener(SWT.Selection, e -> check());
             Label label = new Label(body, SWT.NONE);
-            label.setText("{source} must have:");
+            label.setText("And have:");
             label.setLayoutData(new GridData(SWT.LEFT, SWT.TOP, false, false));
             propertiesText = new Text(body, SWT.BORDER | SWT.MULTI | SWT.V_SCROLL);
             GridData data = new GridData(SWT.FILL, SWT.FILL, true, true);
             data.heightHint = 90;
             propertiesText.setLayoutData(data);
-            propertiesText.setMessage("one property per line, e.g.\ntechnology-stack = java\naccess-channel = anonymous");
+            propertiesText.setMessage("one property per line (optional), e.g.\ntechnology-stack = java\naccess-channel = anonymous");
             propertiesText.addListener(SWT.Modify, e -> check());
         }
         nameText.addListener(SWT.Modify, e -> check());
@@ -174,8 +189,8 @@ final class TemplateViewDialog extends TitleAreaDialog {
                 }
                 lines.add(new TemplateViews.Match(key, value));
             }
-            if(lines.isEmpty()) {
-                return "Give at least one property {source} must have, e.g. technology-stack = java: they say which elements the stack fits.";
+            if(typeList.getSelectionCount() == 0) {
+                return "Choose at least one element type the stack fits (Ctrl or Cmd click for several).";
             }
             match = List.copyOf(lines);
         }
@@ -188,12 +203,24 @@ final class TemplateViewDialog extends TitleAreaDialog {
             return;
         }
         name = nameText.getText().strip();
-        source = types.get(sourceCombo.getSelectionIndex());
         if(pattern) {
+            source = types.get(sourceCombo.getSelectionIndex());
             target = types.get(targetCombo.getSelectionIndex());
             relationship = allowed.get(relationshipCombo.getSelectionIndex());
         }
+        else {
+            List<EClass> chosen = new ArrayList<>();
+            for(int index : typeList.getSelectionIndices()) {
+                chosen.add(types.get(index));
+            }
+            chosenTypes = List.copyOf(chosen);
+        }
         super.okPressed();
+    }
+
+    /** The element types a technology stack fits (the first one is {source}'s). */
+    List<EClass> chosenTypes() {
+        return chosenTypes;
     }
 
     String name() {

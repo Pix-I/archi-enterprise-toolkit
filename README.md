@@ -395,3 +395,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   names, documentation and property values are replaced by that property's value on the source or target element
   (e.g. `{source.auid} database` gives `A123 database`; key case ignored when no exact match), and left as written
   when the element has no such property.
+* Stack matching rules on the view (model): a technology stack's matching rules are now the properties of its view
+  (or grouping) besides `template`, not of `{source}`: `elementType` lists the element types it fits
+  (`application-component, node`, checked at build time; default `{source}`'s type) and every other `key = value` is a
+  property the element must have. Properties left on `{source}` stop the build with what to move; the sample and
+  Create new template view (several types, optional properties) follow the new layout.

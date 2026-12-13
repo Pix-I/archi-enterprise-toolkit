@@ -180,12 +180,12 @@ public class TemplateViews extends PropertyTester {
     }
 
     /**
-     * A technology stack: {source} (with the properties it must have to fit) inside a
-     * "{source} server" node inside a networking zone; the node realizes {source} when
-     * that is allowed (see {@link #nodeRealizes}).
+     * A technology stack fitting elements of the types with the properties (its matching
+     * rules, on the view: elementType and each key = value): {source} (of the first type)
+     * inside a "{source} server" node inside a networking zone.
      */
-    public static Created stack(IArchimateModel model, IFolder folder, String name, EClass source, List<Match> match) {
-        return stack(model, folder, name, source, match, nodeRealizes(source));
+    public static Created stack(IArchimateModel model, IFolder folder, String name, List<EClass> types, List<Match> match) {
+        return stack(model, folder, name, types, match, nodeRealizes(types.get(0)));
     }
 
     /** Whether a node may realize an element of the type (Archi's relationship rules). */
@@ -194,22 +194,32 @@ public class TemplateViews extends PropertyTester {
                 IArchimatePackage.Literals.REALIZATION_RELATIONSHIP);
     }
 
-    static Created stack(IArchimateModel model, IFolder folder, String name, EClass source, List<Match> match, boolean realize) {
+    /** As config files write a type: ApplicationComponent -> application-component. */
+    public static String configName(EClass type) {
+        return type.getName().replaceAll("([a-z0-9])([A-Z])", "$1-$2").toLowerCase(Locale.ROOT);
+    }
+
+    static Created stack(IArchimateModel model, IFolder folder, String name, List<EClass> types, List<Match> match, boolean realize) {
         Builder b = new Builder(model, folder, name, STACK);
+        List<String> typeNames = new ArrayList<>();
+        StringBuilder labels = new StringBuilder();
+        for(EClass type : types) {
+            typeNames.add(configName(type));
+            labels.append(labels.length() == 0 ? "" : " or ").append(label(type));
+        }
+        b.view.getProperties().add(F.createProperty("elementType", String.join(", ", typeNames)));
         StringBuilder fits = new StringBuilder();
         for(Match m : match) {
+            b.view.getProperties().add(F.createProperty(m.key(), m.value()));
             fits.append(fits.length() == 0 ? "" : ", ").append(m.key()).append(" = ").append(m.value());
         }
         b.view.setDocumentation("Technology stack: when Generate builds a view (with applyTechnologyStacks), each "
-                + label(source) + " with " + fits + " (the properties of {source}) is drawn inside what is around {source} here. "
-                + "Rename the networking zone (e.g. DMZ: it is shared) and the node (a name holding {source} is one per element), "
-                + "and add what the stack is made of.");
+                + labels + (fits.length() == 0 ? "" : " with " + fits) + " (the view's properties besides template: its matching rules) "
+                + "is drawn inside what is around {source} here. Rename the networking zone (e.g. DMZ: it is shared) and the "
+                + "node (a name holding {source} is one per element), and add what the stack is made of.");
         IArchimateElement zone = b.element(IArchimatePackage.Literals.COMMUNICATION_NETWORK, "Networking zone");
         IArchimateElement node = b.element(IArchimatePackage.Literals.NODE, "{source} server");
-        IArchimateElement s = b.element(source, "{source}");
-        for(Match m : match) {
-            s.getProperties().add(F.createProperty(m.key(), m.value()));
-        }
+        IArchimateElement s = b.element(types.get(0), "{source}");
         IDiagramModelArchimateObject fz = b.figure(b.view, zone, 40, 40, 400, 280);
         IDiagramModelArchimateObject fn = b.figure(fz, node, 30, 50, 320, 190);
         IDiagramModelArchimateObject fs = b.figure(fn, s, 100, 70, 120, 55);

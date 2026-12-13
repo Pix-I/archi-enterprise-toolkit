@@ -80,7 +80,7 @@ public class CreateTemplateViewHandler extends AbstractHandler {
             }
             created = pattern
                     ? TemplateViews.pattern(model, folder, dialog.name(), dialog.source(), dialog.target(), dialog.relationship())
-                    : TemplateViews.stack(model, folder, dialog.name(), dialog.source(), dialog.match());
+                    : TemplateViews.stack(model, folder, dialog.name(), dialog.chosenTypes(), dialog.match());
         }
 
         EditsCommand command = new EditsCommand(TITLE, created.edits());

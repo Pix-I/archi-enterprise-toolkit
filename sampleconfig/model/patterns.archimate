@@ -6,10 +6,7 @@
   <folder name="Application" id="id-patterns-application" type="application">
     <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-phone-source"/>
     <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-phone-target"/>
-    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-java-source">
-      <property key="access-channel" value="anonymous"/>
-      <property key="technology-stack" value="java"/>
-    </element>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-java-source"/>
   </folder>
   <folder name="Technology &amp; Physical" id="id-patterns-technology" type="technology">
     <element xsi:type="archimate:Device" name="Phone" id="id-phone-device"/>
@@ -58,6 +55,9 @@
     </element>
     <element xsi:type="archimate:ArchimateDiagramModel" name="Java anonymous" id="id-java-view">
       <property key="template" value="technology-stack"/>
+      <property key="elementType" value="application-component"/>
+      <property key="access-channel" value="anonymous"/>
+      <property key="technology-stack" value="java"/>
       <documentation>An anonymous Java application: its own server in the DMZ.</documentation>
       <child xsi:type="archimate:DiagramObject" id="id-java-d-dmz" archimateElement="id-java-dmz">
         <bounds x="36" y="36" width="300" height="190"/>

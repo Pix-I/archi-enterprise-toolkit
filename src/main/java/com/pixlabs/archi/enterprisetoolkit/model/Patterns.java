@@ -3,6 +3,7 @@ package com.pixlabs.archi.enterprisetoolkit.model;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -50,19 +51,25 @@ public final class Patterns {
      * A technology stack template: its view in the patterns model, the element type of its
      * {source}, and the properties an element of that type must have for it to fit.
      */
-    public record Stack(String name, String viewId, String sourceType, List<Match> match, String scopeId) {
+    public record Stack(String name, String viewId, String sourceType, List<Match> match, String scopeId, Set<String> types) {
 
-        /** A technology stack made of a whole view. */
+        /** A technology stack made of a whole view, fitting {source}'s type. */
         public Stack(String name, String viewId, String sourceType, List<Match> match) {
-            this(name, viewId, sourceType, match, "");
+            this(name, viewId, sourceType, match, "", Set.of(sourceType));
+        }
+
+        /** A technology stack fitting {source}'s type. */
+        public Stack(String name, String viewId, String sourceType, List<Match> match, String scopeId) {
+            this(name, viewId, sourceType, match, scopeId, Set.of(sourceType));
         }
 
         /**
-         * Whether the template fits the element: same type, and every property of {source}
-         * (name and value case ignored; a comma-separated value fits when one item does).
+         * Whether the template fits the element: one of its element types (elementType,
+         * default {source}'s), and every rule of the view or grouping (name and value case
+         * ignored; a comma-separated value fits when one item does).
          */
         public boolean fits(IArchimateElement element) {
-            if(!element.eClass().getName().equals(sourceType)) {
+            if(!(types == null || types.isEmpty() ? Set.of(sourceType) : types).contains(element.eClass().getName())) {
                 return false;
             }
             for(Match m : match) {
@@ -177,8 +184,17 @@ public final class Patterns {
                     Element m = (Element)matches.item(k);
                     match.add(new Match(m.getAttribute("key"), m.getAttribute("value")));
                 }
+                java.util.Set<String> types = new java.util.LinkedHashSet<>();
+                for(String type : stack.getAttribute("types").split("\\s+")) {
+                    if(!type.isBlank()) {
+                        types.add(type);
+                    }
+                }
+                if(types.isEmpty()) {
+                    types.add(stack.getAttribute("source"));
+                }
                 result.add(new Stack(stack.getAttribute("name"), stack.getAttribute("view"), stack.getAttribute("source"), List.copyOf(match),
-                        stack.getAttribute("scope")));
+                        stack.getAttribute("scope"), java.util.Set.copyOf(types)));
             }
             return List.copyOf(result);
         }

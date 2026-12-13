@@ -102,9 +102,10 @@ it in the Models tree: **Create new template view**.
   relationship between them (only the ones ArchiMate allows, Flow and Serving first). The
   new view has `template = pattern`, `{source}` and `{target}` side by side and the
   relationship: draw what goes between them.
-* **Technology stack...**: asks the name, the `{source}` type and the properties `{source}`
-  must have (`key = value`, one per line, at least one). The new view has
-  `template = technology-stack` and `{source}` (with those properties) inside a
+* **Technology stack...**: asks the name, the element types it fits (one or several) and
+  the properties those elements must have (`key = value`, one per line, optional). The new
+  view has `template = technology-stack` and its matching rules as properties
+  (`elementType` and each `key = value`), and `{source}` (of the first type) inside a
   `{source} server` node (which realizes it) inside a `Networking zone`: rename the zone
   (e.g. DMZ) and the node, and add the rest of the stack.
 * **View template > (diagram type)**: asks the name (default "<type> frame"). The new view
@@ -167,10 +168,18 @@ they are reused.
 A technology stack view (`template` = `technology-stack`) is drawn like a pattern, with
 one element named `{source}` and none named `{target}`:
 
-* `{source}`'s **type and properties** say which elements the stack is for. An element
-  fits when it has that type and every property `{source}` has, the names and values
-  compared ignoring case. A value listing several items (`customer, anonymous`) fits when
-  one of them matches. The element's other properties don't matter.
+* The **matching rules** are the view's own properties (the grouping's, for a stack held
+  by a grouping), besides `template`:
+  * `elementType`: the element types the stack fits, separated by commas, written as in
+    the config files (`application-component, node`; `ApplicationComponent` or
+    `Application Component` work too). Without it, the stack fits `{source}`'s type.
+  * any other `key = value`: a property the element must have.
+
+  An element fits when it is of one of the types and has every property, the names and
+  values compared ignoring case. A value listing several items (`customer, anonymous`)
+  fits when one of them matches. The element's other properties don't matter. At least
+  one rule is needed, and `{source}` itself has no properties: the build stops on
+  properties left on `{source}` and says to move them to the view or grouping.
 * Every other element and relationship drawn on the view is what the stack adds, as for a
   pattern: `{source}` in names, documentation and property values is replaced by the
   element's name (and `{source.<property>}` by its property's value), and the model's element of the same type and name is used when there is
@@ -181,9 +190,11 @@ one element named `{source}` and none named `{target}`:
 The sample *Java anonymous*:
 
 ```
+view properties: template = technology-stack, elementType = application-component,
+                 access-channel = anonymous, technology-stack = java
 [DMZ (Communication network)
    [{source} server (Node)
-      [{source}]   access-channel = anonymous, technology-stack = java
+      [{source}]
    ]  --realization--> {source}
 ]
 ```

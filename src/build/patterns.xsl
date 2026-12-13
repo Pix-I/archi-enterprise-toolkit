@@ -20,9 +20,11 @@
   after the view: "pattern", "technology-stack" or "view". A view without the property is
   skipped (the build names it). On a pattern view, one element
   must be named {source} and one {target}: they stand for the two ends of the relationship
-  the pattern is applied to. On a technology-stack view, one element is named {source} and
-  none {target}: its properties (at least one) are what an element must have for the
-  template to fit it. A view template ("view") has a "diagramType" property, a diagram type
+  the pattern is applied to. On a technology-stack view (or grouping), one element is named
+  {source} and none {target}, with no properties: the matching rules are the view's (or
+  grouping's) own properties besides "template": "elementType" (a comma-separated list of
+  element types, default {source}'s type) and any other key = the value an element must
+  have. Written as <stack ... types="ApplicationComponent Node"><match key value/></stack>. A view template ("view") has a "diagramType" property, a diagram type
   of diagram-types.json ($diagramTypesFile), at most one per diagram type, and no {source}
   or {target}: Generate copies its figures onto every view of that type it generates.
   View names must be unique (case ignored).
@@ -43,6 +45,8 @@
    <xsl:param name="diagramTypesFile" as="xs:string" required="yes"/>
 
    <xsl:include href="diagram-types-common.xsl"/>
+   <!-- $allElements: Archi's element type names, for elementType -->
+   <xsl:include href="archi-elements.xsl"/>
    <xsl:variable name="diagramTypes" select="f:diagramTypes($diagramTypesFile)"/>
 
    <xsl:template match="/">
@@ -207,11 +211,41 @@
             <xsl:if test="count($root//child[@archimateElement = $sources/@id]) > 1">
                <xsl:message terminate="yes"><xsl:value-of select="$where"/> draws {source} more than once: draw it once.</xsl:message>
             </xsl:if>
-            <xsl:variable name="match" select="$sources/property[normalize-space(@key) != '' and normalize-space(@value) != '']"/>
-            <xsl:if test="empty($match)">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): give {source} the properties an element must have for the template to fit it, e.g. technology-stack = java.</xsl:message>
+            <!-- the matching rules are the view's / grouping's properties, not {source}'s -->
+            <xsl:variable name="onSource" select="$sources/property[normalize-space(@key) != '']"/>
+            <xsl:if test="exists($onSource)">
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): the matching rules now go on the <xsl:value-of select="if ($scope = '') then 'view' else 'grouping'"/> itself, not on {source}. Move <xsl:value-of select="for $p in $onSource return normalize-space($p/@key) || ' = ' || normalize-space($p/@value)" separator=", "/> from {source} to the <xsl:value-of select="if ($scope = '') then 'view' else 'grouping'"/>'s properties (beside template = technology-stack).</xsl:message>
             </xsl:if>
-            <stack name="{$name}" view="{$view/@id}" source="{substring-after($sources/@xsi:type, ':')}">
+            <xsl:variable name="rules" select="$owner/property[normalize-space(@key) != '' and lower-case(normalize-space(@key)) != 'template']"/>
+            <xsl:variable name="typeRules" select="$rules[lower-case(normalize-space(@key)) = 'elementtype']"/>
+            <xsl:variable name="match" select="$rules except $typeRules"/>
+            <xsl:if test="count($typeRules) > 1">
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack) has several "elementType" properties: give one, with the types separated by commas.</xsl:message>
+            </xsl:if>
+            <xsl:variable name="types" as="xs:string*">
+               <xsl:for-each select="tokenize(string($typeRules/@value), ',')[normalize-space(.) != '']">
+                  <xsl:variable name="raw" select="normalize-space(.)"/>
+                  <xsl:variable name="pascal" select="string-join(for $part in tokenize(replace($raw, '\s+', '-'), '-')[. != ''] return upper-case(substring($part, 1, 1)) || substring($part, 2))"/>
+                  <xsl:variable name="type" select="$allElements[lower-case(.) = lower-case($pascal)][1]"/>
+                  <xsl:if test="empty($type)">
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): elementType "<xsl:value-of select="$raw"/>" is not an ArchiMate element type. Use names such as application-component, node or ApplicationComponent, separated by commas.</xsl:message>
+                  </xsl:if>
+                  <xsl:sequence select="$type"/>
+               </xsl:for-each>
+            </xsl:variable>
+            <xsl:if test="exists($typeRules) and empty($types)">
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): elementType is empty. Give the element types it fits, e.g. application-component, node.</xsl:message>
+            </xsl:if>
+            <xsl:variable name="empties" select="$match[normalize-space(@value) = '']"/>
+            <xsl:if test="exists($empties)">
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): the rule "<xsl:value-of select="normalize-space($empties[1]/@key)"/>" has no value. Give the value an element must have, or remove the property.</xsl:message>
+            </xsl:if>
+            <xsl:if test="empty($rules)">
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): give the <xsl:value-of select="if ($scope = '') then 'view' else 'grouping'"/> its matching rules as properties: elementType (e.g. application-component, node) and the properties an element must have, e.g. technology-stack = java.</xsl:message>
+            </xsl:if>
+            <xsl:variable name="sourceType" select="substring-after($sources/@xsi:type, ':')"/>
+            <stack name="{$name}" view="{$view/@id}" source="{$sourceType}"
+                  types="{string-join(distinct-values(if (exists($types)) then $types else $sourceType), ' ')}">
                <xsl:if test="$scope != ''">
                   <xsl:attribute name="scope" select="$scope"/>
                </xsl:if>
