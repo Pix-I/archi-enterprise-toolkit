@@ -164,7 +164,7 @@ public final class PatternApply {
                     + RuleFixes.type(type(pattern.targetType())) + ".");
             return;
         }
-        Ends ends = new Ends(name(source), name(target));
+        Ends ends = new Ends(name(source), name(target), (IProperties)source, (IProperties)target);
 
         // the elements: {source}, {target}, then the others (found by type and name, or added)
         Map<IArchimateConcept, IArchimateConcept> concepts = new HashMap<>();
@@ -325,10 +325,48 @@ public final class PatternApply {
     private record Added(IArchimateRelationship relationship, IArchimateConcept from, IArchimateConcept to) {
     }
 
-    /** The names of the two ends, put in place of {source} and {target}. */
-    record Ends(String source, String target) {
+    /**
+     * The two ends: their names go in place of {source} and {target}, and their property
+     * values in place of {source.key} and {target.key} (e.g. {source.auid}; key case ignored
+     * when no property has it exactly). Without the element, or when it has no such
+     * property, the placeholder is left as written.
+     */
+    record Ends(String source, String target, IProperties sourceElement, IProperties targetElement) {
+
+        private static final java.util.regex.Pattern PROPERTY = java.util.regex.Pattern.compile("\\{(source|target)\\.([^{}]+)\\}");
+
+        Ends(String source, String target) {
+            this(source, target, null, null);
+        }
+
         String fill(String text) {
-            return text == null ? null : text.replace("{source}", source).replace("{target}", target);
+            if(text == null) {
+                return null;
+            }
+            java.util.regex.Matcher matcher = PROPERTY.matcher(text);
+            StringBuilder filled = new StringBuilder();
+            while(matcher.find()) {
+                IProperties element = matcher.group(1).equals("source") ? sourceElement : targetElement;
+                String value = element == null ? null : value(element, matcher.group(2).strip());
+                matcher.appendReplacement(filled, java.util.regex.Matcher.quoteReplacement(value == null ? matcher.group() : value));
+            }
+            matcher.appendTail(filled);
+            return filled.toString().replace("{source}", source).replace("{target}", target);
+        }
+
+        /** The element's value for the key: exact key first, else case ignored. */
+        static String value(IProperties element, String key) {
+            String loose = null;
+            for(IProperty property : element.getProperties()) {
+                String k = property.getKey() == null ? "" : property.getKey().strip();
+                if(k.equals(key)) {
+                    return property.getValue();
+                }
+                if(loose == null && k.equalsIgnoreCase(key)) {
+                    loose = property.getValue();
+                }
+            }
+            return loose;
         }
     }
 

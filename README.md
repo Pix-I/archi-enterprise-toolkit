@@ -391,3 +391,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   by the nesting instead of assignment lines), sized to fit; a new interface of a component already on the view goes
   inside its figure, which grows (with the figures holding it) to fit. Import Swagger on its own still draws the
   endpoints below the interface.
+* Property placeholders (model): in patterns and technology stacks, `{source.<property>}` and `{target.<property>}` in
+  names, documentation and property values are replaced by that property's value on the source or target element
+  (e.g. `{source.auid} database` gives `A123 database`; key case ignored when no exact match), and left as written
+  when the element has no such property.

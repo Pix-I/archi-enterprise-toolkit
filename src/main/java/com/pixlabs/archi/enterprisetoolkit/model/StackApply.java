@@ -104,7 +104,7 @@ final class StackApply {
         if(figure == null) {
             return;
         }
-        PatternApply.Ends ends = new PatternApply.Ends(name(element), "");
+        PatternApply.Ends ends = new PatternApply.Ends(name(element), "", element, null);
 
         // the elements: {source} is the element, the others are found or added
         Map<IArchimateConcept, IArchimateConcept> concepts = new HashMap<>();

@@ -64,6 +64,10 @@ On each pattern view:
   `{source}` and `{target}`, which are replaced by the ends' names (e.g.
   `{source} gateway` becomes `phone app gateway`). The same goes for its documentation
   and property values.
+* `{source.<property>}` and `{target.<property>}` are replaced by that property's value on
+  the end (e.g. `{source.auid} database` becomes `A123 database` when the source has
+  `auid = A123`); the key's case is ignored when no property has it exactly. When the end
+  has no such property, the placeholder is left as written.
 * Every relationship drawn on the view is added between the matching elements.
 * Groups and notes are drawn too. Images and view references are left out.
 
@@ -169,7 +173,7 @@ one element named `{source}` and none named `{target}`:
   one of them matches. The element's other properties don't matter.
 * Every other element and relationship drawn on the view is what the stack adds, as for a
   pattern: `{source}` in names, documentation and property values is replaced by the
-  element's name, and the model's element of the same type and name is used when there is
+  element's name (and `{source.<property>}` by its property's value), and the model's element of the same type and name is used when there is
   one (so a fixed `DMZ` is shared, a `{source} server` is one per application).
 * `{source}` can be drawn inside other elements (a node, a networking zone): the
   element is moved inside them on the generated view.
