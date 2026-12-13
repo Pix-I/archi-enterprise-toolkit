@@ -164,7 +164,7 @@ public final class ViewGenerator {
                     for(var entry : StackApply.fitting(view, Patterns.stacks()).entrySet()) {
                         Patterns.Stack stack = entry.getValue().size() == 1 ? entry.getValue().get(0) : chooser.choose(entry.getKey(), entry.getValue());
                         if(stack != null) {
-                            apply.apply(entry.getKey(), stack, Patterns.view(stack));
+                            apply.apply(entry.getKey(), stack, Patterns.root(stack));
                         }
                     }
                 }

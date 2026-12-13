@@ -39,6 +39,22 @@ pattern is drawn.
 A view without a `template` property is skipped, so the patterns model can hold drafts and
 test views. The build names each view it skips.
 
+**Several patterns or stacks on one view: groupings.** Draw each one inside a Grouping
+element (Other folder) and give the grouping the `template` property (`pattern` or
+`technology-stack`; select the grouping, Properties tab). Each such grouping is then a
+template of its own:
+
+* named after the grouping (names must differ across all templates, case ignored);
+* made of what is inside the grouping, with its own `{source}` (and `{target}` for a
+  pattern), checked as for a view;
+* when applied, only what is inside is used, laid out as inside the grouping. The grouping
+  itself is not added nor drawn, and relationships reaching outside it are ignored.
+
+A view holding at least one such grouping counts only through its groupings: its own
+`template` property is ignored, and so is what is outside the groupings. A grouping
+without the property is skipped (the build names it). A grouping inside a template
+grouping is part of it. View templates (`view`) are whole views only.
+
 On each pattern view:
 
 * One element is named `{source}` and one `{target}`. They stand for the two ends of the
@@ -61,7 +77,7 @@ The build stops with a message when:
 
 * the file is missing or is not an Archi model;
 * the model has no views;
-* two template views have the same name (case ignored);
+* two templates (views or groupings) have the same name (case ignored);
 * a view's `template` property is not `pattern`, `technology-stack` or `view`, or the view
   has it twice;
 * a pattern view doesn't have exactly one `{source}` and one `{target}`, or draws one of

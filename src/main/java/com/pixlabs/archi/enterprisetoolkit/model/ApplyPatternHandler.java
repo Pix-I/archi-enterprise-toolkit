@@ -61,7 +61,7 @@ public class ApplyPatternHandler extends AbstractHandler {
 
         PatternApply.Planned planned;
         try {
-            planned = PatternApply.plan(pattern, Patterns.view(pattern), relationships);
+            planned = PatternApply.plan(pattern, Patterns.root(pattern), relationships);
         }
         catch(Exception ex) {
             ILog.of(ApplyPatternHandler.class).error("Could not apply the pattern " + pattern.name(), ex);

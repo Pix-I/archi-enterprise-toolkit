@@ -357,3 +357,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   generated content goes below them. See `patterns.md`.
 * Untemplated views skipped (model): a view of the patterns model without a `template` property is now skipped (the
   build names it) instead of stopping the build, so the model can hold drafts and test views.
+* Grouping templates (model): in the patterns model, a Grouping element with the property `template` = `pattern` or
+  `technology-stack` is a template of its own, named after it and made of what is inside it, so one view can hold
+  several patterns and stacks. A view holding such groupings counts only through them; groupings without the
+  property are skipped. When applied, only the grouping's contents are used (the grouping isn't drawn).

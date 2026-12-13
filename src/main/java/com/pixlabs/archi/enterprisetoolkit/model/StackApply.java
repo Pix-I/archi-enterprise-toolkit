@@ -99,7 +99,7 @@ final class StackApply {
     }
 
     /** Applies the template to the element (drawn on the view). */
-    void apply(IArchimateElement element, Stack stack, IArchimateDiagramModel template) {
+    void apply(IArchimateElement element, Stack stack, com.archimatetool.model.IDiagramModelContainer template) {
         IDiagramModelArchimateObject figure = figureOf(element);
         if(figure == null) {
             return;
@@ -125,7 +125,8 @@ final class StackApply {
         // the relationships drawn on the template
         Set<IArchimateRelationship> fresh = new HashSet<>();
         for(var it = template.eAllContents(); it.hasNext();) {
-            if(it.next() instanceof IDiagramModelArchimateConnection connection && !concepts.containsKey(connection.getArchimateRelationship())) {
+            if(it.next() instanceof IDiagramModelArchimateConnection connection && !concepts.containsKey(connection.getArchimateRelationship())
+                    && connection.getSource() != template && connection.getTarget() != template) {
                 IArchimateRelationship r = connection.getArchimateRelationship();
                 IArchimateConcept from = concepts.get(r.getSource());
                 IArchimateConcept to = concepts.get(r.getTarget());
@@ -180,7 +181,7 @@ final class StackApply {
             draw(child, view, dx, dy, concepts, objects, ends, sourceFigure, figure);
         }
         for(var it = template.eAllContents(); it.hasNext();) {
-            if(it.next() instanceof IDiagramModelConnection connection) {
+            if(it.next() instanceof IDiagramModelConnection connection && connection.getSource() != template && connection.getTarget() != template) {
                 IConnectable from = objects.get(connection.getSource());
                 IConnectable to = objects.get(connection.getTarget());
                 if(from == null || to == null) {

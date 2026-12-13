@@ -74,7 +74,8 @@ public final class PatternApply {
     }
 
     private final Pattern pattern;
-    private final IArchimateDiagramModel patternView;
+    /** What the pattern is made of: its view, or its grouping's figure. */
+    private final IDiagramModelContainer patternView;
     private final IArchimateModel model;
     private final List<EditsCommand.Edit> edits = new ArrayList<>();
     private final List<String> done = new ArrayList<>();
@@ -92,14 +93,14 @@ public final class PatternApply {
     /** Where the next pattern goes: below everything on the view. */
     private int nextY;
 
-    private PatternApply(Pattern pattern, IArchimateDiagramModel patternView, IArchimateModel model) {
+    private PatternApply(Pattern pattern, IDiagramModelContainer patternView, IArchimateModel model) {
         this.pattern = pattern;
         this.patternView = patternView;
         this.model = model;
     }
 
     /** Plans the pattern for each relationship (all in one model). Nothing changes until the command runs. */
-    public static Planned plan(Pattern pattern, IArchimateDiagramModel patternView, List<IArchimateRelationship> relationships) {
+    public static Planned plan(Pattern pattern, IDiagramModelContainer patternView, List<IArchimateRelationship> relationships) {
         if(relationships.isEmpty()) {
             throw new IllegalArgumentException("No relationships to apply the pattern to.");
         }
@@ -202,13 +203,17 @@ public final class PatternApply {
         // the relationships drawn on the pattern view
         Map<IConnectable, IConnectable> objects = new HashMap<>();
         for(var it = patternView.eAllContents(); it.hasNext();) {
-            if(it.next() instanceof IDiagramModelArchimateConnection connection && !concepts.containsKey(connection.getArchimateRelationship())) {
+            if(it.next() instanceof IDiagramModelArchimateConnection connection && !concepts.containsKey(connection.getArchimateRelationship())
+                    && connection.getSource() != patternView && connection.getTarget() != patternView) {
                 IArchimateRelationship patternRelationship = connection.getArchimateRelationship();
                 IArchimateConcept from = concepts.get(patternRelationship.getSource());
                 IArchimateConcept to = concepts.get(patternRelationship.getTarget());
                 if(from == null || to == null) {
-                    skipped.add(what + ": a " + RuleFixes.type(patternRelationship.eClass())
-                            + " on the pattern view ends on something that is not drawn there, so it was left out.");
+                    // a pattern held by a grouping ignores what reaches outside it
+                    if(patternView instanceof IArchimateDiagramModel) {
+                        skipped.add(what + ": a " + RuleFixes.type(patternRelationship.eClass())
+                                + " on the pattern view ends on something that is not drawn there, so it was left out.");
+                    }
                     concepts.put(patternRelationship, null);
                     continue;
                 }
@@ -243,7 +248,7 @@ public final class PatternApply {
             nextY += box[3] - box[1] + GAP;
         }
         for(var it = patternView.eAllContents(); it.hasNext();) {
-            if(it.next() instanceof IDiagramModelConnection connection) {
+            if(it.next() instanceof IDiagramModelConnection connection && connection.getSource() != patternView && connection.getTarget() != patternView) {
                 IConnectable from = objects.get(connection.getSource());
                 IConnectable to = objects.get(connection.getTarget());
                 if(from == null || to == null) {
@@ -390,7 +395,7 @@ public final class PatternApply {
     }
 
     /** The smallest box around the view's top-level objects: x, y, right, bottom. */
-    static int[] box(IArchimateDiagramModel view) {
+    static int[] box(IDiagramModelContainer view) {
         int[] box = {Integer.MAX_VALUE, Integer.MAX_VALUE, 0, 0};
         for(IDiagramModelObject object : view.getChildren()) {
             IBounds b = object.getBounds();

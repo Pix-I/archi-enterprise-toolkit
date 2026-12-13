@@ -15,6 +15,8 @@ import org.w3c.dom.NodeList;
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
+import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IDiagramModelContainer;
 import com.archimatetool.model.IProperty;
 import com.archimatetool.model.util.ArchimateResourceFactory;
 
@@ -32,7 +34,12 @@ public final class Patterns {
     static final String MODEL = "/patterns.archimate";
 
     /** A pattern: its view in the patterns model, and the element types of {source} and {target}. */
-    public record Pattern(String name, String viewId, String sourceType, String targetType) {
+    public record Pattern(String name, String viewId, String sourceType, String targetType, String scopeId) {
+
+        /** A pattern made of a whole view. */
+        public Pattern(String name, String viewId, String sourceType, String targetType) {
+            this(name, viewId, sourceType, targetType, "");
+        }
     }
 
     /** A property a technology stack's {source} has: an element must have it for the template to fit. */
@@ -43,7 +50,12 @@ public final class Patterns {
      * A technology stack template: its view in the patterns model, the element type of its
      * {source}, and the properties an element of that type must have for it to fit.
      */
-    public record Stack(String name, String viewId, String sourceType, List<Match> match) {
+    public record Stack(String name, String viewId, String sourceType, List<Match> match, String scopeId) {
+
+        /** A technology stack made of a whole view. */
+        public Stack(String name, String viewId, String sourceType, List<Match> match) {
+            this(name, viewId, sourceType, match, "");
+        }
 
         /**
          * Whether the template fits the element: same type, and every property of {source}
@@ -165,7 +177,8 @@ public final class Patterns {
                     Element m = (Element)matches.item(k);
                     match.add(new Match(m.getAttribute("key"), m.getAttribute("value")));
                 }
-                result.add(new Stack(stack.getAttribute("name"), stack.getAttribute("view"), stack.getAttribute("source"), List.copyOf(match)));
+                result.add(new Stack(stack.getAttribute("name"), stack.getAttribute("view"), stack.getAttribute("source"), List.copyOf(match),
+                        stack.getAttribute("scope")));
             }
             return List.copyOf(result);
         }
@@ -183,7 +196,7 @@ public final class Patterns {
             for(int i = 0; i < nodes.getLength(); i++) {
                 Element pattern = (Element)nodes.item(i);
                 result.add(new Pattern(pattern.getAttribute("name"), pattern.getAttribute("view"),
-                        pattern.getAttribute("source"), pattern.getAttribute("target")));
+                        pattern.getAttribute("source"), pattern.getAttribute("target"), pattern.getAttribute("scope")));
             }
             return List.copyOf(result);
         }
@@ -239,6 +252,32 @@ public final class Patterns {
             }
         }
         throw new IllegalStateException("The view of the technology stack \"" + stack.name() + "\" is missing from the patterns model.");
+    }
+
+    /**
+     * What a pattern or stack is made of: its view, or, for one held by a grouping, the
+     * grouping's figure on that view (scopeId).
+     */
+    static IDiagramModelContainer root(IArchimateDiagramModel view, String scopeId, String name) {
+        if(scopeId == null || scopeId.isEmpty()) {
+            return view;
+        }
+        for(var it = view.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelArchimateObject figure && scopeId.equals(figure.getId())) {
+                return figure;
+            }
+        }
+        throw new IllegalStateException("The grouping of \"" + name + "\" is missing from its view in the patterns model.");
+    }
+
+    /** What the pattern is made of: its view, or its grouping on the view. */
+    public static IDiagramModelContainer root(Pattern pattern) throws Exception {
+        return root(view(pattern), pattern.scopeId(), pattern.name());
+    }
+
+    /** What the technology stack is made of: its view, or its grouping on the view. */
+    public static IDiagramModelContainer root(Stack stack) throws Exception {
+        return root(view(stack), stack.scopeId(), stack.name());
     }
 
     /** The pattern's view in the patterns model. */
