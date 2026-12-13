@@ -528,3 +528,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * No merge offer in the template project (model): renaming an application layer element (application component,
   interface, service, data object...) in the template project (patterns.archimate) no longer asks to merge it with
   its duplicates, since templates repeat {source}, {target} and the like on purpose; Find duplicates still works there.
+* Prettify nests compositions (visuals): Prettify diagram draws a composition or aggregation shown as a connection
+  nested instead: the part moves into the whole (below what it holds), the connection leaves the view (the
+  relationship stays in the model) and the whole grows to fit, moving its neighbours aside; a part already inside its
+  whole is left as it is. Also when Generate runs Prettify, same undo step.

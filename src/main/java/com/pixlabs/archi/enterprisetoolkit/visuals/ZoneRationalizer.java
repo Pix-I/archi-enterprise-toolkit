@@ -46,7 +46,13 @@ public final class ZoneRationalizer {
     static final int TOP = 40;
 
     /** What was done on the views (all zero when nothing was drawn twice). */
-    public record Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown, int notes) {
+    public record Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown, int notes,
+            int nested) {
+
+        public Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown, int notes) {
+            this(edits, zones, removed, moved, reattached, dropped, grown, notes, 0);
+        }
+
         public boolean changed() {
             return !edits.isEmpty();
         }
@@ -61,7 +67,8 @@ public final class ZoneRationalizer {
         for(IArchimateDiagramModel view : views) {
             planner.view(view);
         }
-        return new Result(planner.edits, planner.zones, planner.removed, planner.moved, planner.reattached, planner.dropped, planner.grown.size(), planner.notesPlaced);
+        return new Result(planner.edits, planner.zones, planner.removed, planner.moved, planner.reattached, planner.dropped, planner.grown.size(),
+                planner.notesPlaced, planner.nested);
     }
 
     private static final class Planner {
@@ -85,6 +92,8 @@ public final class ZoneRationalizer {
         final Set<IDiagramModelConnection> droppedConnections = new HashSet<>();
         /** Status notes put back in their corner, moved to a kept figure or removed. */
         int notesPlaced;
+        /** Parts moved into their whole (composition or aggregation drawn as a connection). */
+        int nested;
         /** The figure kept for each element merged. */
         final Map<EObject, IDiagramModelArchimateObject> keptFor = new HashMap<>();
 
@@ -118,9 +127,57 @@ public final class ZoneRationalizer {
                         dropped++;
                     }
                 }
+            }
+            boolean nestedAny = nest();
+            if(merged || nestedAny) {
                 fitAll(view);
             }
             statusNotes(view);
+        }
+
+        /**
+         * A composition or aggregation drawn as a connection is drawn nested instead: the part
+         * (the target) moves into the whole (the source), below what it holds, and the connection
+         * leaves the view (the relationship stays in the model). A part already inside its whole is
+         * left as it is; a part goes into the first whole only; a whole inside its part is skipped.
+         */
+        boolean nest() {
+            Set<IDiagramModelObject> placed = new HashSet<>();
+            boolean any = false;
+            for(IDiagramModelConnection c : new ArrayList<>(connections)) {
+                if(droppedConnections.contains(c) || !(c instanceof IDiagramModelArchimateConnection archimate)
+                        || !(archimate.getArchimateRelationship() instanceof com.archimatetool.model.ICompositionRelationship
+                                || archimate.getArchimateRelationship() instanceof com.archimatetool.model.IAggregationRelationship)
+                        || !(source(c) instanceof IDiagramModelArchimateObject whole) || !(target(c) instanceof IDiagramModelArchimateObject part)
+                        || whole == part || removedEnd(whole) || removedEnd(part) || placed.contains(part)
+                        || inside(part, whole) || inside(whole, part)) {
+                    continue;
+                }
+                int bottom = TOP - GAP;
+                for(IDiagramModelObject held : children(whole)) {
+                    if(!StatusNotes.isStatusNote(held)) {
+                        bottom = Math.max(bottom, rect(held).bottom());
+                    }
+                }
+                Rectangle b = rect(part);
+                move(part, whole, GAP, bottom + GAP, b.width, b.height);
+                straighten(part);
+                disconnect(c);
+                placed.add(part);
+                nested++;
+                any = true;
+            }
+            return any;
+        }
+
+        /** Whether the figure is (as planned) somewhere inside the container. */
+        boolean inside(IDiagramModelObject figure, IDiagramModelObject container) {
+            for(IDiagramModelContainer p = parent(figure); p != null; p = p instanceof IDiagramModelObject o ? parent(o) : null) {
+                if(p == container) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /** Keeps the outermost, top-left figure of the element and folds the others into it. */
