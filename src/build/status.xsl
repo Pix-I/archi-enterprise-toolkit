@@ -39,7 +39,11 @@
       xmlns:xs="http://www.w3.org/2001/XMLSchema"
       xmlns:map="http://www.w3.org/2005/xpath-functions/map"
       xmlns:array="http://www.w3.org/2005/xpath-functions/array"
-      exclude-result-prefixes="#all">
+      exclude-result-prefixes="#all"
+      xmlns:cfg="urn:pixlabs:archi-enterprise-toolkit:config">
+
+   <!-- config-error and config-note: how the build stops on, or notes, a configuration problem -->
+   <xsl:include href="errors.xsl"/>
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
 
    <!-- $groups and $allElements: Archi's element names -->
@@ -55,14 +59,14 @@
    <xsl:variable name="types" select="($allElements, 'Grouping', 'Junction', $relationshipTypes)"/>
 
    <xsl:template match="/">
-      <xsl:variable name="config" select="parse-json(unparsed-text($status))"/>
+      <xsl:variable name="config" select="cfg:json($status)"/>
       <xsl:if test="not($config instance of map(*))
                     or not($config?propertyName instance of xs:string) or normalize-space($config?propertyName) = ''
                     or not($config?values instance of array(*)) or array:size($config?values) = 0">
-         <xsl:message terminate="yes"><xsl:value-of select="$file"/>: the file must be an object with a "propertyName" (text) and a non-empty "values" array.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$file"/>: the file must be an object with a "propertyName" (text) and a non-empty "values" array.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:if test="exists($config?elementTypes) and not($config?elementTypes instance of array(*))">
-         <xsl:message terminate="yes"><xsl:value-of select="$file"/>: "elementTypes" must be an array such as ["application-component"] (or be left out for every element).</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$file"/>: "elementTypes" must be an array such as ["application-component"] (or be left out for every element).</xsl:with-param></xsl:call-template>
       </xsl:if>
 
       <xsl:variable name="resolved" as="xs:string*">
@@ -77,7 +81,7 @@
                <xsl:when test="$pascal = $types"><xsl:sequence select="$pascal"/></xsl:when>
                <xsl:when test="map:contains($groups, $group)"><xsl:sequence select="$groups($group)"/></xsl:when>
                <xsl:otherwise>
-                  <xsl:message terminate="yes"><xsl:value-of select="$file"/>: unknown element type "<xsl:value-of select="$raw"/>". Use an Archi element name such as application-component or ApplicationComponent, a group such as $ApplicationElements$, or a relationship such as flow or flow-relationship.</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$file"/>: unknown element type "<xsl:value-of select="$raw"/>". Use an Archi element name such as application-component or ApplicationComponent, a group such as $ApplicationElements$, or a relationship such as flow or flow-relationship.</xsl:with-param></xsl:call-template>
                </xsl:otherwise>
             </xsl:choose>
          </xsl:for-each>
@@ -92,27 +96,27 @@
             <xsl:variable name="i" select="position()"/>
             <xsl:variable name="raw" select="if (. instance of map(*)) then .?name else ."/>
             <xsl:if test="not($raw instance of xs:string) or normalize-space($raw) = ''">
-               <xsl:message terminate="yes"><xsl:value-of select="$file"/>: value <xsl:value-of select="$i"/> must be a non-empty text, e.g. "Approved", or an object with a "name", e.g. { "name": "New", "letter": "N", "colour": "#1F8A4C" }.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$file"/>: value <xsl:value-of select="$i"/> must be a non-empty text, e.g. "Approved", or an object with a "name", e.g. { "name": "New", "letter": "N", "colour": "#1F8A4C" }.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="name" select="normalize-space($raw)"/>
             <xsl:if test="count($values[lower-case(normalize-space(string(if (. instance of map(*)) then .?name else .))) = lower-case($name)]) gt 1">
-               <xsl:message terminate="yes"><xsl:value-of select="$file"/>: the value "<xsl:value-of select="$name"/>" is listed more than once.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$file"/>: the value "<xsl:value-of select="$name"/>" is listed more than once.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="letter" select="if (. instance of map(*)) then .?letter else ()"/>
             <xsl:variable name="colour" select="if (. instance of map(*)) then .?colour else ()"/>
             <xsl:if test="exists($letter) != exists($colour)">
-               <xsl:message terminate="yes"><xsl:value-of select="$file"/>: the value "<xsl:value-of select="$name"/>" needs both a "letter" and a "colour" for its status note (or neither, for no note).</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$file"/>: the value "<xsl:value-of select="$name"/>" needs both a "letter" and a "colour" for its status note (or neither, for no note).</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="exists($letter) and (not($letter instance of xs:string) or normalize-space($letter) = '')">
-               <xsl:message terminate="yes"><xsl:value-of select="$file"/>: the value "<xsl:value-of select="$name"/>" has an empty "letter"; use a short text such as "N".</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$file"/>: the value "<xsl:value-of select="$name"/>" has an empty "letter"; use a short text such as "N".</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="exists($colour) and not(string($colour) instance of xs:string and matches(string($colour), '^#[0-9A-Fa-f]{6}$'))">
-               <xsl:message terminate="yes"><xsl:value-of select="$file"/>: the value "<xsl:value-of select="$name"/>" has colour "<xsl:value-of select="$colour"/>"; use a hex colour like #1F8A4C.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$file"/>: the value "<xsl:value-of select="$name"/>" has colour "<xsl:value-of select="$colour"/>"; use a hex colour like #1F8A4C.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test=". instance of map(*)">
                <xsl:variable name="unknown" select="map:keys(.)[not(. = ('name', 'letter', 'colour'))]"/>
                <xsl:if test="exists($unknown)">
-                  <xsl:message terminate="yes"><xsl:value-of select="$file"/>: the value "<xsl:value-of select="$name"/>" has an unknown field "<xsl:value-of select="$unknown[1]"/>"; use "name", "letter" and "colour".</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$file"/>: the value "<xsl:value-of select="$name"/>" has an unknown field "<xsl:value-of select="$unknown[1]"/>"; use "name", "letter" and "colour".</xsl:with-param></xsl:call-template>
                </xsl:if>
             </xsl:if>
             <value name="{$name}">

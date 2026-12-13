@@ -28,7 +28,11 @@
       xmlns:array="http://www.w3.org/2005/xpath-functions/array"
       xmlns:f="urn:local"
       xmlns:err="http://www.w3.org/2005/xqt-errors"
-      exclude-result-prefixes="#all">
+      exclude-result-prefixes="#all"
+      xmlns:cfg="urn:pixlabs:archi-enterprise-toolkit:config">
+
+   <!-- config-error and config-note: how the build stops on, or notes, a configuration problem -->
+   <xsl:include href="errors.xsl"/>
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
 
    <xsl:param name="structures" as="xs:string" required="yes"/>
@@ -38,28 +42,28 @@
 
    <xsl:template match="/">
       <xsl:variable name="config" as="item()?">
-         <xsl:try select="parse-json(unparsed-text($structures, 'UTF-8'))">
+         <xsl:try select="cfg:json($structures)">
             <xsl:catch>
-               <xsl:message terminate="yes">folder-structures.json: the file is not valid JSON: <xsl:value-of select="$err:description"/></xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">folder-structures.json: the file is not valid JSON: <xsl:value-of select="$err:description"/></xsl:with-param></xsl:call-template>
             </xsl:catch>
          </xsl:try>
       </xsl:variable>
       <xsl:if test="not($config instance of array(*))">
-         <xsl:message terminate="yes">folder-structures.json: the file must be an array of structures: [ { "name": ..., "folders": [ ... ] } ].</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">folder-structures.json: the file must be an array of structures: [ { "name": ..., "folders": [ ... ] } ].</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:variable name="names" select="for $s in $config?* return if ($s instance of map(*)) then lower-case(normalize-space(string($s?name))) else ''"/>
       <structures>
          <xsl:for-each select="$config?*">
             <xsl:variable name="where" select="'folder-structures.json: structure ' || position()"/>
             <xsl:if test="not(. instance of map(*)) or not(.?name instance of xs:string) or normalize-space(.?name) = ''">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an object with a "name" (text, shown in the menu) and "folders".</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> must be an object with a "name" (text, shown in the menu) and "folders".</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="name" select="normalize-space(.?name)"/>
             <xsl:if test="count($names[. = lower-case($name)]) gt 1">
-               <xsl:message terminate="yes">folder-structures.json: two structures are named "<xsl:value-of select="$name"/>" (case ignored).</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">folder-structures.json: two structures are named "<xsl:value-of select="$name"/>" (case ignored).</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="not(.?folders instance of array(*)) or array:size(.?folders) = 0">
-               <xsl:message terminate="yes">folder-structures.json: "<xsl:value-of select="$name"/>" needs a non-empty "folders" array.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">folder-structures.json: "<xsl:value-of select="$name"/>" needs a non-empty "folders" array.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <structure name="{$name}">
                <xsl:sequence select="f:folders(.?folders, 'folder-structures.json: &quot;' || $name || '&quot;')"/>

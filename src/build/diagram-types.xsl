@@ -18,6 +18,9 @@
       xmlns:xs="http://www.w3.org/2001/XMLSchema"
       xmlns:f="urn:local"
       exclude-result-prefixes="#all">
+
+   <!-- config-error and config-note: how the build stops on, or notes, a configuration problem -->
+   <xsl:include href="errors.xsl"/>
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
 
    <xsl:include href="diagram-types-common.xsl"/>

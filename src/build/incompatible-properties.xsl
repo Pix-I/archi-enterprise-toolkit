@@ -31,7 +31,11 @@
       xmlns:xs="http://www.w3.org/2001/XMLSchema"
       xmlns:map="http://www.w3.org/2005/xpath-functions/map"
       xmlns:array="http://www.w3.org/2005/xpath-functions/array"
-      exclude-result-prefixes="#all">
+      exclude-result-prefixes="#all"
+      xmlns:cfg="urn:pixlabs:archi-enterprise-toolkit:config">
+
+   <!-- config-error and config-note: how the build stops on, or notes, a configuration problem -->
+   <xsl:include href="errors.xsl"/>
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
 
    <!-- $groups and $allElements: Archi's element names -->
@@ -42,9 +46,9 @@
    <xsl:variable name="types" select="($allElements, 'Grouping', 'Junction')"/>
 
    <xsl:template match="/">
-      <xsl:variable name="config" select="parse-json(unparsed-text($incompatible))"/>
+      <xsl:variable name="config" select="cfg:json($incompatible)"/>
       <xsl:if test="not($config instance of array(*))">
-         <xsl:message terminate="yes">incompatible-properties.json: the file must be an array of { "elementType": ..., "properties": [...], "reason": ... } objects.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">incompatible-properties.json: the file must be an array of { "elementType": ..., "properties": [...], "reason": ... } objects.</xsl:with-param></xsl:call-template>
       </xsl:if>
 
       <incompatibleProperties>
@@ -52,13 +56,13 @@
             <xsl:variable name="n" select="position()"/>
             <xsl:variable name="where" select="'combination ' || $n"/>
             <xsl:if test="not(. instance of map(*)) or not(.?properties instance of array(*)) or array:size(.?properties) lt 2">
-               <xsl:message terminate="yes">incompatible-properties.json: <xsl:value-of select="$where"/> needs a "properties" array with at least two { "key": ..., "value": ... } entries.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">incompatible-properties.json: <xsl:value-of select="$where"/> needs a "properties" array with at least two { "key": ..., "value": ... } entries.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="exists(.?reason) and not(.?reason instance of xs:string)">
-               <xsl:message terminate="yes">incompatible-properties.json: <xsl:value-of select="$where"/> "reason" must be text.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">incompatible-properties.json: <xsl:value-of select="$where"/> "reason" must be text.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="exists(.?elementType) and not(.?elementType instance of xs:string)">
-               <xsl:message terminate="yes">incompatible-properties.json: <xsl:value-of select="$where"/> "elementType" must be text.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">incompatible-properties.json: <xsl:value-of select="$where"/> "elementType" must be text.</xsl:with-param></xsl:call-template>
             </xsl:if>
 
             <xsl:variable name="resolved" as="xs:string*">
@@ -73,7 +77,7 @@
                         <xsl:when test="$pascal = $types"><xsl:sequence select="$pascal"/></xsl:when>
                         <xsl:when test="map:contains($groups, $group)"><xsl:sequence select="$groups($group)"/></xsl:when>
                         <xsl:otherwise>
-                           <xsl:message terminate="yes">incompatible-properties.json: <xsl:value-of select="$where"/> elementType "<xsl:value-of select="$raw"/>" is not an Archi element type. Use a name such as application-component or ApplicationComponent, or a group such as $ApplicationElements$.</xsl:message>
+                           <xsl:call-template name="config-error"><xsl:with-param name="text">incompatible-properties.json: <xsl:value-of select="$where"/> elementType "<xsl:value-of select="$raw"/>" is not an Archi element type. Use a name such as application-component or ApplicationComponent, or a group such as $ApplicationElements$.</xsl:with-param></xsl:call-template>
                         </xsl:otherwise>
                      </xsl:choose>
                   </xsl:otherwise>
@@ -87,7 +91,7 @@
                <xsl:for-each select=".?properties?*">
                   <xsl:if test="not(. instance of map(*)) or not(.?key instance of xs:string) or normalize-space(.?key) = ''
                                 or (exists(.?value) and not(.?value instance of xs:string))">
-                     <xsl:message terminate="yes">incompatible-properties.json: <xsl:value-of select="$where"/> properties must be { "key": ..., "value": ... } objects with text values ("value" may be left out to match any value).</xsl:message>
+                     <xsl:call-template name="config-error"><xsl:with-param name="text">incompatible-properties.json: <xsl:value-of select="$where"/> properties must be { "key": ..., "value": ... } objects with text values ("value" may be left out to match any value).</xsl:with-param></xsl:call-template>
                   </xsl:if>
                   <property key="{normalize-space(.?key)}">
                      <xsl:if test="exists(.?value)">

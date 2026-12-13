@@ -83,6 +83,9 @@
       xmlns:f="urn:local"
       xmlns:err="http://www.w3.org/2005/xqt-errors"
       exclude-result-prefixes="#all">
+
+   <!-- config-error and config-note: how the build stops on, or notes, a configuration problem -->
+   <xsl:include href="errors.xsl"/>
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
 
    <xsl:include href="types-common.xsl"/>
@@ -99,7 +102,7 @@
       <xsl:param name="where" as="xs:string"/>
       <xsl:param name="shape" as="xs:string"/>
       <xsl:if test="exists($value) and (not($value instance of array(*)) or (some $v in $value?* satisfies not($v instance of map(*))))">
-         <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an array of <xsl:value-of select="$shape"/>.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> must be an array of <xsl:value-of select="$shape"/>.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:sequence select="$value?*"/>
    </xsl:function>
@@ -110,7 +113,7 @@
       <xsl:param name="keys" as="xs:string*"/>
       <xsl:param name="where" as="xs:string"/>
       <xsl:for-each select="map:keys($object)[not(. = $keys)]">
-         <xsl:message terminate="yes"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use <xsl:value-of select="for $k in $keys return '&quot;' || $k || '&quot;'" separator=", "/>.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use <xsl:value-of select="for $k in $keys return '&quot;' || $k || '&quot;'" separator=", "/>.</xsl:with-param></xsl:call-template>
       </xsl:for-each>
    </xsl:function>
 
@@ -135,68 +138,68 @@
             <xsl:variable name="text" as="xs:string">
                <xsl:try select="unparsed-text(resolve-uri(encode-for-uri($file), $generateDir), 'UTF-8')">
                   <xsl:catch>
-                     <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the file can't be read as UTF-8 text.</xsl:message>
+                     <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the file can't be read as UTF-8 text.</xsl:with-param></xsl:call-template>
                   </xsl:catch>
                </xsl:try>
             </xsl:variable>
             <xsl:variable name="json" as="item()?">
                <xsl:try select="parse-json($text)">
                   <xsl:catch>
-                     <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the file is not valid JSON: <xsl:value-of select="$err:description"/></xsl:message>
+                     <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the file is not valid JSON: <xsl:value-of select="$err:description"/></xsl:with-param></xsl:call-template>
                   </xsl:catch>
                </xsl:try>
             </xsl:variable>
             <xsl:if test="not($json instance of array(*))">
-               <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the file must be an array of generation rules: [ { "diagramType": [...], "from": [...], "removeElements": [...] } ].</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the file must be an array of generation rules: [ { "diagramType": [...], "from": [...], "removeElements": [...] } ].</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:for-each select="$json?*">
                <xsl:variable name="n" select="position()"/>
                <xsl:variable name="where" select="$label || ': rule ' || $n"/>
                <xsl:if test="not(. instance of map(*))">
-                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be an object.</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> must be an object.</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'specialize', 'addElements', 'setOnLinked', 'applyTechnologyStacks', 'description'))]">
-                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize", "addElements", "setOnLinked", "applyTechnologyStacks" and "description".</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize", "addElements", "setOnLinked", "applyTechnologyStacks" and "description".</xsl:with-param></xsl:call-template>
                </xsl:for-each>
                <xsl:if test="exists(.?description) and not(.?description instance of xs:string)">
-                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> "description" must be text.</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "description" must be text.</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:variable name="to" select="f:diagramTypeNames(.?diagramType, $where, $diagramTypes)"/>
                <xsl:if test="not(.?from instance of array(*)) or array:size(.?from) = 0">
-                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> needs "from": the list of diagram types of the view it generates from, e.g. ["<xsl:value-of select="$diagramTypes[1]?name"/>"].</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> needs "from": the list of diagram types of the view it generates from, e.g. ["<xsl:value-of select="$diagramTypes[1]?name"/>"].</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:variable name="from" select="for $v in .?from?* return f:typeName($v, $where || ' from', $diagramTypes)"/>
                <xsl:if test="count($from) ne count(distinct-values($from))">
-                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> "from" lists a diagram type twice.</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "from" lists a diagram type twice.</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:if test="empty(.?removeElements)">
-                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> needs "removeElements": the element types the generated view leaves out, e.g. ["$BusinessElements$"].</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> needs "removeElements": the element types the generated view leaves out, e.g. ["$BusinessElements$"].</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:variable name="remove" select="f:elementTypes(.?removeElements, $where || ' removeElements')"/>
                <xsl:variable name="keep" select="if (exists(.?keepElements)) then f:elementTypes(.?keepElements, $where || ' keepElements') else ()"/>
                <xsl:variable name="connect" as="element()*">
                   <xsl:if test="exists(.?connect) and not(.?connect instance of array(*))">
-                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> "connect" must be an array of { "elementType": ..., "connectionType": ..., "source" or "target": ..., "name": ... }.</xsl:message>
+                     <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "connect" must be an array of { "elementType": ..., "connectionType": ..., "source" or "target": ..., "name": ... }.</xsl:with-param></xsl:call-template>
                   </xsl:if>
                   <xsl:for-each select=".?connect?*">
                      <xsl:variable name="cwhere" select="$where || ' connect ' || position()"/>
                      <xsl:if test="not(. instance of map(*))">
-                        <xsl:message terminate="yes"><xsl:value-of select="$cwhere"/> must be an object.</xsl:message>
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> must be an object.</xsl:with-param></xsl:call-template>
                      </xsl:if>
                      <xsl:for-each select="map:keys(.)[not(. = ('elementType', 'connectionType', 'source', 'target', 'name', 'copyProperties'))]">
-                        <xsl:message terminate="yes"><xsl:value-of select="$cwhere"/> has an unknown field "<xsl:value-of select="."/>": use "elementType", "connectionType", "source" or "target", "name" and "copyProperties".</xsl:message>
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> has an unknown field "<xsl:value-of select="."/>": use "elementType", "connectionType", "source" or "target", "name" and "copyProperties".</xsl:with-param></xsl:call-template>
                      </xsl:for-each>
                      <xsl:if test="count((.?source, .?target)) ne 1">
-                        <xsl:message terminate="yes"><xsl:value-of select="$cwhere"/> needs "source" or "target" (not both): the type of the element at the other end, and which end of the relationship it is.</xsl:message>
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> needs "source" or "target" (not both): the type of the element at the other end, and which end of the relationship it is.</xsl:with-param></xsl:call-template>
                      </xsl:if>
                      <xsl:variable name="end" select="if (exists(.?source)) then 'source' else 'target'"/>
                      <xsl:variable name="label" select="f:text(.?name, $cwhere || ' name', true())"/>
                      <xsl:if test="not(contains($label, '{name}'))">
-                        <xsl:message terminate="yes"><xsl:value-of select="$cwhere"/> "name" must contain {name} (the element's name), e.g. "{name} component".</xsl:message>
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> "name" must contain {name} (the element's name), e.g. "{name} component".</xsl:with-param></xsl:call-template>
                      </xsl:if>
                      <xsl:if test="exists(.?copyProperties) and (not(.?copyProperties instance of array(*)) or array:size(.?copyProperties) = 0
                                    or (some $p in .?copyProperties?* satisfies not($p instance of xs:string) or normalize-space($p) = ''))">
-                        <xsl:message terminate="yes"><xsl:value-of select="$cwhere"/> "copyProperties" must be a non-empty array of property names, e.g. ["access-channel"].</xsl:message>
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> "copyProperties" must be a non-empty array of property names, e.g. ["access-channel"].</xsl:with-param></xsl:call-template>
                      </xsl:if>
                      <connect types="{f:elementTypes(.?elementType, $cwhere || ' elementType')}"
                               relationship="{f:relationship(.?connectionType, $cwhere || ' connectionType')}"
@@ -215,7 +218,7 @@
                      <xsl:sequence select="f:keys(., ('elementType', 'properties'), $rwhere)"/>
                      <xsl:if test="not(.?properties instance of array(*)) or array:size(.?properties) = 0
                                    or (some $p in .?properties?* satisfies not($p instance of xs:string) or normalize-space($p) = '')">
-                        <xsl:message terminate="yes"><xsl:value-of select="$rwhere"/> "properties" must be a non-empty array of property names, e.g. ["access-channel"].</xsl:message>
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$rwhere"/> "properties" must be a non-empty array of property names, e.g. ["access-channel"].</xsl:with-param></xsl:call-template>
                      </xsl:if>
                      <xsl:variable name="types" select="f:elementTypes(.?elementType, $rwhere || ' elementType')"/>
                      <xsl:for-each select=".?properties?*">
@@ -229,7 +232,7 @@
                      <xsl:sequence select="f:keys(., ('elementType', 'connectionType', 'otherElementType', 'properties'), $rwhere)"/>
                      <xsl:if test="not(.?properties instance of array(*)) or array:size(.?properties) = 0
                                    or (some $p in .?properties?* satisfies not($p instance of xs:string) or normalize-space($p) = '')">
-                        <xsl:message terminate="yes"><xsl:value-of select="$rwhere"/> "properties" must be a non-empty array of property names, e.g. ["Protocol"].</xsl:message>
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$rwhere"/> "properties" must be a non-empty array of property names, e.g. ["Protocol"].</xsl:with-param></xsl:call-template>
                      </xsl:if>
                      <xsl:variable name="types" select="f:elementTypes(.?elementType, $rwhere || ' elementType')"/>
                      <xsl:variable name="relationships" select="f:relationships(.?connectionType, $rwhere || ' connectionType')"/>
@@ -252,7 +255,7 @@
                      <xsl:variable name="awhere" select="$where || ' addElements ' || position()"/>
                      <xsl:sequence select="f:keys(., ('when', 'elementType', 'name', 'properties', 'link', 'trigger'), $awhere)"/>
                      <xsl:if test="not(.?when instance of map(*))">
-                        <xsl:message terminate="yes"><xsl:value-of select="$awhere"/> needs "when": { "elementType": ..., "key": ..., "value": ... }, the elements whose property makes it add the element.</xsl:message>
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$awhere"/> needs "when": { "elementType": ..., "key": ..., "value": ... }, the elements whose property makes it add the element.</xsl:with-param></xsl:call-template>
                      </xsl:if>
                      <xsl:sequence select="f:keys(.?when, ('elementType', 'key', 'value'), $awhere || ' when')"/>
                      <add whenTypes="{f:elementTypes(.?when?elementType, $awhere || ' when elementType')}"
@@ -264,7 +267,7 @@
                         <xsl:if test="exists(.?link)">
                            <xsl:variable name="lwhere" select="$awhere || ' link'"/>
                            <xsl:if test="not(.?link instance of map(*))">
-                              <xsl:message terminate="yes"><xsl:value-of select="$lwhere"/> must be { "connectionType": ..., "elementType": ..., "name": ... }.</xsl:message>
+                              <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$lwhere"/> must be { "connectionType": ..., "elementType": ..., "name": ... }.</xsl:with-param></xsl:call-template>
                            </xsl:if>
                            <xsl:sequence select="f:keys(.?link, ('connectionType', 'elementType', 'name'), $lwhere)"/>
                            <link types="{f:elementTypes(.?link?elementType, $lwhere || ' elementType')}"
@@ -274,7 +277,7 @@
                         <xsl:if test="exists(.?trigger)">
                            <xsl:variable name="twhere" select="$awhere || ' trigger'"/>
                            <xsl:if test="not(.?trigger instance of map(*))">
-                              <xsl:message terminate="yes"><xsl:value-of select="$twhere"/> must be { "connectionType": ..., "elementType": ..., "linkedTo": ..., "properties": [...] }.</xsl:message>
+                              <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$twhere"/> must be { "connectionType": ..., "elementType": ..., "linkedTo": ..., "properties": [...] }.</xsl:with-param></xsl:call-template>
                            </xsl:if>
                            <xsl:sequence select="f:keys(.?trigger, ('connectionType', 'elementType', 'linkedTo', 'properties'), $twhere)"/>
                            <trigger types="{f:elementTypes(.?trigger?elementType, $twhere || ' elementType')}"
@@ -287,7 +290,7 @@
                   </xsl:for-each>
                </xsl:variable>
                <xsl:if test="exists(.?applyTechnologyStacks) and not(.?applyTechnologyStacks instance of xs:boolean)">
-                  <xsl:message terminate="yes"><xsl:value-of select="$where"/> "applyTechnologyStacks" must be true or false.</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "applyTechnologyStacks" must be true or false.</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:variable name="stacks" select=".?applyTechnologyStacks = true()"/>
                <xsl:variable name="setOnLinked" as="element()*">
@@ -299,7 +302,7 @@
                   <xsl:variable name="source" select="."/>
                   <xsl:for-each select="$to">
                      <xsl:if test="not(. = $diagramTypes[?name = $source]?connected)">
-                        <xsl:message terminate="yes"><xsl:value-of select="$where"/>: "<xsl:value-of select="$source"/>" is not connected to "<xsl:value-of select="."/>". Add "<xsl:value-of select="."/>" to the connectedDiagrams of "<xsl:value-of select="$source"/>" in diagram-types.json.</xsl:message>
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/>: "<xsl:value-of select="$source"/>" is not connected to "<xsl:value-of select="."/>". Add "<xsl:value-of select="."/>" to the connectedDiagrams of "<xsl:value-of select="$source"/>" in diagram-types.json.</xsl:with-param></xsl:call-template>
                      </xsl:if>
                      <generation name="{$name} {$n}" from="{$source}" to="{.}" remove="{$remove}" keep="{$keep}">
                         <xsl:if test="$stacks">
@@ -315,7 +318,7 @@
       <xsl:for-each select="$all">
          <xsl:variable name="same" select="$all[@from = current()/@from and @to = current()/@to]"/>
          <xsl:if test="count($same) gt 1 and . is $same[2]">
-            <xsl:message terminate="yes">generate: rules "<xsl:value-of select="$same[1]/@name"/>" and "<xsl:value-of select="$same[2]/@name"/>" both generate "<xsl:value-of select="@to"/>" from "<xsl:value-of select="@from"/>": keep one.</xsl:message>
+            <xsl:call-template name="config-error"><xsl:with-param name="text">generate: rules "<xsl:value-of select="$same[1]/@name"/>" and "<xsl:value-of select="$same[2]/@name"/>" both generate "<xsl:value-of select="@to"/>" from "<xsl:value-of select="@from"/>": keep one.</xsl:with-param></xsl:call-template>
          </xsl:if>
       </xsl:for-each>
       <generate>

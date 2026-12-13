@@ -11,7 +11,11 @@
 <xsl:stylesheet version="3.0"
       xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
       xmlns:xs="http://www.w3.org/2001/XMLSchema"
-      exclude-result-prefixes="#all">
+      exclude-result-prefixes="#all"
+      xmlns:cfg="urn:pixlabs:archi-enterprise-toolkit:config">
+
+   <!-- config-error and config-note: how the build stops on, or notes, a configuration problem -->
+   <xsl:include href="errors.xsl"/>
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
    <xsl:strip-space elements="*"/>
    <xsl:mode on-no-match="shallow-copy"/>
@@ -20,9 +24,9 @@
    <xsl:param name="menuId" as="xs:string" required="yes"/>
 
    <xsl:template match="menu[@id = $menuId]">
-      <xsl:variable name="entries" select="parse-json(unparsed-text($links))"/>
+      <xsl:variable name="entries" select="cfg:json($links)"/>
       <xsl:if test="not($entries instance of array(*))">
-         <xsl:message terminate="yes">useful-links.json: the file must contain a JSON array of entries.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">useful-links.json: the file must contain a JSON array of entries.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:copy>
          <xsl:apply-templates select="@*|node()"/>
@@ -30,7 +34,7 @@
             <xsl:variable name="name" select="if (. instance of map(*)) then normalize-space(string(.?name)) else ''"/>
             <xsl:variable name="link" select="if (. instance of map(*)) then normalize-space(string(.?link)) else ''"/>
             <xsl:if test="$name = '' or $link = ''">
-               <xsl:message terminate="yes">useful-links.json: entry <xsl:value-of select="position()"/> needs both a "name" and a "link".</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">useful-links.json: entry <xsl:value-of select="position()"/> needs both a "name" and a "link".</xsl:with-param></xsl:call-template>
             </xsl:if>
             <command
                   commandId="org.eclipse.ui.browser.openBrowser"

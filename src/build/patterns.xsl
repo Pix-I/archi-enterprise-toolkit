@@ -37,7 +37,11 @@
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xmlns:err="http://www.w3.org/2005/xqt-errors"
       xmlns:f="urn:local"
-      exclude-result-prefixes="#all">
+      exclude-result-prefixes="#all"
+      xmlns:cfg="urn:pixlabs:archi-enterprise-toolkit:config">
+
+   <!-- config-error and config-note: how the build stops on, or notes, a configuration problem -->
+   <xsl:include href="errors.xsl"/>
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
 
    <xsl:param name="config" as="xs:string" required="yes"/>
@@ -51,40 +55,40 @@
 
    <xsl:template match="/">
       <xsl:variable name="json" as="item()?">
-         <xsl:try select="parse-json(unparsed-text($config, 'UTF-8'))">
+         <xsl:try select="cfg:json($config)">
             <xsl:catch>
-               <xsl:message terminate="yes">patterns.json: the file is not valid JSON: <xsl:value-of select="$err:description"/></xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">patterns.json: the file is not valid JSON: <xsl:value-of select="$err:description"/></xsl:with-param></xsl:call-template>
             </xsl:catch>
          </xsl:try>
       </xsl:variable>
       <xsl:if test="not($json instance of map(*)) or not($json?('archimate.model') instance of xs:string)
                     or normalize-space($json?('archimate.model')) = ''">
-         <xsl:message terminate="yes">patterns.json: the file must be an object with "archimate.model": the patterns model (.archimate), relative to config/model/.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">patterns.json: the file must be an object with "archimate.model": the patterns model (.archimate), relative to config/model/.</xsl:with-param></xsl:call-template>
       </xsl:if>
 
       <xsl:variable name="file" select="normalize-space($json?('archimate.model'))"/>
       <!-- a relative path is resolved against the JSON file's folder; spaces and other characters are encoded -->
       <xsl:variable name="relative" select="string-join(for $part in tokenize(replace($file, '\\', '/'), '/') return encode-for-uri($part), '/')"/>
       <xsl:variable name="url" select="if (matches($file, '^(/|[A-Za-z]:[\\/])')) then 'file:' || (if (starts-with($file, '/')) then '' else '/') || $relative else resolve-uri($relative, $config)"/>
-      <xsl:variable name="label" select="'patterns.json: &quot;archimate.model&quot; (' || $file || ')'"/>
+      <xsl:variable name="label" select="'model/' || $file"/>
 
       <xsl:if test="not(unparsed-text-available($url)) and not(doc-available($url))">
-         <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the file doesn't exist (paths are relative to config/model/).</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the file doesn't exist (paths are relative to config/model/).</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:variable name="model" as="document-node()?">
          <xsl:try select="doc($url)">
             <xsl:catch>
-               <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the file can't be read as an Archi model. A model with images is saved by Archi as an archive: remove the images from the patterns model and save it again. (<xsl:value-of select="$err:description"/>)</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the file can't be read as an Archi model. A model with images is saved by Archi as an archive: remove the images from the patterns model and save it again. (<xsl:value-of select="$err:description"/>)</xsl:with-param></xsl:call-template>
             </xsl:catch>
          </xsl:try>
       </xsl:variable>
       <xsl:if test="not($model/*:model)">
-         <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the file is not an Archi model.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the file is not an Archi model.</xsl:with-param></xsl:call-template>
       </xsl:if>
 
       <xsl:variable name="allViews" select="$model//element[@xsi:type = 'archimate:ArchimateDiagramModel']"/>
       <xsl:if test="empty($allViews)">
-         <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the model has no views. Each view with a "template" property is a template, named after it.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the model has no views. Each view with a "template" property is a template, named after it.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <!-- the templates: a view with a "template" property, or, on a view holding Grouping
            elements with a "template" property, each of those groupings (the view itself
@@ -100,11 +104,11 @@
             <xsl:choose>
                <xsl:when test="exists($outer)">
                   <xsl:if test="property[lower-case(normalize-space(@key)) = 'template']">
-                     <xsl:message><xsl:value-of select="$label"/>: the view "<xsl:value-of select="$viewName"/>" holds template groupings: its own "template" property is ignored.</xsl:message>
+                     <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the view "<xsl:value-of select="$viewName"/>" holds template groupings: its own "template" property is ignored.</xsl:with-param></xsl:call-template>
                   </xsl:if>
                   <xsl:for-each select=".//child[@archimateElement = $model//element[@xsi:type = 'archimate:Grouping']/@id]
                         [not(@archimateElement = $templateGroupings/@id)][not(ancestor::child intersect $outer)]">
-                     <xsl:message><xsl:value-of select="$label"/>: the grouping "<xsl:value-of select="normalize-space($model//element[@id = current()/@archimateElement]/@name)"/>" on the view "<xsl:value-of select="$viewName"/>" has no "template" property: skipped.</xsl:message>
+                     <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the grouping "<xsl:value-of select="normalize-space($model//element[@id = current()/@archimateElement]/@name)"/>" on the view "<xsl:value-of select="$viewName"/>" has no "template" property: skipped.</xsl:with-param></xsl:call-template>
                   </xsl:for-each>
                   <xsl:for-each select="$outer">
                      <xsl:variable name="grouping" select="$model//element[@id = current()/@archimateElement]"/>
@@ -129,7 +133,7 @@
                   </xsl:call-template>
                </xsl:when>
                <xsl:otherwise>
-                  <xsl:message><xsl:value-of select="$label"/>: the view "<xsl:value-of select="$viewName"/>" has no "template" property: skipped.</xsl:message>
+                  <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the view "<xsl:value-of select="$viewName"/>" has no "template" property: skipped.</xsl:with-param></xsl:call-template>
                </xsl:otherwise>
             </xsl:choose>
          </xsl:for-each>
@@ -137,7 +141,7 @@
       <xsl:for-each select="$found">
          <xsl:variable name="name" select="lower-case(@name)"/>
          <xsl:if test="count($found[lower-case(@name) = $name]) > 1 and . is $found[lower-case(@name) = $name][1]">
-            <xsl:message terminate="yes"><xsl:value-of select="$label"/>: several templates are named "<xsl:value-of select="@name"/>" (case ignored). Each template is named after its view or grouping, so the names must differ.</xsl:message>
+            <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: several templates are named "<xsl:value-of select="@name"/>" (case ignored). Each template is named after its view or grouping, so the names must differ.</xsl:with-param></xsl:call-template>
          </xsl:if>
       </xsl:for-each>
       <patterns>
@@ -159,7 +163,7 @@
       <xsl:param name="where" as="xs:string"/>
       <xsl:variable name="model" select="root($root)"/>
       <xsl:if test="$name = ''">
-         <xsl:message terminate="yes"><xsl:value-of select="$where"/>: a template needs a name (the view's or the grouping's).</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/>: a template needs a name (the view's or the grouping's).</xsl:with-param></xsl:call-template>
       </xsl:if>
       <!-- the elements drawn in it -->
       <xsl:variable name="drawn" select="for $id in distinct-values($root//child/@archimateElement) return $model//element[@id = $id]"/>
@@ -169,32 +173,32 @@
       <xsl:variable name="template" select="lower-case(normalize-space($templates[1]/@value))"/>
       <xsl:variable name="allowed" select="if ($scope = '') then ('pattern', 'technology-stack', 'view') else ('pattern', 'technology-stack')"/>
       <xsl:if test="count($templates) != 1 or not($template = $allowed)">
-         <xsl:message terminate="yes"><xsl:value-of select="$where"/> needs one "template" property, <xsl:value-of select="for $a in $allowed return '&quot;' || $a || '&quot;'" separator=" or "/> (in Archi: select it, Properties tab, Properties). Remove the property to skip it.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> needs one "template" property, <xsl:value-of select="for $a in $allowed return '&quot;' || $a || '&quot;'" separator=" or "/> (in Archi: select it, Properties tab, Properties). Remove the property to skip it.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:choose>
          <xsl:when test="$template = 'view'">
             <xsl:if test="exists($sources) or exists($targets)">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a view template) can't have elements named {source} or {target}: it is copied as it is.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a view template) can't have elements named {source} or {target}: it is copied as it is.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="typed" select="$owner/property[lower-case(normalize-space(@key)) = 'diagramtype']"/>
             <xsl:if test="count($typed) != 1">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a view template) needs one "diagramType" property: the diagram type of the views it is used for.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a view template) needs one "diagramType" property: the diagram type of the views it is used for.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="type" select="f:typeName(string($typed/@value), $where || ' (diagramType)', $diagramTypes)"/>
             <xsl:variable name="same" select="$model//element[@xsi:type = 'archimate:ArchimateDiagramModel']
                   [property[lower-case(normalize-space(@key)) = 'template' and lower-case(normalize-space(@value)) = 'view']
                   and property[lower-case(normalize-space(@key)) = 'diagramtype' and f:typeKey(@value) = f:typeKey($type)]]"/>
             <xsl:if test="count($same) > 1">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/>: the views <xsl:value-of select="for $v in $same return '&quot;' || normalize-space($v/@name) || '&quot;'" separator=", "/> are all view templates of "<xsl:value-of select="$type"/>": keep one per diagram type.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/>: the views <xsl:value-of select="for $v in $same return '&quot;' || normalize-space($v/@name) || '&quot;'" separator=", "/> are all view templates of "<xsl:value-of select="$type"/>": keep one per diagram type.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <viewTemplate name="{$name}" view="{$view/@id}" diagramType="{$type}"/>
          </xsl:when>
          <xsl:when test="$template = 'pattern'">
             <xsl:if test="count($sources) != 1 or count($targets) != 1">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a pattern) must have exactly one element named {source} and one named {target} (it has <xsl:value-of select="count($sources)"/> and <xsl:value-of select="count($targets)"/>).</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a pattern) must have exactly one element named {source} and one named {target} (it has <xsl:value-of select="count($sources)"/> and <xsl:value-of select="count($targets)"/>).</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="count($root//child[@archimateElement = $sources/@id]) > 1 or count($root//child[@archimateElement = $targets/@id]) > 1">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> draws {source} or {target} more than once: draw each of them once.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> draws {source} or {target} more than once: draw each of them once.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <pattern name="{$name}" view="{$view/@id}"
                   source="{substring-after($sources/@xsi:type, ':')}"
@@ -206,21 +210,21 @@
          </xsl:when>
          <xsl:otherwise>
             <xsl:if test="count($sources) != 1 or count($targets) != 0">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack) must have exactly one element named {source} and none named {target} (it has <xsl:value-of select="count($sources)"/> and <xsl:value-of select="count($targets)"/>).</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technology stack) must have exactly one element named {source} and none named {target} (it has <xsl:value-of select="count($sources)"/> and <xsl:value-of select="count($targets)"/>).</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="count($root//child[@archimateElement = $sources/@id]) > 1">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> draws {source} more than once: draw it once.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> draws {source} more than once: draw it once.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <!-- the matching rules are the view's / grouping's properties, not {source}'s -->
             <xsl:variable name="onSource" select="$sources/property[normalize-space(@key) != '']"/>
             <xsl:if test="exists($onSource)">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): the matching rules now go on the <xsl:value-of select="if ($scope = '') then 'view' else 'grouping'"/> itself, not on {source}. Move <xsl:value-of select="for $p in $onSource return normalize-space($p/@key) || ' = ' || normalize-space($p/@value)" separator=", "/> from {source} to the <xsl:value-of select="if ($scope = '') then 'view' else 'grouping'"/>'s properties (beside template = technology-stack).</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technology stack): the matching rules now go on the <xsl:value-of select="if ($scope = '') then 'view' else 'grouping'"/> itself, not on {source}. Move <xsl:value-of select="for $p in $onSource return normalize-space($p/@key) || ' = ' || normalize-space($p/@value)" separator=", "/> from {source} to the <xsl:value-of select="if ($scope = '') then 'view' else 'grouping'"/>'s properties (beside template = technology-stack).</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="rules" select="$owner/property[normalize-space(@key) != '' and lower-case(normalize-space(@key)) != 'template']"/>
             <xsl:variable name="typeRules" select="$rules[lower-case(normalize-space(@key)) = 'elementtype']"/>
             <xsl:variable name="match" select="$rules except $typeRules"/>
             <xsl:if test="count($typeRules) > 1">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack) has several "elementType" properties: give one, with the types separated by commas.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technology stack) has several "elementType" properties: give one, with the types separated by commas.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="types" as="xs:string*">
                <xsl:for-each select="tokenize(string($typeRules/@value), ',')[normalize-space(.) != '']">
@@ -228,20 +232,20 @@
                   <xsl:variable name="pascal" select="string-join(for $part in tokenize(replace($raw, '\s+', '-'), '-')[. != ''] return upper-case(substring($part, 1, 1)) || substring($part, 2))"/>
                   <xsl:variable name="type" select="$allElements[lower-case(.) = lower-case($pascal)][1]"/>
                   <xsl:if test="empty($type)">
-                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): elementType "<xsl:value-of select="$raw"/>" is not an ArchiMate element type. Use names such as application-component, node or ApplicationComponent, separated by commas.</xsl:message>
+                     <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technology stack): elementType "<xsl:value-of select="$raw"/>" is not an ArchiMate element type. Use names such as application-component, node or ApplicationComponent, separated by commas.</xsl:with-param></xsl:call-template>
                   </xsl:if>
                   <xsl:sequence select="$type"/>
                </xsl:for-each>
             </xsl:variable>
             <xsl:if test="exists($typeRules) and empty($types)">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): elementType is empty. Give the element types it fits, e.g. application-component, node.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technology stack): elementType is empty. Give the element types it fits, e.g. application-component, node.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="empties" select="$match[normalize-space(@value) = '']"/>
             <xsl:if test="exists($empties)">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): the rule "<xsl:value-of select="normalize-space($empties[1]/@key)"/>" has no value. Give the value an element must have, or remove the property.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technology stack): the rule "<xsl:value-of select="normalize-space($empties[1]/@key)"/>" has no value. Give the value an element must have, or remove the property.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="empty($rules)">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a technology stack): give the <xsl:value-of select="if ($scope = '') then 'view' else 'grouping'"/> its matching rules as properties: elementType (e.g. application-component, node) and the properties an element must have, e.g. technology-stack = java.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technology stack): give the <xsl:value-of select="if ($scope = '') then 'view' else 'grouping'"/> its matching rules as properties: elementType (e.g. application-component, node) and the properties an element must have, e.g. technology-stack = java.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="sourceType" select="substring-after($sources/@xsi:type, ':')"/>
             <stack name="{$name}" view="{$view/@id}" source="{$sourceType}"

@@ -36,7 +36,7 @@
       <xsl:choose>
          <xsl:when test="$value instance of array(*)">
             <xsl:if test="array:size($value) = 0">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> is an empty array.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> is an empty array.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:sequence select="distinct-values(for $v in $value?* return f:elementTypeOrGroup($v, $where))"/>
          </xsl:when>
@@ -54,13 +54,13 @@
       <xsl:variable name="group" select="if (starts-with($raw, '$')) then $raw else '$' || $pascal || '$'"/>
       <xsl:choose>
          <xsl:when test="$raw = ''">
-            <xsl:message terminate="yes"><xsl:value-of select="$where"/> is missing (text).</xsl:message>
+            <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> is missing (text).</xsl:with-param></xsl:call-template>
          </xsl:when>
          <xsl:when test="lower-case($raw) = 'any'"><xsl:sequence select="$types"/></xsl:when>
          <xsl:when test="$pascal = $types"><xsl:sequence select="$pascal"/></xsl:when>
          <xsl:when test="map:contains($groups, $group)"><xsl:sequence select="$groups($group)"/></xsl:when>
          <xsl:otherwise>
-            <xsl:message terminate="yes"><xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi element type. Use a name such as application-component or ApplicationComponent, a group such as $ApplicationElements$, or "any".</xsl:message>
+            <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi element type. Use a name such as application-component or ApplicationComponent, a group such as $ApplicationElements$, or "any".</xsl:with-param></xsl:call-template>
          </xsl:otherwise>
       </xsl:choose>
    </xsl:function>
@@ -74,7 +74,7 @@
       <xsl:choose>
          <xsl:when test="$full = $relationships"><xsl:sequence select="$full"/></xsl:when>
          <xsl:otherwise>
-            <xsl:message terminate="yes"><xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi relationship. Use "any" or one of: <xsl:value-of select="for $r in $relationships return lower-case(replace(substring-before($r, 'Relationship'), '([a-z])([A-Z])', '$1-$2')) || '-relationship'" separator=", "/>.</xsl:message>
+            <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" is not an Archi relationship. Use "any" or one of: <xsl:value-of select="for $r in $relationships return lower-case(replace(substring-before($r, 'Relationship'), '([a-z])([A-Z])', '$1-$2')) || '-relationship'" separator=", "/>.</xsl:with-param></xsl:call-template>
          </xsl:otherwise>
       </xsl:choose>
    </xsl:function>
@@ -89,17 +89,17 @@
          </xsl:when>
          <xsl:when test="$value instance of map(*)">
             <xsl:if test="not(map:keys($value) = 'except') or count(map:keys($value)) ne 1">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> as an object must be { "except": [ ... ] }.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> as an object must be { "except": [ ... ] }.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="left" select="$relationships[not(. = f:relationships($value?except, $where || ' except'))]"/>
             <xsl:if test="empty($left)">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> excepts every relationship.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> excepts every relationship.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:sequence select="$left"/>
          </xsl:when>
          <xsl:when test="$value instance of array(*)">
             <xsl:if test="array:size($value) = 0">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> is an empty array.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> is an empty array.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:sequence select="distinct-values(for $v in $value?* return f:relationship($v, $where))"/>
          </xsl:when>
@@ -116,7 +116,7 @@
       <xsl:variable name="raw" select="if ($value instance of xs:string) then normalize-space($value) else ''"/>
       <xsl:variable name="pascal" select="f:pascal($raw)"/>
       <xsl:if test="not($pascal = $allElements)">
-         <xsl:message terminate="yes"><xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" must be one Archi element type, such as application-service.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "<xsl:value-of select="$raw"/>" must be one Archi element type, such as application-service.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:sequence select="$pascal"/>
    </xsl:function>
@@ -127,10 +127,10 @@
       <xsl:param name="where" as="xs:string"/>
       <xsl:param name="required" as="xs:boolean"/>
       <xsl:if test="exists($value) and not($value instance of xs:string)">
-         <xsl:message terminate="yes"><xsl:value-of select="$where"/> must be text.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> must be text.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:if test="$required and normalize-space(string($value)) = ''">
-         <xsl:message terminate="yes"><xsl:value-of select="$where"/> is missing (text).</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> is missing (text).</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:sequence select="if (exists($value)) then string($value) else ()"/>
    </xsl:function>

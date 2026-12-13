@@ -75,7 +75,11 @@
       xmlns:xs="http://www.w3.org/2001/XMLSchema"
       xmlns:err="http://www.w3.org/2005/xqt-errors"
       xmlns:map="http://www.w3.org/2005/xpath-functions/map"
-      exclude-result-prefixes="#all">
+      exclude-result-prefixes="#all"
+      xmlns:cfg="urn:pixlabs:archi-enterprise-toolkit:config">
+
+   <!-- config-error and config-note: how the build stops on, or notes, a configuration problem -->
+   <xsl:include href="errors.xsl"/>
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
 
    <!-- $groups and $allElements: Archi's element names -->
@@ -88,45 +92,45 @@
    <xsl:variable name="types" select="($allElements, 'Grouping', 'Junction')"/>
 
    <xsl:template match="/">
-      <xsl:variable name="config" select="parse-json(unparsed-text($connector))"/>
+      <xsl:variable name="config" select="cfg:json($connector)"/>
       <xsl:if test="not($config instance of map(*))
                     or not($config?sourceConfig instance of map(*))
                     or not($config?sync instance of array(*))">
-         <xsl:message terminate="yes">repository-connector.json: the file must be an object with a "sourceConfig" object and a "sync" array.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: the file must be an object with a "sourceConfig" object and a "sync" array.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:variable name="sourceConfig" select="$config?sourceConfig"/>
       <xsl:variable name="source" select="normalize-space(string($sourceConfig?source))"/>
       <xsl:if test="not(matches($source, '^https?://[^/:\s]+(:[0-9]+)?(/.*)?$'))">
-         <xsl:message terminate="yes">repository-connector.json: sourceConfig "source" must be an http(s) URL such as http://127.0.0.1:8000/, not "<xsl:value-of select="$source"/>".</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sourceConfig "source" must be an http(s) URL such as http://127.0.0.1:8000/, not "<xsl:value-of select="$source"/>".</xsl:with-param></xsl:call-template>
       </xsl:if>
 
       <xsl:variable name="authentication" select="if (exists($sourceConfig?authentication)) then $sourceConfig?authentication else 'none'"/>
       <xsl:if test="not($authentication instance of xs:string) or not($authentication = ('none', 'windows'))">
-         <xsl:message terminate="yes">repository-connector.json: sourceConfig "authentication" must be "none" or "windows" (Windows sign-in: Negotiate, with Kerberos or NTLM), not "<xsl:value-of select="$authentication"/>".</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sourceConfig "authentication" must be "none" or "windows" (Windows sign-in: Negotiate, with Kerberos or NTLM), not "<xsl:value-of select="$authentication"/>".</xsl:with-param></xsl:call-template>
       </xsl:if>
 
       <xsl:if test="exists($config?backstage)">
-         <xsl:message terminate="yes">repository-connector.json: the "backstage" section is gone (1.80.0): put "catalogPath" and "refProperty" in sourceConfig; "webUrl" is now the "source" (the catalog pages open at source + catalog/...).</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: the "backstage" section is gone (1.80.0): put "catalogPath" and "refProperty" in sourceConfig; "webUrl" is now the "source" (the catalog pages open at source + catalog/...).</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:for-each select="('catalogPath', 'refProperty')">
          <xsl:if test="exists($sourceConfig(.)) and not($sourceConfig(.) instance of xs:string)">
-            <xsl:message terminate="yes">repository-connector.json: sourceConfig "<xsl:value-of select="."/>" must be text.</xsl:message>
+            <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sourceConfig "<xsl:value-of select="."/>" must be text.</xsl:with-param></xsl:call-template>
          </xsl:if>
       </xsl:for-each>
       <xsl:variable name="catalogPath" select="if (exists($sourceConfig?catalogPath)) then normalize-space($sourceConfig?catalogPath) else 'api/catalog/'"/>
       <xsl:variable name="refProperty" select="if (exists($sourceConfig?refProperty)) then normalize-space($sourceConfig?refProperty) else 'catalogRef'"/>
       <xsl:if test="matches($catalogPath, '^[a-zA-Z]+:') or contains($catalogPath, ' ')">
-         <xsl:message terminate="yes">repository-connector.json: sourceConfig "catalogPath" is the path of the catalog API after the source (e.g. api/catalog/), not "<xsl:value-of select="$catalogPath"/>".</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sourceConfig "catalogPath" is the path of the catalog API after the source (e.g. api/catalog/), not "<xsl:value-of select="$catalogPath"/>".</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:if test="$refProperty = ''">
-         <xsl:message terminate="yes">repository-connector.json: sourceConfig "refProperty" can't be empty.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sourceConfig "refProperty" can't be empty.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <!-- lifecycleStatus: an API's lifecycle -> the status it gets on import, one of status.json's -->
       <xsl:variable name="lifecycleStatus" select="$sourceConfig?lifecycleStatus"/>
       <xsl:if test="exists($lifecycleStatus) and not($lifecycleStatus instance of map(*))">
-         <xsl:message terminate="yes">repository-connector.json: sourceConfig "lifecycleStatus" must be an object, e.g. { "candidate": "New", "decommissioned": "Deleted" }.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sourceConfig "lifecycleStatus" must be an object, e.g. { "candidate": "New", "decommissioned": "Deleted" }.</xsl:with-param></xsl:call-template>
       </xsl:if>
-      <xsl:variable name="statuses" select="parse-json(unparsed-text($statusFile))?values?*?name ! string(.)"/>
+      <xsl:variable name="statuses" select="cfg:json($statusFile)?values?*?name ! string(.)"/>
       <xsl:variable name="lifecycles" as="element()*">
          <xsl:if test="exists($lifecycleStatus)">
             <xsl:for-each select="sort(map:keys($lifecycleStatus))">
@@ -134,7 +138,7 @@
                <xsl:variable name="value" select="$lifecycleStatus(current())"/>
                <xsl:variable name="status" select="$statuses[$value instance of xs:string and lower-case(.) = lower-case(normalize-space($value))][1]"/>
                <xsl:if test="$lifecycle = '' or empty($status)">
-                  <xsl:message terminate="yes">repository-connector.json: sourceConfig "lifecycleStatus" "<xsl:value-of select="."/>" must give one of the statuses of model/status.json (<xsl:value-of select="$statuses" separator=", "/>), not "<xsl:value-of select="$value"/>".</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sourceConfig "lifecycleStatus" "<xsl:value-of select="."/>" must give one of the statuses of model/status.json (<xsl:value-of select="$statuses" separator=", "/>), not "<xsl:value-of select="$value"/>".</xsl:with-param></xsl:call-template>
                </xsl:if>
                <status lifecycle="{$lifecycle}" value="{$status}"/>
             </xsl:for-each>
@@ -142,7 +146,7 @@
       </xsl:variable>
       <xsl:for-each select="$lifecycles">
          <xsl:if test="count($lifecycles[@lifecycle = current()/@lifecycle]) > 1 and . is $lifecycles[@lifecycle = current()/@lifecycle][1]">
-            <xsl:message terminate="yes">repository-connector.json: sourceConfig "lifecycleStatus" gives the lifecycle "<xsl:value-of select="@lifecycle"/>" twice (case, spaces, - and _ ignored).</xsl:message>
+            <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sourceConfig "lifecycleStatus" gives the lifecycle "<xsl:value-of select="@lifecycle"/>" twice (case, spaces, - and _ ignored).</xsl:with-param></xsl:call-template>
          </xsl:if>
       </xsl:for-each>
 
@@ -151,7 +155,7 @@
          <xsl:for-each select="sort(map:keys($sourceConfig)[not(. = ('source', 'authentication', 'catalogPath', 'refProperty', 'lifecycleStatus'))])">
             <xsl:variable name="name" select="."/>
             <xsl:if test="not($sourceConfig($name) instance of xs:string) or not(matches($name, '^[A-Za-z0-9!#$%&amp;''*+.^_`|~-]+$'))">
-               <xsl:message terminate="yes">repository-connector.json: sourceConfig "<xsl:value-of select="$name"/>" must be a header name (in camelCase, e.g. contentType) with a text value.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sourceConfig "<xsl:value-of select="$name"/>" must be a header name (in camelCase, e.g. contentType) with a text value.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="header" select="string-join(for $part in tokenize(replace($name, '([a-z0-9])([A-Z])', '$1-$2'), '-')
                   return upper-case(substring($part, 1, 1)) || substring($part, 2), '-')"/>
@@ -168,10 +172,10 @@
                           or not(.?elementType instance of xs:string)
                           or not(.?sourceType instance of xs:string)
                           or not(.?sourceFilter instance of xs:string)">
-               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/> needs "elementType", "sourceType" and "sourceFilter" (all text).</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/> needs "elementType", "sourceType" and "sourceFilter" (all text).</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="count(tokenize(.?sourceFilter, '%', 'q')) mod 2 = 0">
-               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/> has an unclosed % in sourceFilter "<xsl:value-of select=".?sourceFilter"/>".</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/> has an unclosed % in sourceFilter "<xsl:value-of select=".?sourceFilter"/>".</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="raw" select="normalize-space(.?elementType)"/>
             <!-- application-component -> ApplicationComponent -->
@@ -183,42 +187,42 @@
                   <xsl:when test="$pascal = $types"><xsl:sequence select="$pascal"/></xsl:when>
                   <xsl:when test="map:contains($groups, $group)"><xsl:sequence select="$groups($group)"/></xsl:when>
                   <xsl:otherwise>
-                     <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/> has unknown elementType "<xsl:value-of select="$raw"/>". Use an Archi element name such as application-component or ApplicationComponent, or a group such as $ApplicationElements$.</xsl:message>
+                     <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/> has unknown elementType "<xsl:value-of select="$raw"/>". Use an Archi element name such as application-component or ApplicationComponent, or a group such as $ApplicationElements$.</xsl:with-param></xsl:call-template>
                   </xsl:otherwise>
                </xsl:choose>
             </xsl:variable>
             <xsl:if test="exists($entry?paths)">
-               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "paths" is now called "properties". Rename it; each entry can also have "sync": true to write the value onto the element.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "paths" is now called "properties". Rename it; each entry can also have "sync": true to write the value onto the element.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="exists($entry?properties) and not($entry?properties instance of array(*))">
-               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "properties" must be an array of { "attribute": ..., "path": ..., "sync": true or false }.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "properties" must be an array of { "attribute": ..., "path": ..., "sync": true or false }.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="exists($entry?differentiator) and (not($entry?differentiator instance of xs:string)
                           or not(matches(normalize-space($entry?differentiator), '^[^.\s]([^.]*[^.\s])?(\.[^.\s]([^.]*[^.\s])?)*$')))">
-               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "differentiator" must be names separated by dots, such as metadata.name.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "differentiator" must be names separated by dots, such as metadata.name.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="exists($entry?displayName) and (not($entry?displayName instance of xs:string) or normalize-space($entry?displayName) = '')">
-               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "displayName" must be some text.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "displayName" must be some text.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:if test="exists($entry?itemName) and (not($entry?itemName instance of xs:string)
                           or not(matches(normalize-space($entry?itemName), '^[^.\s]([^.]*[^.\s])?(\.[^.\s]([^.]*[^.\s])?)*$')))">
-               <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "itemName" must be names separated by dots, such as metadata.name.</xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "itemName" must be names separated by dots, such as metadata.name.</xsl:with-param></xsl:call-template>
             </xsl:if>
             <xsl:variable name="paths" select="if (exists($entry?properties)) then $entry?properties?* else ()"/>
             <xsl:for-each select="$paths">
                <xsl:variable name="n" select="position()"/>
                <xsl:if test="not(. instance of map(*)) or not(.?attribute instance of xs:string) or normalize-space(.?attribute) = ''
                              or not(.?path instance of xs:string)">
-                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>, property <xsl:value-of select="$n"/> needs an "attribute" and a "path" (both text).</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/>, property <xsl:value-of select="$n"/> needs an "attribute" and a "path" (both text).</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:if test="exists(.?sync) and not(.?sync instance of xs:boolean)">
-                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "sync" for "<xsl:value-of select=".?attribute"/>" must be true or false (without quotes).</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "sync" for "<xsl:value-of select=".?attribute"/>" must be true or false (without quotes).</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:if test="not(matches(normalize-space(.?path), '^[^.\s]([^.]*[^.\s])?(\.[^.\s]([^.]*[^.\s])?)*$'))">
-                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: path "<xsl:value-of select=".?path"/>" for "<xsl:value-of select=".?attribute"/>" must be names separated by dots, such as items.metadata.spec.definition or metadata.relations.type_apiProvided.target.</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/>: path "<xsl:value-of select=".?path"/>" for "<xsl:value-of select=".?attribute"/>" must be names separated by dots, such as items.metadata.spec.definition or metadata.relations.type_apiProvided.target.</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:if test="exists(.?match) and (not(.?match instance of xs:string) or .?match = '')">
-                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "match" for "<xsl:value-of select=".?attribute"/>" must be a regular expression (text), such as "[^/]+$".</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "match" for "<xsl:value-of select=".?attribute"/>" must be a regular expression (text), such as "[^/]+$".</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:if test="exists(.?match)">
                   <xsl:variable name="match" select=".?match"/>
@@ -230,12 +234,12 @@
                      </xsl:try>
                   </xsl:variable>
                   <xsl:if test="starts-with($check, 'error: ')">
-                     <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "match" for "<xsl:value-of select="$attr"/>" is not a valid regular expression: <xsl:value-of select="substring-after($check, 'error: ')"/></xsl:message>
+                     <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/>: "match" for "<xsl:value-of select="$attr"/>" is not a valid regular expression: <xsl:value-of select="substring-after($check, 'error: ')"/></xsl:with-param></xsl:call-template>
                   </xsl:if>
                </xsl:if>
                <xsl:variable name="attribute" select="normalize-space(.?attribute)"/>
                <xsl:if test="exists($paths[position() lt $n][normalize-space(string(.?attribute)) = $attribute])">
-                  <xsl:message terminate="yes">repository-connector.json: sync entry <xsl:value-of select="$i"/> lists the attribute "<xsl:value-of select="$attribute"/>" more than once in "properties".</xsl:message>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sync entry <xsl:value-of select="$i"/> lists the attribute "<xsl:value-of select="$attribute"/>" more than once in "properties".</xsl:with-param></xsl:call-template>
                </xsl:if>
             </xsl:for-each>
             <xsl:for-each select="$resolved">

@@ -21,7 +21,11 @@
       xmlns:array="http://www.w3.org/2005/xpath-functions/array"
       xmlns:f="urn:local"
       xmlns:err="http://www.w3.org/2005/xqt-errors"
-      exclude-result-prefixes="#all">
+      exclude-result-prefixes="#all"
+      xmlns:cfg="urn:pixlabs:archi-enterprise-toolkit:config">
+
+   <!-- config-error and config-note: how the build stops on, or notes, a configuration problem -->
+   <xsl:include href="errors.xsl"/>
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
 
    <xsl:param name="initFolder" as="xs:string" required="yes"/>
@@ -31,20 +35,20 @@
 
    <xsl:template match="/">
       <xsl:variable name="config" as="item()?">
-         <xsl:try select="parse-json(unparsed-text($initFolder, 'UTF-8'))">
+         <xsl:try select="cfg:json($initFolder)">
             <xsl:catch>
-               <xsl:message terminate="yes">init-folder.json: the file is not valid JSON: <xsl:value-of select="$err:description"/></xsl:message>
+               <xsl:call-template name="config-error"><xsl:with-param name="text">init-folder.json: the file is not valid JSON: <xsl:value-of select="$err:description"/></xsl:with-param></xsl:call-template>
             </xsl:catch>
          </xsl:try>
       </xsl:variable>
       <xsl:if test="not($config instance of map(*))">
-         <xsl:message terminate="yes">init-folder.json: the file must be one structure: { "folders": [ ... ] }.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">init-folder.json: the file must be one structure: { "folders": [ ... ] }.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:for-each select="map:keys($config)[not(. = 'folders')]">
-         <xsl:message terminate="yes">init-folder.json: unknown field "<xsl:value-of select="."/>" (the structure has "folders").</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">init-folder.json: unknown field "<xsl:value-of select="."/>" (the structure has "folders").</xsl:with-param></xsl:call-template>
       </xsl:for-each>
       <xsl:if test="not($config?folders instance of array(*)) or array:size($config?folders) = 0">
-         <xsl:message terminate="yes">init-folder.json: "folders" must be a non-empty array of folder names or { "name": ..., "folders": [...] } objects.</xsl:message>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">init-folder.json: "folders" must be a non-empty array of folder names or { "name": ..., "folders": [...] } objects.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <structure name="Init folder">
          <xsl:sequence select="f:folders($config?folders, 'init-folder.json')"/>

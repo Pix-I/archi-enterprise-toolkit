@@ -400,3 +400,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   (`application-component, node`, checked at build time; default `{source}`'s type) and every other `key = value` is a
   property the element must have. Properties left on `{source}` stop the build with what to move; the sample and
   Create new template view (several types, optional properties) follow the new layout.
+* Clearer build errors (build): a configuration error now stops the build with a framed "CONFIGURATION ERROR" block
+  naming the file and what to fix, and Maven's final `[ERROR]` line repeats that reason (instead of "Processing
+  terminated by xsl:message at line ..."). A configuration file that is missing or not valid JSON is named with the
+  reason (line and what was found). Things the build skips or ignores are printed as `Note:` lines.
