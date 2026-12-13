@@ -97,10 +97,29 @@
             </xsl:otherwise>
          </xsl:choose>
       </xsl:if>
-      <xsl:variable name="model" as="document-node()?" select="doc($url)"/>
-      <xsl:if test="not($model/*:model)">
+      <xsl:variable name="raw" as="document-node()?" select="doc($url)"/>
+      <xsl:if test="not($raw/*:model)">
          <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the file is not an Archi model.</xsl:with-param></xsl:call-template>
       </xsl:if>
+
+      <!-- unresolved references (an id nothing in the model has, e.g. left by a hand edit or a
+           merge): what holds one is left out of the copy in the plugin, with a note; the
+           model file itself is not changed -->
+      <xsl:variable name="gone" select="f:gone($raw, ())"/>
+      <xsl:for-each select="$raw//*[@id = $gone]">
+         <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: <xsl:value-of select="f:describe(.) || ' ' || f:missing(., $gone)"/>: left out of the plugin's copy. Open the model in Archi to fix it there too.</xsl:with-param></xsl:call-template>
+      </xsl:for-each>
+      <xsl:for-each select="$raw//*[not(@id = $gone)][not(ancestor::*/@id = $gone)]/(@targetConnections | @profiles)[some $t in tokenize(.) satisfies not($t = $raw//@id) or $t = $gone]">
+         <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: <xsl:value-of select="f:describe(..)"/> lists <xsl:value-of select="for $t in tokenize(.) return $t[not(. = $raw//@id) or . = $gone]" separator=", "/> in its <xsl:value-of select="local-name()"/>, which the model doesn't have: removed from the plugin's copy.</xsl:with-param></xsl:call-template>
+      </xsl:for-each>
+      <xsl:variable name="model" as="document-node()">
+         <xsl:document>
+            <xsl:apply-templates select="$raw/node()" mode="clean">
+               <xsl:with-param name="gone" select="$gone" tunnel="yes"/>
+               <xsl:with-param name="ids" select="$raw//@id/string()" tunnel="yes"/>
+            </xsl:apply-templates>
+         </xsl:document>
+      </xsl:variable>
 
       <xsl:variable name="allViews" select="$model//element[@xsi:type = 'archimate:ArchimateDiagramModel']"/>
       <xsl:if test="empty($allViews)">
@@ -168,6 +187,57 @@
          <xsl:copy-of select="$model"/>
       </xsl:result-document>
    </xsl:template>
+   <!-- The ids of what refers to an id the model doesn't have (or to something left out),
+        until nothing more goes: relationships (source, target), figures (archimateElement, and
+        what they hold), view references (model) and connections (archimateRelationship,
+        source, target). -->
+   <xsl:function name="f:gone" as="xs:string*">
+      <xsl:param name="doc" as="document-node()"/>
+      <xsl:param name="gone" as="xs:string*"/>
+      <xsl:variable name="present" select="$doc//@id[not(. = $gone)]/string()"/>
+      <xsl:variable name="bad" select="$doc//*[@id][not(@id = $gone)]
+            [(@source, @target, @archimateElement, @archimateRelationship, self::child/@model)[not(. = $present)]
+             or ancestor::*[@id = $gone][self::child]]/@id/string()"/>
+      <xsl:sequence select="if(empty($bad)) then $gone else f:gone($doc, ($gone, $bad))"/>
+   </xsl:function>
+
+   <!-- What a node is, for a note: its kind, its name and the view it is on. -->
+   <xsl:function name="f:describe" as="xs:string">
+      <xsl:param name="node" as="element()"/>
+      <xsl:variable name="kind" select="if($node/@xsi:type) then substring-after($node/@xsi:type, ':') else local-name($node)"/>
+      <xsl:variable name="named" select="if(normalize-space($node/@name)) then ' &quot;' || normalize-space($node/@name) || '&quot;' else ''"/>
+      <xsl:variable name="view" select="$node/ancestor::element[@xsi:type = 'archimate:ArchimateDiagramModel'][1]"/>
+      <xsl:sequence select="'the ' || $kind || $named || ' (' || $node/@id || ')'
+            || (if($view) then ' on the view &quot;' || normalize-space($view/@name) || '&quot;' else '')"/>
+   </xsl:function>
+
+   <!-- The references of a node that don't resolve, for a note. -->
+   <xsl:function name="f:missing" as="xs:string">
+      <xsl:param name="node" as="element()"/>
+      <xsl:param name="gone" as="xs:string*"/>
+      <xsl:variable name="ids" select="root($node)//@id[not(. = $gone)]/string()"/>
+      <xsl:variable name="refs" select="($node/@source, $node/@target, $node/@archimateElement, $node/@archimateRelationship, $node[self::child]/@model)[not(. = $ids)]"/>
+      <xsl:sequence select="if(exists($refs)) then 'refers to ' || string-join(for $r in $refs return local-name($r) || ' ' || $r
+                  || (if($r = root($node)//@id) then ' (left out itself)' else ' (not in the model)'), ', ')
+            else 'is inside a figure left out'"/>
+   </xsl:function>
+
+   <xsl:mode name="clean" on-no-match="shallow-copy"/>
+   <xsl:template match="*[@id]" mode="clean">
+      <xsl:param name="gone" tunnel="yes"/>
+      <xsl:if test="not(@id = $gone)">
+         <xsl:next-match/>
+      </xsl:if>
+   </xsl:template>
+   <xsl:template match="@targetConnections | @profiles" mode="clean">
+      <xsl:param name="gone" tunnel="yes"/>
+      <xsl:param name="ids" tunnel="yes"/>
+      <xsl:variable name="kept" select="tokenize(.)[. = $ids and not(. = $gone)]"/>
+      <xsl:if test="exists($kept)">
+         <xsl:attribute name="{name()}" select="string-join($kept, ' ')"/>
+      </xsl:if>
+   </xsl:template>
+
    <!-- One template. root: the view, or the grouping's figure, whose contents make it.
         owner: what has the "template" property (the view, or the Grouping element). -->
    <xsl:template name="template">

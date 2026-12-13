@@ -468,3 +468,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   out, e.g. a component whose application service serves another component serves it directly on the new view. An
   existing relationship is reused, otherwise one is created with derived = true and the path in its documentation;
   checked at build time, listed in the Generate report, undone with the view.
+* Unresolved references in the patterns model (model): the build leaves out of the plugin's copy of the patterns model
+  whatever refers to an id the model doesn't have (a relationship, a figure and what it holds, a connection, a view
+  reference), and what then refers to those, and drops such ids from connection and specialization lists; a note
+  names each, so the plugin loads the templates. The model file itself is not changed.

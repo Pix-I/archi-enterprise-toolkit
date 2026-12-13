@@ -27,6 +27,11 @@ into the plugin when it is built, so rebuild and reinstall the plugin after chan
 The sample is `sampleconfig/model/patterns.archimate`: open it in Archi to see how a
 pattern is drawn.
 
+If the model has an unresolved reference (something pointing to an id the model doesn't
+have, e.g. after a hand edit or a merge), the build leaves what holds it out of the copy
+put into the plugin, with what then points to that, and prints a `Note:` naming each one.
+The templates still work; the model file itself is not changed, so fix it in Archi too.
+
 **Each view with a `template` property is a template**, named after the view. The property
 (select the view, Properties tab) says which kind:
 
