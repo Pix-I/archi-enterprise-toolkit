@@ -21,8 +21,9 @@
   skipped (the build names it). On a pattern view, one element
   must be named {source} and one {target}: they stand for the two ends of the relationship
   the pattern is applied to. On a technology-stack view (or grouping), one element is named
-  {source} and none {target}, with no properties: the matching rules are the view's (or
-  grouping's) own properties besides "template": "elementType" (a comma-separated list of
+  {source} and none {target}; the matching rules are the view's (or grouping's) own
+  properties besides "template" ({source}'s properties are copied onto the element it is
+  applied to, not rules): "elementType" (a comma-separated list of
   element types, default {source}'s type) and any other key = the value an element must
   have. Written as <stack ... types="ApplicationComponent Node"><match key value/></stack>. A view template ("view") has a "diagramType" property, a diagram type
   of diagram-types.json ($diagramTypesFile), at most one per diagram type, and no {source}
@@ -230,11 +231,8 @@
             <xsl:if test="count($root//child[@archimateElement = $sources/@id]) > 1">
                <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> draws {source} more than once: draw it once.</xsl:with-param></xsl:call-template>
             </xsl:if>
-            <!-- the matching rules are the view's / grouping's properties, not {source}'s -->
-            <xsl:variable name="onSource" select="$sources/property[normalize-space(@key) != '']"/>
-            <xsl:if test="exists($onSource)">
-               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technology stack): the matching rules now go on the <xsl:value-of select="if ($scope = '') then 'view' else 'grouping'"/> itself, not on {source}. Move <xsl:value-of select="for $p in $onSource return normalize-space($p/@key) || ' = ' || normalize-space($p/@value)" separator=", "/> from {source} to the <xsl:value-of select="if ($scope = '') then 'view' else 'grouping'"/>'s properties (beside template = technology-stack).</xsl:with-param></xsl:call-template>
-            </xsl:if>
+            <!-- the matching rules are the view's / grouping's properties; {source}'s own properties
+                 are not rules: they are copied onto each element the stack is applied to -->
             <xsl:variable name="rules" select="$owner/property[normalize-space(@key) != '' and lower-case(normalize-space(@key)) != 'template']"/>
             <xsl:variable name="typeRules" select="$rules[lower-case(normalize-space(@key)) = 'elementtype']"/>
             <xsl:variable name="match" select="$rules except $typeRules"/>

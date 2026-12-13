@@ -115,6 +115,7 @@ final class StackApply {
                 if(name(e).equals("{source}")) {
                     concepts.put(e, element);
                     sourceFigure = object;
+                    PatternApply.copyProperties(e, element, ends, edits);
                 }
                 else if(!concepts.containsKey(e)) {
                     concepts.put(e, elementFor(e, ends));

@@ -64,6 +64,9 @@ On each pattern view:
   `{source}` and `{target}`, which are replaced by the ends' names (e.g.
   `{source} gateway` becomes `phone app gateway`). The same goes for its documentation
   and property values.
+* Properties on `{source}` and `{target}` are copied onto the relationship's two ends:
+  added when the end doesn't have them, the value replaced when it has another one (with
+  `{source.<property>}` / `{target.<property>}` placeholders filled), in the same undo step.
 * `{source.<property>}` and `{target.<property>}` are replaced by that property's value on
   the end (e.g. `{source.auid} database` becomes `A123 database` when the source has
   `auid = A123`); the key's case is ignored when no property has it exactly. When the end
@@ -178,8 +181,11 @@ one element named `{source}` and none named `{target}`:
   An element fits when it is of one of the types and has every property, the names and
   values compared ignoring case. A value listing several items (`customer, anonymous`)
   fits when one of them matches. The element's other properties don't matter. At least
-  one rule is needed, and `{source}` itself has no properties: the build stops on
-  properties left on `{source}` and says to move them to the view or grouping.
+  one rule is needed. The rules are only the view's or grouping's properties:
+  `{source}`'s own properties are not rules, they are copied (see below).
+* `{source}`'s **properties** are copied onto each element the stack is applied to: added
+  when the element doesn't have them, the value replaced when it has another one.
+  `{source.<property>}` placeholders in the values are filled first.
 * Every other element and relationship drawn on the view is what the stack adds, as for a
   pattern: `{source}` in names, documentation and property values is replaced by the
   element's name (and `{source.<property>}` by its property's value), and the model's element of the same type and name is used when there is

@@ -176,9 +176,11 @@ public final class PatternApply {
                 String name = name(element);
                 if(name.equals("{source}")) {
                     concepts.put(element, source);
+                    copyProperties(element, source, ends, edits);
                 }
                 else if(name.equals("{target}")) {
                     concepts.put(element, target);
+                    copyProperties(element, target, ends, edits);
                 }
                 else {
                     String filled = ends.fill(element.getName());
@@ -323,6 +325,41 @@ public final class PatternApply {
     // ---------------------------------------------------------------- helpers
 
     private record Added(IArchimateRelationship relationship, IArchimateConcept from, IArchimateConcept to) {
+    }
+
+    /**
+     * Copies the template element's properties ({source}'s or {target}'s) onto the real
+     * element, placeholders filled: added when missing, the value replaced when it differs.
+     * Returns the number of properties set.
+     */
+    static int copyProperties(IArchimateElement template, IArchimateConcept into, Ends ends, List<EditsCommand.Edit> edits) {
+        int set = 0;
+        for(IProperty property : template.getProperties()) {
+            String key = property.getKey() == null ? "" : property.getKey().strip();
+            if(key.isEmpty()) {
+                continue;
+            }
+            String value = ends.fill(property.getValue() == null ? "" : property.getValue());
+            IProperty existing = null;
+            for(IProperty p : into.getProperties()) {
+                if(key.equals(p.getKey() == null ? "" : p.getKey().strip())) {
+                    existing = p;
+                    break;
+                }
+            }
+            if(existing == null) {
+                IProperty added = F.createProperty(key, value);
+                edits.add(new EditsCommand.Edit(() -> into.getProperties().add(added), () -> into.getProperties().remove(added)));
+                set++;
+            }
+            else if(!value.equals(existing.getValue())) {
+                IProperty p = existing;
+                String old = p.getValue();
+                edits.add(new EditsCommand.Edit(() -> p.setValue(value), () -> p.setValue(old)));
+                set++;
+            }
+        }
+        return set;
     }
 
     /**

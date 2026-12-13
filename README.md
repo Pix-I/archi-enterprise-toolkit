@@ -409,3 +409,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `patterns.archimate.xml`), or a file that exists but is not plain XML (Archi saves a model holding images as a
   compressed archive: remove the images; or the file is locked or a OneDrive file kept online only). Before, both
   were reported as "the file doesn't exist". An absolute Windows path (`C:\...`) in `patterns.json` now works.
+* Copy {source} and {target} properties (model): properties set on `{source}` and `{target}` in a pattern, or on
+  `{source}` in a technology stack, are copied onto the real elements when the template is applied (added, or the
+  value replaced when it differs; placeholders filled), in the same undo step. They are no longer matching rules nor
+  a build error: a stack's matching rules stay on its grouping (or its view, for a stack that is a whole view).
