@@ -158,7 +158,6 @@ public final class RepositoryConnector {
         }
     }
 
-    private static final Pattern PLACEHOLDER = Pattern.compile("%([^%]+)%");
 
     private final String source;
     private final Map<String, String> headers;
@@ -278,14 +277,9 @@ public final class RepositoryConnector {
     /** The {@code %...%} placeholders in an entry's sourceFilter, in order, each once (e.g. element.name). */
     public static List<String> placeholders(Rule rule) {
         List<String> names = new ArrayList<>();
-        Matcher matcher = PLACEHOLDER.matcher(rule.sourceFilter());
-        while(matcher.find()) {
-            String name = matcher.group(1).trim();
-            if(!names.contains(name)) {
-                names.add(name);
-            }
-        }
-        return names;
+        // the keys only: %element.name:/regex/% asks for element.name
+        com.pixlabs.archi.enterprisetoolkit.Placeholders.fill(rule.sourceFilter(), '%', '%', name -> null, names, null);
+        return new ArrayList<>(new java.util.LinkedHashSet<>(names));
     }
 
     /**
@@ -295,17 +289,17 @@ public final class RepositoryConnector {
      * @throws MissingValueException if a value is missing or empty, or the URL is not valid
      */
     public Request requestFor(Rule rule, Map<String, String> values) throws MissingValueException {
-        Matcher matcher = PLACEHOLDER.matcher(rule.sourceFilter());
-        StringBuilder filter = new StringBuilder();
-        while(matcher.find()) {
-            String name = matcher.group(1).trim();
-            String value = values.get(name);
-            if(value == null || value.isBlank()) {
-                throw new MissingValueException("no value for %" + name + "%");
-            }
-            matcher.appendReplacement(filter, Matcher.quoteReplacement(encode(value.strip())));
+        List<String> missing = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        String filter = com.pixlabs.archi.enterprisetoolkit.Placeholders.fill(rule.sourceFilter(), '%', '%',
+                name -> values.get(name) == null || values.get(name).isBlank() ? null : values.get(name),
+                value -> encode(value.strip()), missing, errors);
+        if(!missing.isEmpty()) {
+            throw new MissingValueException("no value for %" + missing.get(0) + "%");
         }
-        matcher.appendTail(filter);
+        if(!errors.isEmpty()) {
+            throw new MissingValueException("%" + errors.get(0) + "%");
+        }
         String url = source + rule.sourceType() + filter;
         try {
             return new Request(null, rule, URI.create(url));
@@ -734,24 +728,34 @@ public final class RepositoryConnector {
      * @throws MissingValueException if the element has no (or an empty) value for a placeholder
      */
     public static String fill(String filter, IArchimateElement element) throws MissingValueException {
-        Matcher matcher = PLACEHOLDER.matcher(filter);
-        StringBuilder out = new StringBuilder();
-        while(matcher.find()) {
-            String name = matcher.group(1).trim();
-            String value = valueOf(name, element);
-            if(value == null || value.isBlank()) {
-                throw new MissingValueException("no value for %" + name + "%");
-            }
-            matcher.appendReplacement(out, Matcher.quoteReplacement(encode(value.strip())));
+        java.util.List<String> unknown = new java.util.ArrayList<>();
+        java.util.List<String> errors = new java.util.ArrayList<>();
+        java.util.List<String> empty = new java.util.ArrayList<>();
+        String filled = com.pixlabs.archi.enterprisetoolkit.Placeholders.fill(filter, '%', '%', name -> valueOf(name, element),
+                value -> {
+                    if(value.isBlank()) {
+                        empty.add(value);
+                    }
+                    return encode(value.strip());
+                }, unknown, errors);
+        if(!errors.isEmpty()) {
+            throw new MissingValueException("%" + errors.get(0) + "%");
         }
-        matcher.appendTail(out);
-        return out.toString();
+        if(!unknown.isEmpty()) {
+            throw new MissingValueException("no value for %" + unknown.get(0) + "%");
+        }
+        if(!empty.isEmpty()) {
+            throw new MissingValueException("no value for a placeholder of " + filter);
+        }
+        return filled;
     }
 
     private static String valueOf(String name, IArchimateElement element) {
         switch(name) {
             case "element.name":
                 return element.getName();
+            case "element.cleanName":
+                return com.pixlabs.archi.enterprisetoolkit.Placeholders.cleanName(element.getName());
             case "element.id":
                 return element.getId();
             case "element.documentation":

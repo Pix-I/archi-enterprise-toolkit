@@ -78,6 +78,39 @@ public final class DiagramTypes {
     }
 
     /**
+     * Fills a generate rule's text with the element's values: {name} (its name), {cleanName}
+     * (the text in its name's brackets, e.g. DEMO-a021 for "(DEMO-a021) demo app"),
+     * {<property>} (its property, name case ignored), each optionally with a regex, e.g.
+     * {name:/^\(([A-Za-z]{4})/} gives DEMO. An unknown placeholder is kept as written; an
+     * invalid regex is reported in errors (when given).
+     */
+    public static String fill(String text, IArchimateConcept element, List<String> errors) {
+        if(text == null || element == null) {
+            return text;
+        }
+        List<String> invalid = new ArrayList<>();
+        String filled = com.pixlabs.archi.enterprisetoolkit.Placeholders.fill(text, '{', '}', key -> {
+            String n = element.getName() == null ? "" : element.getName().strip();
+            if(key.equals("name")) {
+                return n;
+            }
+            if(key.equals("cleanName")) {
+                return com.pixlabs.archi.enterprisetoolkit.Placeholders.cleanName(n);
+            }
+            for(var property : element.getProperties()) {
+                if(key.equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip()) && property.getValue() != null) {
+                    return property.getValue();
+                }
+            }
+            return null;
+        }, null, invalid);
+        if(errors != null) {
+            invalid.forEach(error -> errors.add("\"" + text + "\" for \"" + element.getName() + "\": " + error));
+        }
+        return filled;
+    }
+
+    /**
      * Links each element of the types (EClass names) on the generated view to an element
      * of otherType through a relationship (an EClass name); otherIsSource says which end
      * the other element is. name is the name of an element to create, {name} being the
@@ -89,9 +122,17 @@ public final class DiagramTypes {
             this(types, relationship, otherIsSource, otherType, name, List.of());
         }
 
-        /** The name of the element created for element. */
+        /** The name of the element created for an element named element ({name}, {cleanName}, with their regex). */
         public String nameFor(String element) {
-            return name.replace("{name}", element == null ? "" : element.strip()).strip();
+            String n = element == null ? "" : element.strip();
+            return com.pixlabs.archi.enterprisetoolkit.Placeholders.fill(name, '{', '}',
+                    key -> key.equals("name") ? n : key.equals("cleanName") ? com.pixlabs.archi.enterprisetoolkit.Placeholders.cleanName(n) : null,
+                    null, null).strip();
+        }
+
+        /** The name of the element created for element: {name}, {cleanName} and {<property>}, with their regex. */
+        public String nameFor(IArchimateConcept element, List<String> errors) {
+            return DiagramTypes.fill(name, element, errors).strip();
         }
     }
 

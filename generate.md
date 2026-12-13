@@ -231,6 +231,29 @@ The files are read when the plugin is built: rebuild and reinstall the plugin af
 change. The sample rules are in `sampleconfig/model/generate/`; like the validation rules,
 they are copied into `config/` only when `config/model/generate/` doesn't exist yet.
 
+### Placeholders and regex
+
+In connect's `name`, and in the values of the properties that `addElements`, its
+`trigger` and `setOnLinked` set:
+
+* `{name}` is the element's name: the element of the view for connect, the first
+  matching element for addElements, the element receiving the property for setOnLinked,
+  the trigger's target for a trigger's properties;
+* `{cleanName}` is the text between its name's first brackets (`DEMO-a021` for
+  `(DEMO-a021) demo app`), or the whole name when it has none;
+* `{<property>}` is the value of its property (name case ignored), e.g. `{auid}`.
+
+Any of them can end with a **regex**, `:/regex/`: it gives the regex's first group, or the
+whole match when it has no group, and nothing when it doesn't match. In JSON, backslashes
+are doubled. The first four letters of the name in the brackets:
+
+```json
+"name": "{name:/^\\(([A-Za-z]{4})/} gateway"
+```
+
+gives `DEMO gateway` for `(DEMO-a021) demo app`. A placeholder Generate can't fill is left
+as written; an invalid regex is listed after generating.
+
 ## The sample rules
 
 | File | From | Generates | Leaves out |

@@ -370,25 +370,44 @@ public final class PatternApply {
      */
     record Ends(String source, String target, IProperties sourceElement, IProperties targetElement) {
 
-        private static final java.util.regex.Pattern PROPERTY = java.util.regex.Pattern.compile("\\{(source|target)\\.([^{}]+)\\}");
-
         Ends(String source, String target) {
             this(source, target, null, null);
         }
 
+        /**
+         * Fills {source} and {target} (the ends' names), {source.cleanName} (the text in the
+         * name's brackets), {source.<property>}, and the same with a regex, e.g.
+         * {source:/^\(([A-Za-z]{4})/}. An unknown placeholder is left as written.
+         */
         String fill(String text) {
-            if(text == null) {
+            return com.pixlabs.archi.enterprisetoolkit.Placeholders.fill(text, '{', '}', this::resolve, null, null);
+        }
+
+        private String resolve(String key) {
+            String end = key.startsWith("source") ? "source" : key.startsWith("target") ? "target" : null;
+            if(end == null) {
                 return null;
             }
-            java.util.regex.Matcher matcher = PROPERTY.matcher(text);
-            StringBuilder filled = new StringBuilder();
-            while(matcher.find()) {
-                IProperties element = matcher.group(1).equals("source") ? sourceElement : targetElement;
-                String value = element == null ? null : value(element, matcher.group(2).strip());
-                matcher.appendReplacement(filled, java.util.regex.Matcher.quoteReplacement(value == null ? matcher.group() : value));
+            String name = end.equals("source") ? source : target;
+            IProperties element = end.equals("source") ? sourceElement : targetElement;
+            String rest = key.substring(end.length());
+            if(rest.isEmpty()) {
+                return name;
             }
-            matcher.appendTail(filled);
-            return filled.toString().replace("{source}", source).replace("{target}", target);
+            if(!rest.startsWith(".") || rest.length() == 1) {
+                return null;
+            }
+            String property = rest.substring(1).strip();
+            if(element == null) {
+                return null;
+            }
+            if(property.equals("name")) {
+                return name;
+            }
+            if(property.equals("cleanName")) {
+                return com.pixlabs.archi.enterprisetoolkit.Placeholders.cleanName(name);
+            }
+            return value(element, property);
         }
 
         /** The element's value for the key: exact key first, else case ignored. */

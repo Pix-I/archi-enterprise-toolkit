@@ -422,3 +422,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `customer.app` and `customer.web`; one asking for `customer.app` matches only `customer.app`. Set access channel
   shows `customer` ticked for `customer.app` and keeps the specification when `customer` is chosen again; property
   propagation passes the channel on without its specification. Other properties keep comparing whole values.
+* cleanName and regex placeholders (model, connectors): `cleanName` is the text between a name's first brackets
+  (`DEMO-a021` for `(DEMO-a021) demo app`; the whole name without brackets): `{cleanName}` in generate rules,
+  `{source.cleanName}` / `{target.cleanName}` in the patterns model, `%element.cleanName%` in repository connector
+  filters. Any placeholder can end with `:/regex/` to keep the regex's first group (or its whole match), e.g.
+  `{name:/^\(([A-Za-z]{4})/}` gives `DEMO`. Generate also fills `{name}`, `{cleanName}` and `{<property>}` in the
+  property values it sets (addElements, triggers, setOnLinked), documented in generate.md and patterns.md.

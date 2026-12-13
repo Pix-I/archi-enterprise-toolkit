@@ -194,8 +194,9 @@
                      </xsl:if>
                      <xsl:variable name="end" select="if (exists(.?source)) then 'source' else 'target'"/>
                      <xsl:variable name="label" select="f:text(.?name, $cwhere || ' name', true())"/>
-                     <xsl:if test="not(contains($label, '{name}'))">
-                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> "name" must contain {name} (the element's name), e.g. "{name} component".</xsl:with-param></xsl:call-template>
+                     <!-- a placeholder of the element: {name}, {cleanName} or {<property>}, optionally with :/regex/ -->
+                     <xsl:if test="not(matches($label, '\{[^{}:/]+(\}|:/)'))">
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> "name" must contain a placeholder of the element: {name} (its name), {cleanName} (the text in its name's brackets) or {&lt;property&gt;}, optionally with a regex (e.g. {name:/^\(([A-Za-z]{4})/}), e.g. "{name} component".</xsl:with-param></xsl:call-template>
                      </xsl:if>
                      <xsl:if test="exists(.?copyProperties) and (not(.?copyProperties instance of array(*)) or array:size(.?copyProperties) = 0
                                    or (some $p in .?copyProperties?* satisfies not($p instance of xs:string) or normalize-space($p) = ''))">

@@ -71,6 +71,12 @@ On each pattern view:
   the end (e.g. `{source.auid} database` becomes `A123 database` when the source has
   `auid = A123`); the key's case is ignored when no property has it exactly. When the end
   has no such property, the placeholder is left as written.
+* `{source.cleanName}` and `{target.cleanName}` give the text between the end's name's
+  first brackets (`DEMO-a021` for `(DEMO-a021) demo app`), or the whole name when it has
+  none.
+* Any of these placeholders can end with a **regex**, `:/regex/`: it gives the regex's
+  first group, or the whole match when it has no group, and nothing when it doesn't match.
+  E.g. `{source:/^\(([A-Za-z]{4})/} gateway` gives `DEMO gateway` for `(DEMO-a021) demo app`.
 * Every relationship drawn on the view is added between the matching elements.
 * Groups and notes are drawn too. Images and view references are left out.
 

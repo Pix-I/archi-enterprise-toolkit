@@ -337,7 +337,7 @@ public final class ViewGenerator {
                     }
                     continue;
                 }
-                String name = connect.nameFor(element.getName());
+                String name = connect.nameFor(element, notes);
                 IArchimateElement other = named(otherType, name);
                 boolean isNew = other == null;
                 if(isNew) {
@@ -430,10 +430,11 @@ public final class ViewGenerator {
                 IArchimateElement element = (IArchimateElement)F.create(type);
                 element.setName(add.name());
                 id(element);
+                IArchimateElement first = matching.iterator().next();
                 for(DiagramTypes.Prop p : add.properties()) {
                     IProperty property = F.createProperty();
                     property.setKey(p.key());
-                    property.setValue(p.value());
+                    property.setValue(DiagramTypes.fill(p.value(), first, notes));
                     element.getProperties().add(property);
                 }
                 IFolder folder = model.getDefaultFolderForObject(element);
@@ -508,15 +509,16 @@ public final class ViewGenerator {
                             break;
                         }
                     }
+                    String value = DiagramTypes.fill(p.value(), element, notes);
                     if(empty != null) {
                         IProperty property = empty;
                         String old = property.getValue();
-                        edits.add(new EditsCommand.Edit(() -> property.setValue(p.value()), () -> property.setValue(old)));
+                        edits.add(new EditsCommand.Edit(() -> property.setValue(value), () -> property.setValue(old)));
                     }
                     else {
                         IProperty property = F.createProperty();
                         property.setKey(p.key());
-                        property.setValue(p.value());
+                        property.setValue(value);
                         edits.add(new EditsCommand.Edit(() -> element.getProperties().add(property), () -> element.getProperties().remove(property)));
                     }
                 }
@@ -589,7 +591,7 @@ public final class ViewGenerator {
             for(DiagramTypes.Prop p : properties) {
                 IProperty property = F.createProperty();
                 property.setKey(p.key());
-                property.setValue(p.value());
+                property.setValue(DiagramTypes.fill(p.value(), to, notes));
                 relationship.getProperties().add(property);
             }
             IFolder folder = model.getDefaultFolderForObject(relationship);
