@@ -60,6 +60,8 @@ file is an array of rules:
 | `requiredProperties` | no | Properties the copied elements must have before the view can be generated (see below). |
 | `requiredConnectionProperties` | no | Properties the copied relationships between two element types must have (see below). |
 | `specialize` | no | An Archi specialization given to the copied elements of a type (see below). |
+| `applyTechnologyStacks` | no | `true`: the technology stacks are applied to the elements they fit (see below). |
+| `applyPatterns` | no | `true`: then the patterns with matching rules are applied to the relationships they fit (see below). |
 | `directConnections` | no | Elements linked through nested elements the rule leaves out get a direct connection (see below). |
 | `description` | no | A note for whoever writes the rules; Archi doesn't show it. |
 
@@ -177,6 +179,19 @@ is created in the model, or reused by type and name. When several stacks fit an 
 Generate asks which one to apply. Afterwards, Generate offers to run Prettify diagram on
 the new view, so a zone drawn by several stacks becomes one figure. Leave it out (or
 `false`) to apply none.
+
+### Patterns
+
+```json
+"applyPatterns": true
+```
+
+After the technology stacks, the patterns of the patterns model that have matching rules
+(`connectionType`, `source.<property>`, `target.<property>`, and properties of the
+relationship itself such as `protocol`, on the pattern's view or grouping, see `patterns.md`) are applied to the relationships of the new view they fit: the
+pattern's elements are drawn and linked to the relationship's two ends, which stay where
+they are. When several fit a relationship, Generate asks which one to apply. Patterns
+without matching rules are never applied here. Leave it out (or `false`) to apply none.
 
 ### Direct connections
 

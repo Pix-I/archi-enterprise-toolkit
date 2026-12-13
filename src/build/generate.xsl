@@ -68,6 +68,10 @@
   "applyTechnologyStacks" (optional, true or false): the technology stack templates of the
   patterns model (config/model/patterns.json) are applied to the elements of the new view
   they fit, written stacks="true".
+  "applyPatterns" (optional, true or false): after the technology stacks, the patterns of the
+  patterns model that have matching rules (connectionType, source.<property>,
+  target.<property>) are applied to the relationships of the new view they fit, written
+  patterns="true".
   "directConnections" (optional): elements of "elementType" linked on the source view
   through elements of a "through" type nested in them (e.g. a component's application
   service serving another component) that the rule leaves out get a direct relationship
@@ -165,8 +169,8 @@
                <xsl:if test="not(. instance of map(*))">
                   <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> must be an object.</xsl:with-param></xsl:call-template>
                </xsl:if>
-               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'specialize', 'addElements', 'setOnLinked', 'applyTechnologyStacks', 'directConnections', 'description'))]">
-                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize", "addElements", "setOnLinked", "applyTechnologyStacks", "directConnections" and "description".</xsl:with-param></xsl:call-template>
+               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'specialize', 'addElements', 'setOnLinked', 'applyTechnologyStacks', 'applyPatterns', 'directConnections', 'description'))]">
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize", "addElements", "setOnLinked", "applyTechnologyStacks", "applyPatterns", "directConnections" and "description".</xsl:with-param></xsl:call-template>
                </xsl:for-each>
                <xsl:if test="exists(.?description) and not(.?description instance of xs:string)">
                   <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "description" must be text.</xsl:with-param></xsl:call-template>
@@ -301,6 +305,10 @@
                   <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "applyTechnologyStacks" must be true or false.</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:variable name="stacks" select=".?applyTechnologyStacks = true()"/>
+               <xsl:if test="exists(.?applyPatterns) and not(.?applyPatterns instance of xs:boolean)">
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "applyPatterns" must be true or false.</xsl:with-param></xsl:call-template>
+               </xsl:if>
+               <xsl:variable name="patterns" select=".?applyPatterns = true()"/>
                <xsl:variable name="direct" as="element()*">
                   <xsl:for-each select="f:list(.?directConnections, $where || ' directConnections', '{ &quot;elementType&quot;: ..., &quot;through&quot;: ..., &quot;connectionType&quot;: ... }')">
                      <xsl:variable name="dwhere" select="$where || ' directConnections ' || position()"/>
@@ -327,6 +335,9 @@
                      <generation name="{$name} {$n}" from="{$source}" to="{.}" remove="{$remove}" keep="{$keep}">
                         <xsl:if test="$stacks">
                            <xsl:attribute name="stacks" select="'true'"/>
+                        </xsl:if>
+                        <xsl:if test="$patterns">
+                           <xsl:attribute name="patterns" select="'true'"/>
                         </xsl:if>
                         <xsl:sequence select="$connect, $required, $requiredConnections, $specialize, $add, $setOnLinked, $direct"/>
                      </generation>

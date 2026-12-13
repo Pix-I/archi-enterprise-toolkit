@@ -100,15 +100,43 @@ final class StackApply {
 
     /** Applies the template to the element (drawn on the view). */
     void apply(IArchimateElement element, Stack stack, com.archimatetool.model.IDiagramModelContainer template) {
-        IDiagramModelArchimateObject figure = figureOf(element);
-        if(figure == null) {
-            return;
+        if(paste(element, null, template, true)) {
+            applied.add(stack.name() + " on \"" + name(element) + "\"");
         }
-        PatternApply.Ends ends = new PatternApply.Ends(name(element), "", element, null);
+    }
 
-        // the elements: {source} is the element, the others are found or added
+    /** The patterns applied (Generate's applyPatterns), as "pattern on source to target". */
+    final List<String> patterns = new ArrayList<>();
+
+    /**
+     * Applies the pattern to the relationship, both ends drawn on the view: its other elements
+     * and relationships are drawn as a block below, linked to the ends' figures (which stay
+     * where they are).
+     */
+    void applyPattern(IArchimateRelationship relationship, Patterns.Pattern pattern, com.archimatetool.model.IDiagramModelContainer template) {
+        if(relationship.getSource() instanceof IArchimateElement source && relationship.getTarget() instanceof IArchimateElement target
+                && paste(source, target, template, false)) {
+            patterns.add(pattern.name() + " on \"" + name(source) + "\" to \"" + name(target) + "\"");
+        }
+    }
+
+    /**
+     * Draws the template with {source} as the element (and {target} as target, for a pattern);
+     * with move, {source}'s own figure moves into the template's place for it (a stack),
+     * otherwise the ends' figures stay and are linked to. False when an end isn't drawn.
+     */
+    private boolean paste(IArchimateElement element, IArchimateElement target, com.archimatetool.model.IDiagramModelContainer template, boolean move) {
+        IDiagramModelArchimateObject figure = figureOf(element);
+        IDiagramModelArchimateObject targetOnView = target == null ? null : figureOf(target);
+        if(figure == null || target != null && targetOnView == null) {
+            return false;
+        }
+        PatternApply.Ends ends = new PatternApply.Ends(name(element), target == null ? "" : name(target), element, target);
+
+        // the elements: {source} is the element ({target} the target), the others are found or added
         Map<IArchimateConcept, IArchimateConcept> concepts = new HashMap<>();
         IDiagramModelArchimateObject sourceFigure = null;
+        IDiagramModelArchimateObject targetFigure = null;
         for(var it = template.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IDiagramModelArchimateObject object && object.getArchimateElement() != null) {
                 IArchimateElement e = object.getArchimateElement();
@@ -116,6 +144,11 @@ final class StackApply {
                     concepts.put(e, element);
                     sourceFigure = object;
                     PatternApply.copyProperties(e, element, ends, edits);
+                }
+                else if(target != null && name(e).equals("{target}")) {
+                    concepts.put(e, target);
+                    targetFigure = object;
+                    PatternApply.copyProperties(e, target, ends, edits);
                 }
                 else if(!concepts.containsKey(e)) {
                     concepts.put(e, elementFor(e, ends));
@@ -178,8 +211,15 @@ final class StackApply {
         rowBottom = Math.max(rowBottom, y + height);
 
         Map<IConnectable, IConnectable> objects = new HashMap<>();
+        Map<IDiagramModelObject, IDiagramModelArchimateObject> ends2 = new HashMap<>();
+        if(!move && sourceFigure != null) {
+            ends2.put(sourceFigure, figure);
+        }
+        if(targetFigure != null) {
+            ends2.put(targetFigure, targetOnView);
+        }
         for(IDiagramModelObject child : template.getChildren()) {
-            draw(child, view, dx, dy, concepts, objects, ends, sourceFigure, figure);
+            draw(child, view, dx, dy, concepts, objects, ends, move ? sourceFigure : null, figure, ends2);
         }
         for(var it = template.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IDiagramModelConnection connection && connection.getSource() != template && connection.getTarget() != template) {
@@ -206,15 +246,23 @@ final class StackApply {
                 }
             }
         }
-        applied.add(stack.name() + " on \"" + name(element) + "\"");
+        return true;
     }
 
-    /** Draws a template object in the container; {source}'s is the element's own figure, moved there. */
+    /**
+     * Draws a template object in the container; {source}'s is the element's own figure, moved
+     * there (sourceFigure); an end in onView is its figure already on the view, left where it is.
+     */
     private void draw(IDiagramModelObject object, IDiagramModelContainer container, int dx, int dy,
             Map<IArchimateConcept, IArchimateConcept> concepts, Map<IConnectable, IConnectable> objects, PatternApply.Ends ends,
-            IDiagramModelArchimateObject sourceFigure, IDiagramModelArchimateObject figure) {
+            IDiagramModelArchimateObject sourceFigure, IDiagramModelArchimateObject figure,
+            Map<IDiagramModelObject, IDiagramModelArchimateObject> onView) {
         IBounds b = object.getBounds();
         IDiagramModelObject there;
+        if(onView.containsKey(object)) {
+            objects.put(object, onView.get(object));
+            return;
+        }
         if(object == sourceFigure) {
             ((IDiagramModelContainer)figure.eContainer()).getChildren().remove(figure);
             IBounds own = figure.getBounds();
@@ -248,7 +296,7 @@ final class StackApply {
         objects.put(object, there);
         if(object instanceof IDiagramModelContainer inner && there instanceof IDiagramModelContainer innerThere && there != figure) {
             for(IDiagramModelObject child : inner.getChildren()) {
-                draw(child, innerThere, 0, 0, concepts, objects, ends, sourceFigure, figure);
+                draw(child, innerThere, 0, 0, concepts, objects, ends, sourceFigure, figure, onView);
             }
         }
     }

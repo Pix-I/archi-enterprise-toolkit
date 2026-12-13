@@ -485,3 +485,10 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   corner, at its size and drawn above what the figure holds; a note on a figure merged away moves to the kept figure
   when that one has none, and a second note on a figure or one away from its element is removed. Also done on views
   with nothing to merge; the summary counts them, and it is part of the same undo step.
+* Patterns applied by Generate (model): a generate rule with "applyPatterns": true applies, after the technology
+  stacks, the patterns that have matching rules to the relationships of the new view they fit. A pattern's rules are
+  properties of its view or grouping: connectionType (relationship types), source.<property> / target.<property>, and
+  any other property the relationship itself must have, e.g. protocol = REST (comma lists, access channel
+  specifications), checked at build time. Its elements are drawn linked to the two ends,
+  which stay where they are; when several fit, Generate asks (most rules by default). Patterns without rules stay
+  manual. Set on in the sample's Application to technical rule.

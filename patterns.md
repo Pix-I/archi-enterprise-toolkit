@@ -157,6 +157,31 @@ drawn again: the new connections go to the one that is there.
 At the end, the technological view opens and a summary lists what was added and what was
 reused. It is one step: Edit > Undo reverts all of it.
 
+### Pattern matching rules (Generate)
+
+A generate rule with `"applyPatterns": true` (see `generate.md`) applies patterns by itself,
+after the technology stacks, to the relationships drawn on the new view. Only patterns with
+matching rules take part, so a pattern without any stays one you apply by hand. The rules
+are properties of the pattern's view (or grouping), besides `template`:
+
+| Property | Meaning |
+|---|---|
+| `connectionType` | The relationship types it fits, comma-separated, e.g. `flow, serving`. |
+| `source.<property>` | A property the relationship's source must have, e.g. `source.access-channel` = `customer`. |
+| `target.<property>` | A property the relationship's target must have, e.g. `target.technology-stack` = `postgres`. |
+| any other property | A property the relationship itself must have, e.g. `protocol` = `REST, gRPC` fits a connection whose Protocol is REST. |
+
+A relationship fits when its ends have the `{source}` and `{target}` types and every rule
+holds: values ignore case, a comma list means any of them (`customer, employee`), and
+access channel specifications work as in the stacks (`customer` fits `customer.app`).
+
+When several patterns fit one relationship, Generate asks which one to apply (or None),
+the one with the most rules being the default. The pattern's other elements are drawn
+below what the view holds and linked to the figures of the source and target already on
+the view, which stay where they are (inside their stacks); an element already drawn on the
+view is reused. Elements and relationships are reused from the model by type and name, as
+when you apply a pattern by hand. All of it is part of the Generate step.
+
 ## Patterns and Technology stacks windows
 
 The plugin's menu in Archi's menu bar has **Patterns...** and **Technology stacks...**:

@@ -133,7 +133,17 @@ public class GenerateHandler extends AbstractHandler {
         }
         // built before asking, so a missing required property stops it straight away
         ViewGenerator.Generated generated = ViewGenerator.build(name, type.name(), generation == null ? null : context.source(), generation,
-                context.selected(), (element, fitting) -> chooseStack(shell, TITLE + " " + type.name(), element, fitting));
+                context.selected(), new ViewGenerator.StackChooser() {
+                    @Override
+                    public Patterns.Stack choose(com.archimatetool.model.IArchimateElement element, List<Patterns.Stack> fitting) {
+                        return chooseStack(shell, TITLE + " " + type.name(), element, fitting);
+                    }
+
+                    @Override
+                    public Patterns.Pattern choosePattern(com.archimatetool.model.IArchimateRelationship relationship, List<Patterns.Pattern> fitting) {
+                        return GenerateHandler.choosePattern(shell, TITLE + " " + type.name(), relationship, fitting);
+                    }
+                });
         if(!generated.complete()) {
             List<String> missing = generated.missing();
             String list = String.join("\n", missing.subList(0, Math.min(20, missing.size())))
@@ -179,18 +189,37 @@ public class GenerateHandler extends AbstractHandler {
                 report.append(report.length() == 0 ? "" : "\n\n").append("Applied the technology stacks: ")
                         .append(String.join(", ", generated.stacks())).append(".");
             }
+            if(!generated.patterns().isEmpty()) {
+                report.append(report.length() == 0 ? "" : "\n\n").append("Applied the patterns: ")
+                        .append(String.join(", ", generated.patterns())).append(".");
+            }
             for(String note : generated.notes()) {
                 report.append(report.length() == 0 ? "" : "\n\n").append(note);
             }
             report.append("\n\nEdit > Undo removes the view and what was created with it.");
             MessageDialog.openInformation(shell, TITLE + " " + type.name(), report.toString());
         }
-        if(!generated.stacks().isEmpty() && MessageDialog.openQuestion(shell, TITLE + " " + type.name(),
-                "The technology stacks may have drawn the same networking zone several times on the new view.\n\n"
+        if((!generated.stacks().isEmpty() || !generated.patterns().isEmpty()) && MessageDialog.openQuestion(shell, TITLE + " " + type.name(),
+                "The technology stacks and patterns may have drawn the same networking zone or node several times on the new view.\n\n"
                 + "Run Prettify diagram on it now (one figure per zone, node or grouping drawn several times, what they hold moved into it and laid out)?")) {
             com.pixlabs.archi.enterprisetoolkit.visuals.RationalizeZonesHandler.run(shell, List.of(generated.view()));
         }
         return null;
+    }
+
+    /** Asks which pattern to apply to a relationship several fit (null: none); the one with the most rules is the default. */
+    static Patterns.Pattern choosePattern(Shell shell, String title, com.archimatetool.model.IArchimateRelationship relationship,
+            List<Patterns.Pattern> fitting) {
+        String[] buttons = new String[fitting.size() + 1];
+        for(int i = 0; i < fitting.size(); i++) {
+            buttons[i] = fitting.get(i).name();
+        }
+        buttons[fitting.size()] = "None";
+        int best = fitting.indexOf(ViewGenerator.mostRules(fitting));
+        int answer = new MessageDialog(shell, title, null, "Several patterns fit " + RuleFixes.label(relationship.getSource()) + " to "
+                + RuleFixes.label(relationship.getTarget()) + " (" + RuleFixes.type(relationship.eClass())
+                + "). Which one should be applied to it on the new view?", MessageDialog.QUESTION, best, buttons).open();
+        return answer >= 0 && answer < fitting.size() ? fitting.get(answer) : null;
     }
 
     /** Asks which technology stack template to apply to an element several fit (null: none). */

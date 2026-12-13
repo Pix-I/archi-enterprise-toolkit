@@ -4,6 +4,7 @@
     "from": ["Application Architecture Diagram"],
     "removeElements": ["$BusinessElements$"],
     "applyTechnologyStacks": true,
-    "description": "Starts the technical view from the application one: every business element is left out, and the technology stack templates of the patterns model are applied to the elements they fit."
+    "applyPatterns": true,
+    "description": "Starts the technical view from the application one: every business element is left out, the technology stack templates of the patterns model are applied to the elements they fit, then the patterns with matching rules to the relationships they fit."
   }
 ]

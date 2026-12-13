@@ -191,6 +191,10 @@
         until nothing more goes: relationships (source, target), figures (archimateElement, and
         what they hold), view references (model) and connections (archimateRelationship,
         source, target). -->
+   <xsl:variable name="relationshipNames" select="('AccessRelationship', 'AggregationRelationship', 'AssignmentRelationship',
+         'AssociationRelationship', 'CompositionRelationship', 'FlowRelationship', 'InfluenceRelationship',
+         'RealizationRelationship', 'ServingRelationship', 'SpecializationRelationship', 'TriggeringRelationship')"/>
+
    <xsl:function name="f:gone" as="xs:string*">
       <xsl:param name="doc" as="document-node()"/>
       <xsl:param name="gone" as="xs:string*"/>
@@ -286,12 +290,54 @@
             <xsl:if test="count($root//child[@archimateElement = $sources/@id]) > 1 or count($root//child[@archimateElement = $targets/@id]) > 1">
                <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> draws {source} or {target} more than once: draw each of them once.</xsl:with-param></xsl:call-template>
             </xsl:if>
+            <!-- matching rules (optional; Generate applies only patterns with some): the view's /
+                 grouping's properties other than template: connectionType (relationship types,
+                 comma-separated), source.<property> and target.<property>, and any other property
+                 the relationship itself must have (e.g. protocol = REST) -->
+            <xsl:variable name="rules" select="$owner/property[normalize-space(@key) != '' and lower-case(normalize-space(@key)) != 'template']"/>
+            <xsl:variable name="typeRules" select="$rules[lower-case(normalize-space(@key)) = 'connectiontype']"/>
+            <xsl:variable name="match" select="$rules except $typeRules"/>
+            <!-- source.<property> / target.<property> are on the ends; any other is on the relationship itself (e.g. protocol) -->
+            <xsl:variable name="empties" select="$rules[normalize-space(@value) = '']"/>
+            <xsl:if test="exists($empties)">
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a pattern): the rule "<xsl:value-of select="normalize-space($empties[1]/@key)"/>" has no value. Give the value it must have, or remove the property.</xsl:with-param></xsl:call-template>
+            </xsl:if>
+            <xsl:if test="count($typeRules) > 1">
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a pattern) has several "connectionType" properties: give one, with the types separated by commas.</xsl:with-param></xsl:call-template>
+            </xsl:if>
+            <xsl:variable name="relationshipTypes" as="xs:string*">
+               <xsl:for-each select="tokenize(string($typeRules/@value), ',')[normalize-space(.) != '']">
+                  <xsl:variable name="raw" select="normalize-space(.)"/>
+                  <xsl:variable name="pascal" select="string-join(for $part in tokenize(replace($raw, '\s+', '-'), '-')[. != ''] return upper-case(substring($part, 1, 1)) || substring($part, 2))"/>
+                  <xsl:variable name="full" select="if (ends-with(lower-case($pascal), 'relationship')) then $pascal else $pascal || 'Relationship'"/>
+                  <xsl:variable name="type" select="$relationshipNames[lower-case(.) = lower-case($full)][1]"/>
+                  <xsl:if test="empty($type)">
+                     <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a pattern): connectionType "<xsl:value-of select="$raw"/>" is not an ArchiMate relationship. Use names such as flow, serving, triggering, separated by commas.</xsl:with-param></xsl:call-template>
+                  </xsl:if>
+                  <xsl:sequence select="$type"/>
+               </xsl:for-each>
+            </xsl:variable>
             <pattern name="{$name}" view="{$view/@id}"
                   source="{substring-after($sources/@xsi:type, ':')}"
                   target="{substring-after($targets/@xsi:type, ':')}">
                <xsl:if test="$scope != ''">
                   <xsl:attribute name="scope" select="$scope"/>
                </xsl:if>
+               <xsl:if test="exists($relationshipTypes)">
+                  <xsl:attribute name="relationships" select="string-join(distinct-values($relationshipTypes), ' ')"/>
+               </xsl:if>
+               <xsl:for-each select="$match">
+                  <xsl:variable name="key" select="normalize-space(@key)"/>
+                  <xsl:variable name="end" select="lower-case(substring-before($key, '.'))"/>
+                  <xsl:choose>
+                     <xsl:when test="$end = ('source', 'target') and normalize-space(substring-after($key, '.')) != ''">
+                        <match end="{$end}" key="{normalize-space(substring-after($key, '.'))}" value="{normalize-space(@value)}"/>
+                     </xsl:when>
+                     <xsl:otherwise>
+                        <match end="relationship" key="{$key}" value="{normalize-space(@value)}"/>
+                     </xsl:otherwise>
+                  </xsl:choose>
+               </xsl:for-each>
             </pattern>
          </xsl:when>
          <xsl:otherwise>

@@ -19,6 +19,8 @@ import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IDiagramModelContainer;
 import com.archimatetool.model.IProperty;
+import com.archimatetool.model.IArchimateConcept;
+import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.util.ArchimateResourceFactory;
 
 /**
@@ -35,12 +37,56 @@ public final class Patterns {
     static final String MODEL = "/patterns.archimate";
 
     /** A pattern: its view in the patterns model, and the element types of {source} and {target}. */
-    public record Pattern(String name, String viewId, String sourceType, String targetType, String scopeId) {
+    public record Pattern(String name, String viewId, String sourceType, String targetType, String scopeId,
+            Set<String> relationships, List<EndRule> match) {
 
         /** A pattern made of a whole view. */
         public Pattern(String name, String viewId, String sourceType, String targetType) {
             this(name, viewId, sourceType, targetType, "");
         }
+
+        /** A pattern without matching rules. */
+        public Pattern(String name, String viewId, String sourceType, String targetType, String scopeId) {
+            this(name, viewId, sourceType, targetType, scopeId, Set.of(), List.of());
+        }
+
+        /** How many matching rules it has (connectionType counts as one): Generate applies only patterns with some. */
+        public int rules() {
+            return (relationships == null || relationships.isEmpty() ? 0 : 1) + (match == null ? 0 : match.size());
+        }
+
+        /**
+         * Whether the pattern fits the relationship: its ends have {source}'s and {target}'s
+         * types, it is of one of the connectionType types (when given), and the relationship and
+         * each end have the properties its rules ask for (case ignored, comma lists, access
+         * channel specifications).
+         */
+        public boolean fits(IArchimateRelationship relationship) {
+            if(!relationship.getSource().eClass().getName().equals(sourceType) || !relationship.getTarget().eClass().getName().equals(targetType)) {
+                return false;
+            }
+            if(relationships != null && !relationships.isEmpty() && !relationships.contains(relationship.eClass().getName())) {
+                return false;
+            }
+            for(EndRule rule : match == null ? List.<EndRule>of() : match) {
+                IArchimateConcept end = "target".equals(rule.end()) ? relationship.getTarget()
+                        : "relationship".equals(rule.end()) ? relationship : relationship.getSource();
+                boolean found = false;
+                for(IProperty property : end.getProperties()) {
+                    if(rule.key().equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip()) && property.getValue() != null) {
+                        found |= Channels.matchesAny(rule.key(), property.getValue(), rule.value());
+                    }
+                }
+                if(!found) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    /** A pattern's matching rule: a property the source, the target or the relationship itself must have. */
+    public record EndRule(String end, String key, String value) {
     }
 
     /** A property a technology stack's {source} has: an element must have it for the template to fit. */
@@ -209,8 +255,16 @@ public final class Patterns {
             List<Pattern> result = new ArrayList<>();
             for(int i = 0; i < nodes.getLength(); i++) {
                 Element pattern = (Element)nodes.item(i);
+                List<EndRule> rules = new ArrayList<>();
+                NodeList matches = pattern.getElementsByTagName("match");
+                for(int j = 0; j < matches.getLength(); j++) {
+                    Element m = (Element)matches.item(j);
+                    rules.add(new EndRule(m.getAttribute("end"), m.getAttribute("key"), m.getAttribute("value")));
+                }
+                String relationships = pattern.getAttribute("relationships").strip();
                 result.add(new Pattern(pattern.getAttribute("name"), pattern.getAttribute("view"),
-                        pattern.getAttribute("source"), pattern.getAttribute("target"), pattern.getAttribute("scope")));
+                        pattern.getAttribute("source"), pattern.getAttribute("target"), pattern.getAttribute("scope"),
+                        relationships.isEmpty() ? Set.of() : Set.of(relationships.split("\\s+")), List.copyOf(rules)));
             }
             return List.copyOf(result);
         }

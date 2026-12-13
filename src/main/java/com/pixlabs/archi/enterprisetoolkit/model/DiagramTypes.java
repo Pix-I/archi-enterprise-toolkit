@@ -47,7 +47,13 @@ public final class DiagramTypes {
 
     public record Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
             List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add,
-            List<Prop> setOnLinked, boolean stacks, List<Direct> direct) {
+            List<Prop> setOnLinked, boolean stacks, List<Direct> direct, boolean patterns) {
+
+        public Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
+                List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add,
+                List<Prop> setOnLinked, boolean stacks, List<Direct> direct) {
+            this(name, from, to, remove, keep, connects, required, requiredConnections, specialize, add, setOnLinked, stacks, direct, false);
+        }
 
         public Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
                 List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add,
@@ -354,7 +360,8 @@ public final class DiagramTypes {
                         children(g, "setOnLinked").stream().map(p -> new Prop(p.getAttribute("key"), p.getAttribute("value"))).toList(),
                         "true".equals(g.getAttribute("stacks")),
                         children(g, "direct").stream().map(d -> new Direct(words(d.getAttribute("types")), words(d.getAttribute("through")),
-                                d.getAttribute("relationship"))).toList()));
+                                d.getAttribute("relationship"))).toList(),
+                        "true".equals(g.getAttribute("patterns"))));
             }
         }
         return result;

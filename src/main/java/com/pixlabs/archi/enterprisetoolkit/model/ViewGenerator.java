@@ -54,7 +54,13 @@ public final class ViewGenerator {
      */
     public record Generated(IArchimateDiagramModel view, int removed, List<EditsCommand.Edit> modelEdits,
             List<String> created, int reused, List<String> notes, List<String> missing, List<String> specialized,
-            List<String> stacks) {
+            List<String> stacks, List<String> patterns) {
+
+        public Generated(IArchimateDiagramModel view, int removed, List<EditsCommand.Edit> modelEdits,
+                List<String> created, int reused, List<String> notes, List<String> missing, List<String> specialized,
+                List<String> stacks) {
+            this(view, removed, modelEdits, created, reused, notes, missing, specialized, stacks, List.of());
+        }
 
         public Generated(IArchimateDiagramModel view, int removed, List<EditsCommand.Edit> modelEdits,
                 List<String> created, int reused, List<String> notes, List<String> missing, List<String> specialized) {
@@ -77,6 +83,22 @@ public final class ViewGenerator {
     /** Picks the technology stack template for an element several fit (null: none). */
     public interface StackChooser {
         Patterns.Stack choose(IArchimateElement element, List<Patterns.Stack> fitting);
+
+        /** Picks the pattern for a relationship several fit (null: none); by default the one with the most rules. */
+        default Patterns.Pattern choosePattern(IArchimateRelationship relationship, List<Patterns.Pattern> fitting) {
+            return mostRules(fitting);
+        }
+    }
+
+    /** The pattern with the most matching rules (the first of those on a tie). */
+    public static Patterns.Pattern mostRules(List<Patterns.Pattern> fitting) {
+        Patterns.Pattern best = null;
+        for(Patterns.Pattern pattern : fitting) {
+            if(best == null || pattern.rules() > best.rules()) {
+                best = pattern;
+            }
+        }
+        return best;
     }
 
     /** The default: the template with the most properties to match. */
@@ -161,8 +183,9 @@ public final class ViewGenerator {
                 reused = connector.reused;
             }
             List<String> stacks = List.of();
+            List<String> patterns = List.of();
+            StackApply apply = model == null ? null : new StackApply(view, model);
             if(generation.stacks() && model != null) {
-                StackApply apply = new StackApply(view, model);
                 try {
                     for(var entry : StackApply.fitting(view, Patterns.stacks()).entrySet()) {
                         Patterns.Stack stack = entry.getValue().size() == 1 ? entry.getValue().get(0) : chooser.choose(entry.getKey(), entry.getValue());
@@ -180,7 +203,40 @@ public final class ViewGenerator {
                 created.addAll(apply.created);
                 stacks = apply.applied;
             }
-            return new Generated(view, removed, edits, created, reused, notes, missing, specialized, stacks);
+            // then the patterns with matching rules, on the relationships drawn on the new view
+            if(generation.patterns() && model != null) {
+                int before = apply.edits.size();
+                int notesBefore = apply.notes.size();
+                try {
+                    List<Patterns.Pattern> ruled = Patterns.get().stream().filter(p -> p.rules() > 0).toList();
+                    Set<IArchimateRelationship> seen = new LinkedHashSet<>();
+                    for(var it = view.eAllContents(); it.hasNext();) {
+                        if(it.next() instanceof IDiagramModelArchimateConnection c && c.getArchimateRelationship() != null) {
+                            seen.add(c.getArchimateRelationship());
+                        }
+                    }
+                    for(IArchimateRelationship relationship : seen) {
+                        List<Patterns.Pattern> fit = ruled.stream().filter(p -> p.fits(relationship)).toList();
+                        Patterns.Pattern pattern = fit.isEmpty() ? null : fit.size() == 1 ? fit.get(0) : chooser.choosePattern(relationship, fit);
+                        if(pattern != null) {
+                            apply.applyPattern(relationship, pattern, Patterns.root(pattern));
+                        }
+                    }
+                }
+                catch(Exception ex) {
+                    notes.add("The patterns could not be applied: " + ex.getMessage());
+                }
+                edits.addAll(apply.edits.subList(before, apply.edits.size()));
+                notes.addAll(apply.notes.subList(notesBefore, apply.notes.size()));
+                created = new ArrayList<>(created);
+                for(String made : apply.created) {
+                    if(!created.contains(made)) {
+                        created.add(made);
+                    }
+                }
+                patterns = apply.patterns;
+            }
+            return new Generated(view, removed, edits, created, reused, notes, missing, specialized, stacks, patterns);
         }
         return new Generated(view, removed);
     }
