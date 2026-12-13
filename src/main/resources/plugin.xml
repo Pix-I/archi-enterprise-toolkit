@@ -13,6 +13,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.replaceWithCopy"
             name="%replaceWithCopy.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.removeUnused"
+            name="%removeUnused.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             name="%exportHtml.label"/>
       <command
@@ -224,6 +227,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
             class="com.pixlabs.archi.enterprisetoolkit.visuals.StatusNotesHandler"/>
+      <!-- Model: Remove unused elements (the whole model's elements on no view) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.removeUnused"
+            class="com.pixlabs.archi.enterprisetoolkit.model.RemoveUnusedHandler"/>
       <!-- Model: Replace with a copy (figures on a view) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.replaceWithCopy"
@@ -853,6 +860,15 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Remove unused elements: the whole model's elements drawn on no view, after asking -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.removeUnused"
+                  label="%removeUnused.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeUnused" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Find duplicates: elements of the same type with the same name -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
@@ -1051,6 +1067,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Remove unused elements: the whole model's elements drawn on no view, after asking -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.removeUnused"
+                  label="%removeUnused.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeUnused" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Find duplicates: elements of the same type with the same name -->

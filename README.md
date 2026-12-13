@@ -535,3 +535,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Menu moves (model, connectors): Generate > (diagram type) now sits at the top level of the right-click menu, right
   after Archi's own Generate View For... (on views and in the model tree), instead of inside Archi Toolbox; the
   Backstage submenu (Load from Backstage, Open in Backstage) is also at the top level of the right-click menu.
+* Remove unused elements (model): Archi Toolbox > Remove unused elements... (on views and in the model tree) lists the
+  whole model's elements drawn on no view and, after you confirm, deletes them with their relationships (and those
+  linked to them); relationships drawn on no view between elements that stay are kept. One undo step, own switch in
+  Features.
