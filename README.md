@@ -341,3 +341,13 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   how an application whose `{source}` properties it matches is deployed (e.g. its server in the DMZ); Generate applies
   the stacks to the technical view (`applyTechnologyStacks`), asks which one when several fit, then offers to run
   Rationalize networking zones. Every pattern view now needs `template` = `pattern`. See `patterns.md`.
+* Backstage (connectors): read the Backstage software catalog through the repository connector (its source and
+  headers, plus a `backstage` section in `config/connectors/repository-connector.json`: `catalogPath`, `webUrl`,
+  `refProperty`). "Backstage catalog..." in the top menu searches Components and APIs (name or title, kind, system,
+  owner) and imports the ticked ones; "Archi Toolbox > Backstage > Load from Backstage" refreshes the selected
+  application components and interfaces (or those of a view or folder) and brings in what they are linked to; "Open
+  in Backstage" opens an element's catalog page. Components become application components and APIs application
+  interfaces (found by their `backstage-ref` property, else by name), with owner, lifecycle, type, system and
+  description; providesApis is a composition, consumesApis and dependsOn are serving, and a system is a grouping
+  aggregating its elements. The APIs' definitions can be imported as endpoints (application services, as Import
+  Swagger). New elements are drawn on the open view, by system. Read only: only GET calls; one Edit > Undo step.

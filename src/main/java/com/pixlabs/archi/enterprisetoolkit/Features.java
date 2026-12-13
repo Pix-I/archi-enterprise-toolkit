@@ -45,7 +45,9 @@ public final class Features {
                 "A Debug entry in Search repository: any text after the source, and the raw answer (off by default)", false),
         SEARCH_REPOSITORY_CURL("searchRepositoryCurl", "Search repository: Curl", "Connectors",
                 "A Curl entry in Search repository: a simple HTTP client (any method, URL, headers and body; off by default)", false),
-        SWAGGER_IMPORT("swaggerImport", "Import Swagger", "Connectors", "Archi Toolbox > Import Swagger on application interfaces");
+        SWAGGER_IMPORT("swaggerImport", "Import Swagger", "Connectors", "Archi Toolbox > Import Swagger on application interfaces"),
+        BACKSTAGE("backstage", "Backstage", "Connectors",
+                "Backstage catalog... in the top menu, and Archi Toolbox > Backstage > Load from Backstage / Open in Backstage (read only)");
 
         private final String id;
         private final String label;

@@ -67,6 +67,15 @@
             id="com.pixlabs.archi.enterprisetoolkit.importSwagger"
             name="%importSwagger.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.backstageCatalog"
+            name="%backstageCatalog.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.loadFromBackstage"
+            name="%loadFromBackstage.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.openInBackstage"
+            name="%openInBackstage.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.features"
             name="%features.label"/>
       <command
@@ -159,6 +168,14 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="swaggerImportable"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.SwaggerPropertyTester"/>
+      <!-- Connectors: "backstageElement" (application components and interfaces) and
+           "backstageLoadable" (those, views and folders) -->
+      <propertyTester
+            id="com.pixlabs.archi.enterprisetoolkit.backstagePropertyTester"
+            type="java.lang.Object"
+            namespace="com.pixlabs.archi.enterprisetoolkit"
+            properties="backstageElement,backstageLoadable"
+            class="com.pixlabs.archi.enterprisetoolkit.connectors.BackstagePropertyTester"/>
    </extension>
 
    <extension point="org.eclipse.ui.handlers">
@@ -218,6 +235,16 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.ImportSwaggerHandler"/>
+      <!-- Connectors: Backstage (read only), with the repository connector's "backstage" section -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.backstageCatalog"
+            class="com.pixlabs.archi.enterprisetoolkit.connectors.BackstageCatalogHandler"/>
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.loadFromBackstage"
+            class="com.pixlabs.archi.enterprisetoolkit.connectors.LoadFromBackstageHandler"/>
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.openInBackstage"
+            class="com.pixlabs.archi.enterprisetoolkit.connectors.OpenInBackstageHandler"/>
       <!-- Search repository window (connectors) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.searchRepository"
@@ -276,6 +303,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="searchRepository" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Backstage catalog: browse the catalog's Components and APIs and import them -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.backstageCatalog"
+                  label="%backstageCatalog.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Items are generated at build time from config/useful-links.json -->
@@ -540,6 +576,37 @@
                   </and>
                </visibleWhen>
             </command>
+            <!-- Backstage: Load from Backstage (components, interfaces, views, folders), Open in Backstage -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.backstage.diagram"
+                  label="%backstage.label">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.backstageLoadable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.loadFromBackstage"
+                     label="%loadFromBackstage.label"
+                     style="push"/>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.openInBackstage"
+                     label="%openInBackstage.label"
+                     style="push">
+                  <visibleWhen checkEnabled="false">
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.backstageElement" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </visibleWhen>
+               </command>
+            </menu>
             <separator name="group1" visible="true"/>
             <!-- Validate: the view's connections against a diagram type in config/model/rules/ -->
             <menu
@@ -706,6 +773,37 @@
                   </and>
                </visibleWhen>
             </command>
+            <!-- Backstage: Load from Backstage (components, interfaces, views, folders), Open in Backstage -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.backstage.tree"
+                  label="%backstage.label">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.backstageLoadable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.loadFromBackstage"
+                     label="%loadFromBackstage.label"
+                     style="push"/>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.openInBackstage"
+                     label="%openInBackstage.label"
+                     style="push">
+                  <visibleWhen checkEnabled="false">
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.backstageElement" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </visibleWhen>
+               </command>
+            </menu>
             <separator name="group1" visible="true"/>
             <!-- Validate: ArchiMate views and folders of views, against a diagram type -->
             <menu

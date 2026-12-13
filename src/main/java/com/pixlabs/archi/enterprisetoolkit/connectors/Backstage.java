@@ -1,0 +1,393 @@
+package com.pixlabs.archi.enterprisetoolkit.connectors;
+
+import java.io.InputStream;
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+import com.archimatetool.model.IApplicationComponent;
+import com.archimatetool.model.IApplicationInterface;
+import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IProperty;
+
+/**
+ * Reads the Backstage software catalog, through the repository connector's source and
+ * headers (config/connectors/repository-connector.json, "backstage" section). Read only:
+ * only GET calls are made.
+ * <ul>
+ * <li>{@link #search}: GET {catalog}entities/by-query, Components and APIs.</li>
+ * <li>{@link #byRef}: GET {catalog}entities/by-name/{kind}/{namespace}/{name}.</li>
+ * <li>{@link #find}: the entity of an application component or interface, by its
+ * reference property, else by name.</li>
+ * </ul>
+ */
+public final class Backstage {
+
+    /** The "backstage" section of the connector. */
+    public record Config(String catalogPath, String webUrl, String refProperty) {
+    }
+
+    /** A Backstage entity reference, e.g. component:default/crm. */
+    public record Ref(String kind, String namespace, String name) {
+
+        /** Parses "kind:namespace/name", "kind:name", "namespace/name" or "name"; kind and namespace default. */
+        public static Ref parse(String text, String defaultKind) {
+            String rest = text.strip();
+            String kind = defaultKind;
+            int colon = rest.indexOf(':');
+            if(colon > 0 && !rest.substring(0, colon).contains("/")) {
+                kind = rest.substring(0, colon);
+                rest = rest.substring(colon + 1);
+            }
+            String namespace = "default";
+            int slash = rest.indexOf('/');
+            if(slash > 0) {
+                namespace = rest.substring(0, slash);
+                rest = rest.substring(slash + 1);
+            }
+            return new Ref(kind.toLowerCase(Locale.ROOT), namespace.toLowerCase(Locale.ROOT), rest.toLowerCase(Locale.ROOT));
+        }
+
+        @Override
+        public String toString() {
+            return kind + ":" + namespace + "/" + name;
+        }
+    }
+
+    /** A Component or API of the catalog: what the import uses of it. */
+    public record Entity(Ref ref, String kind, String name, String title, String description, String type, String lifecycle,
+            String owner, String system, List<Ref> providesApis, List<Ref> consumesApis, List<Ref> dependsOn, Object definition,
+            List<String> tags) {
+
+        /** The name shown and given to the element: the title, else the name. */
+        public String displayName() {
+            return title != null && !title.isBlank() ? title.strip() : name;
+        }
+
+        public boolean isComponent() {
+            return "component".equals(ref.kind());
+        }
+
+        public boolean isApi() {
+            return "api".equals(ref.kind());
+        }
+
+        /** The Components and APIs it links to. */
+        public List<Ref> linked() {
+            Set<Ref> all = new LinkedHashSet<>();
+            all.addAll(providesApis);
+            all.addAll(consumesApis);
+            all.addAll(dependsOn.stream().filter(r -> r.kind().equals("component")).toList());
+            return List.copyOf(all);
+        }
+
+        /** Reads an entity of the catalog's JSON (null if it is not an object with a name). */
+        public static Entity from(Object json) {
+            if(!(json instanceof Map<?, ?> entity) || !(entity.get("metadata") instanceof Map<?, ?> metadata)
+                    || !(metadata.get("name") instanceof String name)) {
+                return null;
+            }
+            Map<?, ?> spec = entity.get("spec") instanceof Map<?, ?> s ? s : Map.of();
+            String kind = text(entity.get("kind"));
+            kind = kind == null ? "component" : kind;
+            String namespace = text(metadata.get("namespace"));
+            Ref ref = new Ref(kind.toLowerCase(Locale.ROOT), namespace == null ? "default" : namespace.toLowerCase(Locale.ROOT),
+                    name.toLowerCase(Locale.ROOT));
+            String ns = ref.namespace();
+            List<Ref> provides = refs(spec.get("providesApis"), "api", ns);
+            List<Ref> consumes = refs(spec.get("consumesApis"), "api", ns);
+            List<Ref> depends = refs(spec.get("dependsOn"), "component", ns);
+            String system = text(spec.get("system"));
+            // the relations the catalog worked out, when the spec doesn't say it
+            if(entity.get("relations") instanceof List<?> relations) {
+                for(Object each : relations) {
+                    if(each instanceof Map<?, ?> relation && text(relation.get("type")) instanceof String type
+                            && text(relation.get("targetRef")) instanceof String target) {
+                        Ref to = Ref.parse(target, "component");
+                        switch(type) {
+                            case "providesApi" -> add(provides, to);
+                            case "consumesApi" -> add(consumes, to);
+                            case "dependsOn" -> add(depends, to);
+                            case "partOf" -> {
+                                if(system == null && to.kind().equals("system")) {
+                                    system = to.name();
+                                }
+                            }
+                            default -> {
+                            }
+                        }
+                    }
+                }
+            }
+            List<String> tags = new ArrayList<>();
+            if(metadata.get("tags") instanceof List<?> list) {
+                for(Object tag : list) {
+                    if(text(tag) instanceof String t) {
+                        tags.add(t);
+                    }
+                }
+            }
+            return new Entity(ref, kind, name, text(metadata.get("title")), text(metadata.get("description")), text(spec.get("type")),
+                    text(spec.get("lifecycle")), shortName(text(spec.get("owner"))), shortName(system), provides, consumes, depends,
+                    spec.get("definition"), List.copyOf(tags));
+        }
+
+        private static void add(List<Ref> refs, Ref ref) {
+            if(!refs.contains(ref)) {
+                refs.add(ref);
+            }
+        }
+
+        private static List<Ref> refs(Object value, String kind, String namespace) {
+            List<Ref> refs = new ArrayList<>();
+            List<?> list = value instanceof List<?> l ? l : value == null ? List.of() : List.of(value);
+            for(Object each : list) {
+                if(text(each) instanceof String t && !t.isBlank()) {
+                    Ref ref = Ref.parse(t, kind);
+                    add(refs, t.contains("/") ? ref : new Ref(ref.kind(), namespace, ref.name()));
+                }
+            }
+            return refs;
+        }
+    }
+
+    /** One page of search results. */
+    public record Page(List<Entity> entities, int total, String nextCursor, int status, String error) {
+    }
+
+    /** What the window searches for. kind: "component", "api" or null (both). Empty texts are ignored. */
+    public record Query(String kind, String text, String system, String owner) {
+    }
+
+    /** Page size of a search. */
+    static final int LIMIT = 100;
+
+    private final RepositoryConnector connector;
+    private final Config config;
+
+    public Backstage(RepositoryConnector connector, Config config) {
+        this.connector = connector;
+        this.config = config;
+    }
+
+    /** The connector's "backstage" section, or null when it has none. */
+    public static Config loadConfig() throws Exception {
+        try(InputStream in = Backstage.class.getResourceAsStream(RepositoryConnector.CONFIG)) {
+            if(in == null) {
+                return null;
+            }
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            NodeList nodes = factory.newDocumentBuilder().parse(in).getDocumentElement().getElementsByTagName("backstage");
+            if(nodes.getLength() == 0) {
+                return null;
+            }
+            Element backstage = (Element)nodes.item(0);
+            return new Config(backstage.getAttribute("catalogPath"), backstage.getAttribute("webUrl"), backstage.getAttribute("refProperty"));
+        }
+    }
+
+    public Config config() {
+        return config;
+    }
+
+    /** The catalog API's address, e.g. http://127.0.0.1:8000/api/catalog/. */
+    public String catalog() {
+        String source = connector.source();
+        return (source.endsWith("/") ? source : source + "/") + config.catalogPath();
+    }
+
+    /** The Components and APIs matching the query, by name; cursor: the previous page's nextCursor, or null. */
+    public Page search(Query query, String cursor) {
+        StringBuilder url = new StringBuilder(catalog()).append("entities/by-query?limit=").append(LIMIT);
+        if(cursor != null) {
+            url.append("&cursor=").append(RepositoryConnector.encode(cursor));
+        }
+        else {
+            List<String> kinds = query.kind() == null ? List.of("component", "api") : List.of(query.kind());
+            for(String kind : kinds) {
+                // filters are ANDed within one filter, ORed between filters
+                StringBuilder filter = new StringBuilder("kind=").append(kind);
+                if(!blank(query.system())) {
+                    filter.append(",spec.system=").append(query.system().strip());
+                }
+                if(!blank(query.owner())) {
+                    filter.append(",spec.owner=").append(query.owner().strip());
+                }
+                url.append("&filter=").append(RepositoryConnector.encode(filter.toString()));
+            }
+            url.append("&orderField=").append(RepositoryConnector.encode("metadata.name,asc"));
+            if(!blank(query.text())) {
+                url.append("&fullTextFilterTerm=").append(RepositoryConnector.encode(query.text().strip()))
+                   .append("&fullTextFilterFields=").append(RepositoryConnector.encode("metadata.name,metadata.title"));
+            }
+        }
+        RepositoryConnector.Result result = get(url.toString());
+        if(!result.ok()) {
+            return new Page(List.of(), 0, null, result.status(), problem(result));
+        }
+        Object json;
+        try {
+            json = Json.parse(result.body());
+        }
+        catch(RuntimeException ex) {
+            return new Page(List.of(), 0, null, result.status(), "the catalog's answer is not JSON (" + url + ")");
+        }
+        List<Entity> entities = new ArrayList<>();
+        Object items = json instanceof Map<?, ?> map ? map.get("items") : json;
+        if(items instanceof List<?> list) {
+            for(Object each : list) {
+                Entity entity = Entity.from(each);
+                if(entity != null) {
+                    entities.add(entity);
+                }
+            }
+        }
+        int total = entities.size();
+        String next = null;
+        if(json instanceof Map<?, ?> map) {
+            if(map.get("totalItems") instanceof Number n) {
+                total = n.intValue();
+            }
+            if(map.get("pageInfo") instanceof Map<?, ?> pageInfo && text(pageInfo.get("nextCursor")) instanceof String c && !c.isBlank()) {
+                next = c;
+            }
+        }
+        return new Page(List.copyOf(entities), total, next, result.status(), null);
+    }
+
+    /** The entity with this reference, or null when the catalog has none (an error is thrown for other failures). */
+    public Entity byRef(Ref ref) throws java.io.IOException {
+        String url = catalog() + "entities/by-name/" + RepositoryConnector.encode(ref.kind()) + "/" + RepositoryConnector.encode(ref.namespace())
+                + "/" + RepositoryConnector.encode(ref.name());
+        RepositoryConnector.Result result = get(url);
+        if(result.status() == 404) {
+            return null;
+        }
+        if(!result.ok()) {
+            throw new java.io.IOException(problem(result));
+        }
+        try {
+            return Entity.from(Json.parse(result.body()));
+        }
+        catch(RuntimeException ex) {
+            throw new java.io.IOException("the catalog's answer is not JSON (" + url + ")");
+        }
+    }
+
+    /**
+     * The entity of an application component (a Component) or interface (an API): by its
+     * reference property, else by name (the entity's name or title, case ignored). Null
+     * when none is found.
+     */
+    public Entity find(IArchimateElement element) throws java.io.IOException {
+        String kind = kindOf(element);
+        if(kind == null) {
+            return null;
+        }
+        String ref = property(element, config.refProperty());
+        if(ref != null && !ref.isBlank()) {
+            Entity entity = byRef(Ref.parse(ref, kind));
+            if(entity != null) {
+                return entity;
+            }
+        }
+        String name = element.getName() == null ? "" : element.getName().strip();
+        if(name.isEmpty()) {
+            return null;
+        }
+        // the name as a Backstage name (crm-api), then the title
+        String asName = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]+", "-").replaceAll("^-+|-+$", "");
+        for(String field : List.of("metadata.name=" + asName, "metadata.title=" + name)) {
+            if(field.endsWith("=")) {
+                continue;
+            }
+            String url = catalog() + "entities/by-query?limit=5&filter=" + RepositoryConnector.encode("kind=" + kind + "," + field);
+            RepositoryConnector.Result result = get(url);
+            if(!result.ok()) {
+                throw new java.io.IOException(problem(result));
+            }
+            Object json;
+            try {
+                json = Json.parse(result.body());
+            }
+            catch(RuntimeException ex) {
+                throw new java.io.IOException("the catalog's answer is not JSON (" + url + ")");
+            }
+            Object items = json instanceof Map<?, ?> map ? map.get("items") : json;
+            if(items instanceof List<?> list) {
+                for(Object each : list) {
+                    Entity entity = Entity.from(each);
+                    if(entity != null && (entity.name().equalsIgnoreCase(asName) || name.equalsIgnoreCase(entity.displayName()))) {
+                        return entity;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The entity's page in Backstage's web site, or null without a "webUrl". */
+    public String webPage(Ref ref) {
+        if(config.webUrl() == null || config.webUrl().isBlank()) {
+            return null;
+        }
+        return config.webUrl() + "catalog/" + RepositoryConnector.encode(ref.namespace()) + "/" + RepositoryConnector.encode(ref.kind()) + "/"
+                + RepositoryConnector.encode(ref.name());
+    }
+
+    /** "component" for an application component, "api" for an application interface, else null. */
+    public static String kindOf(IArchimateElement element) {
+        return element instanceof IApplicationComponent ? "component" : element instanceof IApplicationInterface ? "api" : null;
+    }
+
+    private RepositoryConnector.Result get(String url) {
+        return connector.call(new RepositoryConnector.Request(null, null, URI.create(url)));
+    }
+
+    static String problem(RepositoryConnector.Result result) {
+        if(result.error() != null) {
+            return result.error() + " (" + result.uri() + ")";
+        }
+        String body = result.body() == null ? "" : result.body().strip();
+        return "the catalog answered HTTP " + result.status() + " for " + result.uri()
+                + (body.isEmpty() ? "" : ":\n" + (body.length() > 400 ? body.substring(0, 400) + "..." : body));
+    }
+
+    static String property(IArchimateElement element, String key) {
+        for(IProperty property : element.getProperties()) {
+            if(key.equals(property.getKey())) {
+                return property.getValue();
+            }
+        }
+        return null;
+    }
+
+    /** group:default/team -> team */
+    static String shortName(String ref) {
+        if(ref == null || ref.isBlank()) {
+            return null;
+        }
+        String rest = ref.strip();
+        rest = rest.substring(rest.indexOf(':') + 1);
+        return rest.substring(rest.lastIndexOf('/') + 1);
+    }
+
+    private static String text(Object value) {
+        return value instanceof String s ? s : value instanceof Number || value instanceof Boolean ? String.valueOf(value) : null;
+    }
+
+    private static boolean blank(String text) {
+        return text == null || text.isBlank();
+    }
+}

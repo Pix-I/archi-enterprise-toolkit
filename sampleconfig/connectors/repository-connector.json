@@ -7,6 +7,11 @@
 	"Accept" :"application/JSON",
 	"Content-Type" : "application/json"
 	},
+	"backstage" : {
+		"catalogPath" : "api/catalog/",
+		"webUrl" : "http://127.0.0.1:3000/",
+		"refProperty" : "backstage-ref"
+	},
 	"sync" : [{
 		"displayName" : "Components by name",
 		"elementType" :"application-component",
