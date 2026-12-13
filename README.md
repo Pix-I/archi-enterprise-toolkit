@@ -472,3 +472,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   whatever refers to an id the model doesn't have (a relationship, a figure and what it holds, a connection, a view
   reference), and what then refers to those, and drops such ids from connection and specialization lists; a note
   names each, so the plugin loads the templates. The model file itself is not changed.
+* Help! My project won't load (model): a menu bar item whose window explains why Archi may refuse a model, asks for
+  the file and repairs it: duplicate ids get new ones, whatever refers to an id the model doesn't have is removed (and
+  what then refers to that), and missing ids leave connection and specialization lists; models saved with images are
+  fixed inside the archive. The fixed copy is saved as "<name> (fixed).archimate", what was fixed is listed, and it
+  opens in Archi; the original is never changed.

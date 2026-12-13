@@ -95,6 +95,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.patternsList"
             name="%patternsList.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.repairModel"
+            name="%repairModel.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.technologyStacks"
             name="%technologyStacks.label"/>
       <command
@@ -266,6 +269,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.patternsList"
             class="com.pixlabs.archi.enterprisetoolkit.model.TemplateListHandler"/>
+      <!-- Model: Help! My project won't load (top menu): repairs a model file into a fixed copy and opens it -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.repairModel"
+            class="com.pixlabs.archi.enterprisetoolkit.model.RepairModelHandler"/>
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.technologyStacks"
             class="com.pixlabs.archi.enterprisetoolkit.model.TemplateListHandler"/>
@@ -422,6 +429,15 @@
                   id="com.pixlabs.archi.enterprisetoolkit.usefulLinks"
                   label="%usefulLinks.label">
             </menu>
+            <separator name="repair" visible="true"/>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.repairModel"
+                  label="%repairModel.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="repairModel" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
          </menu>
       </menuContribution>
 
