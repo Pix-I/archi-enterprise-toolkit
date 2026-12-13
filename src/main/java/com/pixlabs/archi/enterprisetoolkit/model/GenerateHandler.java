@@ -187,7 +187,7 @@ public class GenerateHandler extends AbstractHandler {
         }
         if(!generated.stacks().isEmpty() && MessageDialog.openQuestion(shell, TITLE + " " + type.name(),
                 "The technology stacks may have drawn the same networking zone several times on the new view.\n\n"
-                + "Run Rationalize networking zones on it now (one figure per zone, what they hold moved into it)?")) {
+                + "Run Prettify diagram on it now (one figure per zone, node or grouping drawn several times, what they hold moved into it and laid out)?")) {
             com.pixlabs.archi.enterprisetoolkit.visuals.RationalizeZonesHandler.run(shell, List.of(generated.view()));
         }
         return null;

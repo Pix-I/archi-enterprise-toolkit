@@ -257,10 +257,15 @@ the new view they fit (see `generate.md`):
   one with the most properties is the default button.
 * Each stack draws its own networking zone, so a zone shared by several applications is
   drawn several times. When stacks were applied, Generate then offers to run
-  **Rationalize networking zones** on the new view, which merges them into one figure.
+  **Prettify diagram** (Archi Toolbox > Prettify diagram on any view) on the new view. Any
+  element holding others that is drawn more than once (a networking zone, a node, a
+  grouping...) becomes one figure holding everything; elements drawn twice with nothing
+  inside are left alone. What each kept figure holds is laid out in a grid with room around
+  each figure, and every figure too small to show all it holds (the zone's grouping, a node)
+  grows to fit, moving what is beside or below it out of the way.
 
 What the stacks add to the model is part of the Generate step: Edit > Undo removes it with
-the view. Rationalize networking zones is a step of its own.
+the view. Prettify diagram is a step of its own.
 
 ## View templates
 

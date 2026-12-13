@@ -450,3 +450,12 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   New lists the diagram types of `diagram-types.json` after Archi's own entries. Each creates a view named after the
   type, with its `diagramType` property and the type's view template (patterns model, `template = view`) drawn on it,
   selected with its name edited in place, in one undo step. Archi's own New > ArchiMate View stays.
+* Roomier Rationalize networking zones (visuals): after merging, all the kept zone holds (its own figures, then those
+  moved in, in reading order) is laid out in a grid with more room around each figure, and the zone is sized to fit.
+  Then every figure of the view that holds figures it is too small for (the zone's grouping or node, a server holding
+  its application) grows to fit, the deepest first, and what is beside or below it moves out of its way. Bendpoints of
+  connections whose figures moved are cleared. Still one undo step, view only.
+* Prettify diagram (visuals): Rationalize networking zones is renamed Prettify diagram and works for any element
+  holding others: a networking zone, node, grouping... drawn more than once on a view becomes one figure holding all
+  their content, laid out in a grid, with what holds it grown to fit. Elements drawn twice with nothing inside are left
+  alone. The Features switch and the offer after Generate keep working.

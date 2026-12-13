@@ -2,6 +2,7 @@ package com.pixlabs.archi.enterprisetoolkit.visuals;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,7 +14,6 @@ import org.eclipse.emf.ecore.EObject;
 
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IBounds;
-import com.archimatetool.model.ICommunicationNetwork;
 import com.archimatetool.model.IConnectable;
 import com.archimatetool.model.IDiagramModelArchimateConnection;
 import com.archimatetool.model.IDiagramModelArchimateObject;
@@ -24,23 +24,28 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.ViewGeometry;
 
 /**
- * Rationalize networking zones: when a view draws the same networking zone (communication
- * network) more than once, keeps one figure of it and moves everything nested in the others
- * into it, laid out in rows under what it already holds; the kept zone grows to fit and the
- * figures beside or below it move out of its way. Connections to the other figures go to the
- * kept one (dropped when it already has the same one), and the other figures are removed.
+ * Prettify diagram (formerly Rationalize networking zones): when a view draws the same
+ * element more than once and one of its figures holds others (a networking zone, a node, a
+ * grouping...), keeps one figure of it (the outermost, top-left) and moves everything nested
+ * in the others into it. All the kept figure then holds (what it had, then what came in,
+ * each in reading order) is laid out in a grid with room around each figure, and it is sized
+ * to fit. Elements drawn twice with nothing inside are left alone. Then every figure of the
+ * view holding figures that don't fit in it grows to fit, the deepest first, and the figures
+ * beside or below a figure that grew move out of its way. Connections to the other figures go
+ * to the kept one (dropped when it already has the same one), the other figures are removed,
+ * and the bendpoints of connections whose figures moved are cleared.
  * <p>
  * Only the view changes: no element or relationship is added, changed or removed.
  */
 public final class ZoneRationalizer {
 
     /** Space between figures, and around them inside the zone. */
-    static final int GAP = 20;
+    static final int GAP = 30;
     /** Room for the zone's name above what it holds. */
-    static final int TOP = 30;
+    static final int TOP = 40;
 
     /** What was done on the views (all zero when nothing was drawn twice). */
-    public record Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped) {
+    public record Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown) {
         public boolean changed() {
             return !edits.isEmpty();
         }
@@ -55,7 +60,7 @@ public final class ZoneRationalizer {
         for(IArchimateDiagramModel view : views) {
             planner.view(view);
         }
-        return new Result(planner.edits, planner.zones, planner.removed, planner.moved, planner.reattached, planner.dropped);
+        return new Result(planner.edits, planner.zones, planner.removed, planner.moved, planner.reattached, planner.dropped, planner.grown.size());
     }
 
     private static final class Planner {
@@ -65,26 +70,42 @@ public final class ZoneRationalizer {
         int moved;
         int reattached;
         int dropped;
+        /** The figures that grew to fit what they hold (zones excluded). */
+        final Set<IDiagramModelObject> grown = new HashSet<>();
+
+        // the view as the edits will leave it (nothing changes while planning)
+        final Map<IDiagramModelObject, Rectangle> planned = new HashMap<>();
+        final Map<IDiagramModelObject, IDiagramModelContainer> movedTo = new LinkedHashMap<>();
+        final Set<IDiagramModelObject> gone = new HashSet<>();
+        final Set<IDiagramModelConnection> straightened = new HashSet<>();
 
         void view(IArchimateDiagramModel view) {
-            // the figures of each networking zone, in the order they are drawn
-            Map<EObject, List<IDiagramModelArchimateObject>> byZone = new LinkedHashMap<>();
+            // the figures of each element, in the order they are drawn (outer ones first)
+            Map<EObject, List<IDiagramModelArchimateObject>> byElement = new LinkedHashMap<>();
             for(var it = view.eAllContents(); it.hasNext();) {
-                if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() instanceof ICommunicationNetwork zone) {
-                    byZone.computeIfAbsent(zone, z -> new ArrayList<>()).add(figure);
+                if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null) {
+                    byElement.computeIfAbsent(figure.getArchimateElement(), z -> new ArrayList<>()).add(figure);
                 }
             }
-            for(List<IDiagramModelArchimateObject> figures : byZone.values()) {
-                if(figures.size() > 1) {
-                    zone(figures);
+            boolean merged = false;
+            for(List<IDiagramModelArchimateObject> figures : byElement.values()) {
+                // an element drawn more than once, one of its figures holding others (a zone, a
+                // node, a grouping...); figures holding nothing are often drawn twice on purpose
+                List<IDiagramModelArchimateObject> left = figures.stream().filter(f -> !gone.contains(f)).toList();
+                if(left.size() > 1 && left.stream().anyMatch(f -> !children(f).isEmpty())) {
+                    zone(left);
+                    merged = true;
                 }
+            }
+            if(merged) {
+                fitAll(view);
             }
         }
 
-        /** Keeps the outermost, top-left figure of the zone and folds the others into it. */
+        /** Keeps the outermost, top-left figure of the element and folds the others into it. */
         void zone(List<IDiagramModelArchimateObject> figures) {
             IDiagramModelArchimateObject kept = figures.stream()
-                    .min(Comparator.<IDiagramModelArchimateObject>comparingInt(Planner::depth)
+                    .min(Comparator.<IDiagramModelArchimateObject>comparingInt(this::plannedDepth)
                             .thenComparingInt(f -> ViewGeometry.absoluteBounds(f).y)
                             .thenComparingInt(f -> ViewGeometry.absoluteBounds(f).x))
                     .orElseThrow();
@@ -92,49 +113,55 @@ public final class ZoneRationalizer {
             others.remove(kept);
             zones++;
 
-            // what the others hold (a duplicate nested in another one isn't moved: it goes too)
+            // what the kept zone holds, then what the others hold (a duplicate nested in another
+            // one isn't moved: it goes too), each in reading order
+            List<IDiagramModelObject> items = new ArrayList<>(children(kept));
+            items.removeIf(others::contains);
+            items.sort(READING);
+            int own = items.size();
             List<IDiagramModelObject> incoming = new ArrayList<>();
-            for(IDiagramModelArchimateObject figure : figures) {
+            for(IDiagramModelArchimateObject figure : figures.stream().sorted(Comparator.comparingInt(f -> ViewGeometry.absoluteBounds(f).y)).toList()) {
                 if(figure != kept) {
-                    for(IDiagramModelObject child : figure.getChildren()) {
-                        if(!others.contains(child)) {
-                            incoming.add(child);
-                        }
-                    }
+                    List<IDiagramModelObject> held = new ArrayList<>(children(figure));
+                    held.removeIf(others::contains);
+                    held.sort(READING);
+                    incoming.addAll(held);
                 }
             }
+            items.addAll(incoming);
 
-            // laid out in rows under what the kept zone already holds
-            Rectangle zone = ViewGeometry.bounds(kept);
-            int contentBottom = TOP - GAP;
-            int contentRight = 0;
-            for(IDiagramModelObject child : kept.getChildren()) {
-                Rectangle b = ViewGeometry.bounds(child);
-                contentBottom = Math.max(contentBottom, b.bottom());
-                contentRight = Math.max(contentRight, b.right());
-            }
+            // a grid: about as many columns as rows, each row as wide as the widest needs
+            Rectangle zone = rect(kept);
             int widest = 0;
-            int total = 0;
-            for(IDiagramModelObject child : incoming) {
-                widest = Math.max(widest, ViewGeometry.bounds(child).width);
-                total += ViewGeometry.bounds(child).width + GAP;
+            int widths = 0;
+            for(IDiagramModelObject item : items) {
+                widest = Math.max(widest, rect(item).width);
+                widths += rect(item).width;
             }
-            int columns = (int)Math.ceil(Math.sqrt(incoming.size()));
-            int rowLimit = Math.max(zone.width - GAP, Math.max(contentRight, GAP + Math.min(total, columns * (widest + GAP))));
+            int columns = Math.max(1, (int)Math.ceil(Math.sqrt(items.size())));
+            int average = items.isEmpty() ? 0 : widths / items.size();
+            int rowLimit = GAP + Math.max(widest, columns * average + (columns - 1) * GAP);
             int x = GAP;
-            int y = contentBottom + GAP;
+            int y = TOP;
             int rowHeight = 0;
-            int right = contentRight;
-            int bottom = contentBottom;
-            for(IDiagramModelObject child : incoming) {
-                Rectangle b = ViewGeometry.bounds(child);
+            int right = 0;
+            int bottom = 0;
+            for(int i = 0; i < items.size(); i++) {
+                IDiagramModelObject item = items.get(i);
+                Rectangle b = rect(item);
                 if(x > GAP && x + b.width > rowLimit) {
                     x = GAP;
                     y += rowHeight + GAP;
                     rowHeight = 0;
                 }
-                move(child, kept, x, y, b.width, b.height);
-                moved++;
+                if(i < own) {
+                    place(item, x, y, b.width, b.height);
+                }
+                else {
+                    move(item, kept, x, y, b.width, b.height);
+                    moved++;
+                }
+                straighten(item);
                 right = Math.max(right, x + b.width);
                 bottom = Math.max(bottom, y + b.height);
                 rowHeight = Math.max(rowHeight, b.height);
@@ -171,6 +198,7 @@ public final class ZoneRationalizer {
                     // one between two figures of the zone would loop on the kept one: dropped
                     if(source != target && keptConnections.add(key(c, source, target))) {
                         reconnect(c, source, target);
+                        clearBendpoints(c);
                         reattached++;
                     }
                     else {
@@ -181,33 +209,131 @@ public final class ZoneRationalizer {
             }
 
             // the other figures go, the nested ones first
-            List<IDiagramModelArchimateObject> gone = new ArrayList<>(others);
-            gone.sort(Comparator.comparingInt(Planner::depth).reversed());
-            for(IDiagramModelArchimateObject figure : gone) {
+            List<IDiagramModelArchimateObject> goneFigures = new ArrayList<>(others);
+            goneFigures.sort(Comparator.comparingInt(Planner::depth).reversed());
+            for(IDiagramModelArchimateObject figure : goneFigures) {
                 remove(figure);
+                gone.add(figure);
                 removed++;
             }
         }
 
+        /** Every figure of the view holding figures grows to fit them, the deepest first. */
+        void fitAll(IArchimateDiagramModel view) {
+            List<IDiagramModelObject> containers = new ArrayList<>();
+            collect(view, containers);
+            containers.sort(Comparator.comparingInt(this::plannedDepth).reversed());
+            for(IDiagramModelObject container : containers) {
+                fit(container);
+            }
+        }
+
+        private void collect(IDiagramModelContainer container, List<IDiagramModelObject> into) {
+            for(IDiagramModelObject child : children(container)) {
+                if(child instanceof IDiagramModelContainer inner && !children(inner).isEmpty()) {
+                    into.add(child);
+                    collect(inner, into);
+                }
+            }
+        }
+
+        /** Grows the figure to hold all it holds, with room around them, moving its neighbours out of the way. */
+        void fit(IDiagramModelObject figure) {
+            if(!(figure instanceof IDiagramModelContainer container)) {
+                return;
+            }
+            Rectangle b = rect(figure);
+            int right = 0;
+            int bottom = 0;
+            for(IDiagramModelObject child : children(container)) {
+                Rectangle c = rect(child);
+                right = Math.max(right, c.right());
+                bottom = Math.max(bottom, c.bottom());
+            }
+            int width = Math.max(b.width, right + GAP);
+            int height = Math.max(b.height, bottom + GAP);
+            if(width != b.width || height != b.height) {
+                resize(figure, b.x, b.y, width, height);
+                makeRoom(figure, Set.of(), b, width - b.width, height - b.height);
+                grown.add(figure);
+            }
+        }
+
         /**
-         * Moves the figures beside or below the grown zone (in the same container) by as much as
-         * it grew: below it and across its new width down, to its right and across its new
+         * Moves the figures beside or below the grown figure (in the same container) by as much
+         * as it grew: below it and across its new width down, to its right and across its new
          * height right.
          */
         void makeRoom(IDiagramModelObject kept, Set<? extends IDiagramModelObject> others, Rectangle old, int dx, int dy) {
-            if(!(kept.eContainer() instanceof IDiagramModelContainer container)) {
+            IDiagramModelContainer container = parent(kept);
+            if(container == null) {
                 return;
             }
-            for(IDiagramModelObject sibling : container.getChildren()) {
+            for(IDiagramModelObject sibling : children(container)) {
                 if(sibling == kept || others.contains(sibling)) {
                     continue;
                 }
-                Rectangle b = ViewGeometry.bounds(sibling);
+                Rectangle b = rect(sibling);
                 if(dy > 0 && b.y >= old.bottom() && b.x < old.x + old.width + dx && b.right() > old.x) {
-                    resize(sibling, b.x, b.y + dy, sibling.getBounds().getWidth(), sibling.getBounds().getHeight());
+                    resize(sibling, b.x, b.y + dy, b.width, b.height);
+                    straighten(sibling);
                 }
                 else if(dx > 0 && b.x >= old.right() && b.y < old.y + old.height + dy && b.bottom() > old.y) {
-                    resize(sibling, b.x + dx, b.y, sibling.getBounds().getWidth(), sibling.getBounds().getHeight());
+                    resize(sibling, b.x + dx, b.y, b.width, b.height);
+                    straighten(sibling);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------ the view as planned
+
+        static final Comparator<IDiagramModelObject> READING = Comparator.<IDiagramModelObject>comparingInt(f -> f.getBounds().getY())
+                .thenComparingInt(f -> f.getBounds().getX());
+
+        Rectangle rect(IDiagramModelObject figure) {
+            Rectangle r = planned.get(figure);
+            return r != null ? r.getCopy() : ViewGeometry.bounds(figure);
+        }
+
+        IDiagramModelContainer parent(IDiagramModelObject figure) {
+            IDiagramModelContainer to = movedTo.get(figure);
+            return to != null ? to : figure.eContainer() instanceof IDiagramModelContainer c ? c : null;
+        }
+
+        /** What the container holds once the edits are done. */
+        List<IDiagramModelObject> children(IDiagramModelContainer container) {
+            List<IDiagramModelObject> result = new ArrayList<>();
+            for(IDiagramModelObject child : container.getChildren()) {
+                if(!gone.contains(child) && parent(child) == container) {
+                    result.add(child);
+                }
+            }
+            for(Map.Entry<IDiagramModelObject, IDiagramModelContainer> entry : movedTo.entrySet()) {
+                if(entry.getValue() == container && !result.contains(entry.getKey()) && !gone.contains(entry.getKey())) {
+                    result.add(entry.getKey());
+                }
+            }
+            return result;
+        }
+
+        int plannedDepth(IDiagramModelObject figure) {
+            int depth = 0;
+            for(IDiagramModelContainer p = parent(figure); p instanceof IDiagramModelObject o; p = parent(o)) {
+                depth++;
+            }
+            return depth;
+        }
+
+        /** Clears the bendpoints of the connections of the figure and of what it holds: they would point where it was. */
+        void straighten(IDiagramModelObject figure) {
+            List<IDiagramModelConnection> connections = new ArrayList<>(figure.getSourceConnections());
+            connections.addAll(figure.getTargetConnections());
+            for(IDiagramModelConnection c : connections) {
+                clearBendpoints(c);
+            }
+            if(figure instanceof IDiagramModelContainer container) {
+                for(IDiagramModelObject child : container.getChildren()) {
+                    straighten(child);
                 }
             }
         }
@@ -229,6 +355,8 @@ public final class ZoneRationalizer {
         // ------------------------------------------------------------ undoable edits
 
         void move(IDiagramModelObject child, IDiagramModelContainer to, int x, int y, int width, int height) {
+            movedTo.put(child, to);
+            planned.put(child, new Rectangle(x, y, width, height));
             int[] index = new int[1];
             IDiagramModelContainer[] from = new IDiagramModelContainer[1];
             IBounds[] old = new IBounds[1];
@@ -246,11 +374,23 @@ public final class ZoneRationalizer {
             }));
         }
 
+        void place(IDiagramModelObject figure, int x, int y, int width, int height) {
+            Rectangle now = rect(figure);
+            if(now.x != x || now.y != y) {
+                resize(figure, x, y, width, height);
+            }
+        }
+
         void resize(IDiagramModelObject figure, int x, int y, int width, int height) {
+            planned.put(figure, new Rectangle(x, y, width, height));
+            // a figure at Archi's default size (-1) keeps it when only moved
+            boolean defaultSize = figure.getBounds().getWidth() <= 0 || figure.getBounds().getHeight() <= 0;
+            Rectangle size = ViewGeometry.bounds(figure);
+            boolean keepDefault = defaultSize && width == size.width && height == size.height;
             IBounds[] old = new IBounds[1];
             edits.add(new EditsCommand.Edit(() -> {
                 old[0] = figure.getBounds().getCopy();
-                figure.setBounds(x, y, width, height);
+                figure.setBounds(x, y, keepDefault ? -1 : width, keepDefault ? -1 : height);
             }, () -> figure.setBounds(old[0])));
         }
 
@@ -261,6 +401,18 @@ public final class ZoneRationalizer {
                 old[1] = c.getTarget();
                 c.connect(source, target);
             }, () -> c.connect(old[0], old[1])));
+        }
+
+        void clearBendpoints(IDiagramModelConnection c) {
+            if(c.getBendpoints().isEmpty() || !straightened.add(c)) {
+                return;
+            }
+            List<com.archimatetool.model.IDiagramModelBendpoint> old = new ArrayList<>();
+            edits.add(new EditsCommand.Edit(() -> {
+                old.clear();
+                old.addAll(c.getBendpoints());
+                c.getBendpoints().clear();
+            }, () -> c.getBendpoints().addAll(old)));
         }
 
         /** Takes the connection off the view; it keeps its ends, so undo hooks it back on them. */

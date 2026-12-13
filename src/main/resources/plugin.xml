@@ -222,7 +222,7 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             class="com.pixlabs.archi.enterprisetoolkit.visuals.ExportHtmlHandler"/>
-      <!-- Visuals: Rationalize networking zones (one figure per zone on a view) -->
+      <!-- Visuals: Prettify diagram (one figure per element holding others on a view, laid out, grown to fit) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.rationalizeZones"
             class="com.pixlabs.archi.enterprisetoolkit.visuals.RationalizeZonesHandler"/>
@@ -772,7 +772,7 @@
                </visibleWhen>
             </command>
             <separator name="group2" visible="true"/>
-            <!-- Rationalize networking zones: a zone drawn more than once becomes one, holding all -->
+            <!-- Prettify diagram: an element holding others drawn more than once becomes one figure, holding all -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.rationalizeZones"
                   label="%rationalizeZones.label"
@@ -1026,7 +1026,7 @@
                </visibleWhen>
             </command>
             <separator name="group2" visible="true"/>
-            <!-- Rationalize networking zones: on the selected views -->
+            <!-- Prettify diagram: on the selected views -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.rationalizeZones"
                   label="%rationalizeZones.label"

@@ -21,12 +21,12 @@ import com.archimatetool.model.IArchimateModel;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
- * Archi Toolbox > Rationalize networking zones, on an open view or on views selected in the
+ * Archi Toolbox > Prettify diagram, on an open view or on views selected in the
  * model tree: see {@link ZoneRationalizer}. One undoable step per model.
  */
 public class RationalizeZonesHandler extends AbstractHandler {
 
-    static final String TITLE = "Rationalize networking zones";
+    static final String TITLE = "Prettify diagram";
 
     /** The views selected in the model tree, or else the view of the open diagram. */
     static List<IArchimateDiagramModel> views(IWorkbenchPart part, ISelection selection) {
@@ -62,7 +62,7 @@ public class RationalizeZonesHandler extends AbstractHandler {
         for(IArchimateDiagramModel view : views) {
             byModel.computeIfAbsent(view.getArchimateModel(), m -> new ArrayList<>()).add(view);
         }
-        int zones = 0, removed = 0, moved = 0, reattached = 0, dropped = 0;
+        int zones = 0, removed = 0, moved = 0, reattached = 0, dropped = 0, grown = 0;
         for(var entry : byModel.entrySet()) {
             ZoneRationalizer.Result result = ZoneRationalizer.plan(entry.getValue());
             if(!result.changed()) {
@@ -80,18 +80,21 @@ public class RationalizeZonesHandler extends AbstractHandler {
             moved += result.moved();
             reattached += result.reattached();
             dropped += result.dropped();
+            grown += result.grown();
         }
         String on = views.size() == 1 ? "this view" : "these views";
         if(zones == 0) {
-            MessageDialog.openInformation(shell, TITLE, "No networking zone is drawn more than once on " + on + ".");
+            MessageDialog.openInformation(shell, TITLE, "Nothing to tidy on " + on + ": no element holding others is drawn more than once.");
             return;
         }
-        MessageDialog.openInformation(shell, TITLE, (zones == 1 ? "1 networking zone" : zones + " networking zones") + " drawn more than once on "
+        MessageDialog.openInformation(shell, TITLE, (zones == 1 ? "1 element" : zones + " elements") + " holding others (networking zones, nodes, groupings...) drawn more than once on "
                 + on + ": now drawn once.\n\n"
                 + "- " + removed + " duplicate figure" + (removed == 1 ? "" : "s") + " removed\n"
-                + "- " + moved + " figure" + (moved == 1 ? "" : "s") + " moved into the kept zone\n"
-                + "- " + reattached + " connection" + (reattached == 1 ? "" : "s") + " moved to the kept zone"
-                + (dropped > 0 ? ", " + dropped + " already there removed from the view" : "") + "\n\n"
+                + "- " + moved + " figure" + (moved == 1 ? "" : "s") + " moved into the kept figure\n"
+                + "- " + reattached + " connection" + (reattached == 1 ? "" : "s") + " moved to the kept figure"
+                + (dropped > 0 ? ", " + dropped + " already there removed from the view" : "") + "\n"
+                + "- what the kept figures hold laid out in a grid"
+                + (grown > 0 ? ", " + grown + " figure" + (grown == 1 ? "" : "s") + " holding it enlarged to fit" : "") + "\n\n"
                 + "Only the view changed: no element or relationship was touched. Edit > Undo puts it back.");
     }
 }
