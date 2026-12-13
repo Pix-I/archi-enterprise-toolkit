@@ -38,9 +38,22 @@ public final class DiagramTypes {
      * How a view of type to is generated from a view of type from: the elements of the
      * remove types are left out, except those of the keep types.
      */
+    /**
+     * A directConnections entry: elements of types linked through elements of a through type
+     * nested in them, left out of the new view, get a direct relationship (an EClass name).
+     */
+    public record Direct(Set<String> types, Set<String> through, String relationship) {
+    }
+
     public record Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
             List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add,
-            List<Prop> setOnLinked, boolean stacks) {
+            List<Prop> setOnLinked, boolean stacks, List<Direct> direct) {
+
+        public Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
+                List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add,
+                List<Prop> setOnLinked, boolean stacks) {
+            this(name, from, to, remove, keep, connects, required, requiredConnections, specialize, add, setOnLinked, stacks, List.of());
+        }
 
         public Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
                 List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add,
@@ -339,7 +352,9 @@ public final class DiagramTypes {
                         words(g.getAttribute("remove")), words(g.getAttribute("keep")), List.copyOf(connects),
                         List.copyOf(required), List.copyOf(requiredConnections), List.copyOf(specialize), List.copyOf(add),
                         children(g, "setOnLinked").stream().map(p -> new Prop(p.getAttribute("key"), p.getAttribute("value"))).toList(),
-                        "true".equals(g.getAttribute("stacks"))));
+                        "true".equals(g.getAttribute("stacks")),
+                        children(g, "direct").stream().map(d -> new Direct(words(d.getAttribute("types")), words(d.getAttribute("through")),
+                                d.getAttribute("relationship"))).toList()));
             }
         }
         return result;

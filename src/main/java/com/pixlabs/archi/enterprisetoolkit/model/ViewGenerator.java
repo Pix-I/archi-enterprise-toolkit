@@ -124,6 +124,8 @@ public final class ViewGenerator {
                     UUIDFactory.generateNewID(identifier);
                 }
             }
+            // links through nested elements the rule leaves out, found before they go
+            List<DirectLink> directLinks = directLinks(view, generation);
             removed = filter(view, generation, selected);
             IArchimateModel model = source.getArchimateModel();
             // the elements copied from the source view (before connect adds others)
@@ -143,7 +145,7 @@ public final class ViewGenerator {
             }
             List<String> created = List.of();
             int reused = 0;
-            if((!generation.connects().isEmpty() || !generation.add().isEmpty()) && model != null) {
+            if((!generation.connects().isEmpty() || !generation.add().isEmpty() || !directLinks.isEmpty()) && model != null) {
                 Connector connector = new Connector(view, model);
                 for(DiagramTypes.Connect connect : generation.connects()) {
                     connector.connect(connect);
@@ -151,6 +153,7 @@ public final class ViewGenerator {
                 for(DiagramTypes.Add add : generation.add()) {
                     connector.add(add, source);
                 }
+                connector.direct(directLinks);
                 connector.setOnLinked(generation.setOnLinked());
                 edits.addAll(connector.edits);
                 notes.addAll(connector.notes);
@@ -387,6 +390,65 @@ public final class ViewGenerator {
                     otherFigure = place(other, figure, placed++);
                 }
                 drawNew(relationship, connect.otherIsSource() ? otherFigure : figure, connect.otherIsSource() ? figure : otherFigure);
+            }
+        }
+
+        /**
+         * Draws each direct link between its two figures (when both are still on the view):
+         * an existing relationship of the type between the elements is reused, otherwise one is
+         * created, with derived = true and the path it replaces in its documentation.
+         */
+        void direct(List<DirectLink> links) {
+            for(DirectLink d : links) {
+                IDiagramModelArchimateObject from = d.from();
+                IDiagramModelArchimateObject to = d.to();
+                if(from.getDiagramModel() != view || to.getDiagramModel() != view) {
+                    continue;
+                }
+                EClass type = (EClass)IArchimatePackage.eINSTANCE.getEClassifier(d.relationship());
+                IArchimateElement a = from.getArchimateElement();
+                IArchimateElement b = to.getArchimateElement();
+                if(type == null || a == null || b == null) {
+                    continue;
+                }
+                IArchimateRelationship existing = null;
+                for(IArchimateRelationship relationship : a.getSourceRelationships()) {
+                    if(relationship.eClass() == type && relationship.getTarget() == b && relationship.eContainer() != null) {
+                        existing = relationship;
+                        break;
+                    }
+                }
+                if(existing != null) {
+                    draw(existing, from, to);
+                    link(a, b);
+                    reused++;
+                    continue;
+                }
+                if(!RelationshipMigration.rules.allowed(a, b, type)) {
+                    notes.add("No direct connection from \"" + a.getName() + "\" to \"" + b.getName() + "\" (" + d.path() + "): ArchiMate doesn't allow "
+                            + RelationshipMigration.name(type) + " from " + a.eClass().getName() + " to " + b.eClass().getName() + ".");
+                    continue;
+                }
+                IArchimateRelationship relationship = (IArchimateRelationship)F.create(type);
+                id(relationship);
+                relationship.setDocumentation("Direct connection added by Generate, for: " + d.path());
+                IProperty derived = F.createProperty();
+                derived.setKey("derived");
+                derived.setValue("true");
+                relationship.getProperties().add(derived);
+                IFolder folder = model.getDefaultFolderForObject(relationship);
+                edits.add(new EditsCommand.Edit(() -> {
+                    folder.getElements().add(relationship);
+                    relationship.connect(a, b);
+                }, () -> {
+                    relationship.disconnect();
+                    folder.getElements().remove(relationship);
+                }));
+                link(a, b);
+                newEnds.add(a);
+                newEnds.add(b);
+                drawNew(relationship, from, to);
+                notes.add("Direct connection: " + d.path() + " became \"" + a.getName() + "\" " + RelationshipMigration.name(type) + " \"" + b.getName() + "\".");
             }
         }
 
@@ -801,6 +863,80 @@ public final class ViewGenerator {
         }
         edits.add(new EditsCommand.Edit(() -> folder.getElements().add(view), () -> folder.getElements().remove(view)));
         return new EditsCommand(label, edits);
+    }
+
+    /** A direct connection to draw between two figures of the new view, and the path on the source view it stands for. */
+    record DirectLink(IDiagramModelArchimateObject from, IDiagramModelArchimateObject to, String relationship, String path) {
+    }
+
+    /**
+     * The direct links of the rule's directConnections: a connection between two figures,
+     * each an element of the entry's types or an element of a through type nested in one
+     * (the nearest such figure holding it), at least one end being such a nested element
+     * the rule leaves out, links the two holders (when they are different elements kept on
+     * the new view), in the connection's direction. One per pair of elements and type.
+     */
+    static List<DirectLink> directLinks(IArchimateDiagramModel view, Generation generation) {
+        List<DirectLink> result = new ArrayList<>();
+        if(generation.direct().isEmpty()) {
+            return result;
+        }
+        List<IDiagramModelArchimateConnection> connections = new ArrayList<>();
+        for(var it = view.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelArchimateConnection c) {
+                connections.add(c);
+            }
+        }
+        Set<String> seen = new HashSet<>();
+        for(DiagramTypes.Direct direct : generation.direct()) {
+            for(IDiagramModelArchimateConnection c : connections) {
+                if(!(c.getSource() instanceof IDiagramModelArchimateObject s) || !(c.getTarget() instanceof IDiagramModelArchimateObject t)) {
+                    continue;
+                }
+                IDiagramModelArchimateObject from = holder(s, direct, generation);
+                IDiagramModelArchimateObject to = holder(t, direct, generation);
+                if(from == null || to == null || from.getArchimateElement() == to.getArchimateElement() || from == s && to == t
+                        || generation.removes(from.getArchimateElement().eClass().getName())
+                        || generation.removes(to.getArchimateElement().eClass().getName())) {
+                    continue;
+                }
+                if(!seen.add(from.getArchimateElement().getId() + ">" + to.getArchimateElement().getId() + ":" + direct.relationship())) {
+                    continue;
+                }
+                String path = "\"" + name(from) + "\""
+                        + (s != from ? " > \"" + name(s) + "\"" : "")
+                        + " " + RelationshipMigration.name(c.getArchimateRelationship().eClass()) + " "
+                        + (t != to ? "\"" + name(t) + "\" < " : "") + "\"" + name(to) + "\"";
+                result.add(new DirectLink(from, to, direct.relationship(), path));
+            }
+        }
+        return result;
+    }
+
+    /** The figure itself when its element is of the entry's types; for a left-out through element, the nearest figure holding it that is; else null. */
+    private static IDiagramModelArchimateObject holder(IDiagramModelArchimateObject figure, DiagramTypes.Direct direct, Generation generation) {
+        String type = figure.getArchimateElement() == null ? null : figure.getArchimateElement().eClass().getName();
+        if(type == null) {
+            return null;
+        }
+        if(direct.types().contains(type)) {
+            return figure;
+        }
+        if(!direct.through().contains(type) || !generation.removes(type)) {
+            return null;
+        }
+        for(EObject parent = figure.eContainer(); parent instanceof IDiagramModelObject; parent = parent.eContainer()) {
+            if(parent instanceof IDiagramModelArchimateObject p && p.getArchimateElement() != null
+                    && direct.types().contains(p.getArchimateElement().eClass().getName())) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private static String name(IDiagramModelArchimateObject figure) {
+        String name = figure.getArchimateElement().getName();
+        return name == null || name.isBlank() ? figure.getArchimateElement().eClass().getName() : name;
     }
 
     /** Takes the removed elements out of the container (deepest first); returns how many. */

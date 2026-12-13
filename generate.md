@@ -60,6 +60,7 @@ file is an array of rules:
 | `requiredProperties` | no | Properties the copied elements must have before the view can be generated (see below). |
 | `requiredConnectionProperties` | no | Properties the copied relationships between two element types must have (see below). |
 | `specialize` | no | An Archi specialization given to the copied elements of a type (see below). |
+| `directConnections` | no | Elements linked through nested elements the rule leaves out get a direct connection (see below). |
 | `description` | no | A note for whoever writes the rules; Archi doesn't show it. |
 
 ### Connect
@@ -173,9 +174,39 @@ The technology stack templates of the patterns model (views with `template` =
 `technology-stack`, see `patterns.md`) are applied to the elements of the new view they fit:
 each element is drawn inside its stack (e.g. its server, in the DMZ), and what the stack adds
 is created in the model, or reused by type and name. When several stacks fit an element,
-Generate asks which one to apply. Afterwards, Generate offers to run Rationalize networking
-zones on the new view, so a zone drawn by several stacks becomes one figure. Leave it out (or
+Generate asks which one to apply. Afterwards, Generate offers to run Prettify diagram on
+the new view, so a zone drawn by several stacks becomes one figure. Leave it out (or
 `false`) to apply none.
+
+### Direct connections
+
+```json
+"removeElements": ["$BusinessElements$", "application-service"],
+"directConnections": [
+  {
+    "elementType": "application-component",
+    "through": ["application-service", "application-interface"],
+    "connectionType": "serving"
+  }
+]
+```
+
+When the rule leaves out elements that sit inside others on the source view (e.g. the
+application services drawn inside their components), the links they carried would be lost.
+With `directConnections`, two elements of `elementType` linked on the source view through
+elements of a `through` type nested in them get a direct relationship of `connectionType`
+on the new view, in the same direction:
+
+* CRM holds Customer service, which serves Shop: CRM serves Shop.
+* Shop holds Orders service, which serves Customer service inside CRM: Shop serves CRM.
+
+Only `through` elements the rule removes count: when they stay on the new view, nothing is
+added. An element linked to itself through what it holds (CRM realizing its own service) gets
+nothing. An existing relationship of that type between the two elements is reused; otherwise
+one is created in the model, with the property `derived` = `true` and the path it stands for
+in its documentation, and the Generate report lists it. A pair ArchiMate doesn't allow the
+type between is reported and skipped. Several entries are allowed (e.g. one for components,
+one for nodes). Edit > Undo removes the new relationships with the view.
 
 ### Required properties
 

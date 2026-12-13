@@ -68,6 +68,13 @@
   "applyTechnologyStacks" (optional, true or false): the technology stack templates of the
   patterns model (config/model/patterns.json) are applied to the elements of the new view
   they fit, written stacks="true".
+  "directConnections" (optional): elements of "elementType" linked on the source view
+  through elements of a "through" type nested in them (e.g. a component's application
+  service serving another component) that the rule leaves out get a direct relationship
+  of "connectionType" on the new view, e.g.
+      "directConnections": [ { "elementType": "application-component",
+          "through": ["application-service", "application-interface"], "connectionType": "serving" } ]
+  written <direct types through relationship/>.
   "setOnLinked" (optional): both ends of every relationship the rule creates (connect and
   addElements) get these properties when they have no value for them, e.g.
       "setOnLinked": [ { "key": "Status", "value": "Modified" } ]
@@ -158,8 +165,8 @@
                <xsl:if test="not(. instance of map(*))">
                   <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> must be an object.</xsl:with-param></xsl:call-template>
                </xsl:if>
-               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'specialize', 'addElements', 'setOnLinked', 'applyTechnologyStacks', 'description'))]">
-                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize", "addElements", "setOnLinked", "applyTechnologyStacks" and "description".</xsl:with-param></xsl:call-template>
+               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'specialize', 'addElements', 'setOnLinked', 'applyTechnologyStacks', 'directConnections', 'description'))]">
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize", "addElements", "setOnLinked", "applyTechnologyStacks", "directConnections" and "description".</xsl:with-param></xsl:call-template>
                </xsl:for-each>
                <xsl:if test="exists(.?description) and not(.?description instance of xs:string)">
                   <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "description" must be text.</xsl:with-param></xsl:call-template>
@@ -294,6 +301,18 @@
                   <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "applyTechnologyStacks" must be true or false.</xsl:with-param></xsl:call-template>
                </xsl:if>
                <xsl:variable name="stacks" select=".?applyTechnologyStacks = true()"/>
+               <xsl:variable name="direct" as="element()*">
+                  <xsl:for-each select="f:list(.?directConnections, $where || ' directConnections', '{ &quot;elementType&quot;: ..., &quot;through&quot;: ..., &quot;connectionType&quot;: ... }')">
+                     <xsl:variable name="dwhere" select="$where || ' directConnections ' || position()"/>
+                     <xsl:sequence select="f:keys(., ('elementType', 'through', 'connectionType'), $dwhere)"/>
+                     <xsl:if test="empty(.?elementType) or empty(.?through) or empty(.?connectionType)">
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$dwhere"/> needs "elementType" (the elements to link, e.g. application-component), "through" (the element types nested in them that the rule leaves out, e.g. application-service) and "connectionType" (e.g. serving).</xsl:with-param></xsl:call-template>
+                     </xsl:if>
+                     <direct types="{f:elementTypes(.?elementType, $dwhere || ' elementType')}"
+                             through="{f:elementTypes(.?through, $dwhere || ' through')}"
+                             relationship="{f:relationship(.?connectionType, $dwhere || ' connectionType')}"/>
+                  </xsl:for-each>
+               </xsl:variable>
                <xsl:variable name="setOnLinked" as="element()*">
                   <xsl:for-each select="f:properties(.?setOnLinked, $where || ' setOnLinked')">
                      <setOnLinked key="{@key}" value="{@value}"/>
@@ -309,7 +328,7 @@
                         <xsl:if test="$stacks">
                            <xsl:attribute name="stacks" select="'true'"/>
                         </xsl:if>
-                        <xsl:sequence select="$connect, $required, $requiredConnections, $specialize, $add, $setOnLinked"/>
+                        <xsl:sequence select="$connect, $required, $requiredConnections, $specialize, $add, $setOnLinked, $direct"/>
                      </generation>
                   </xsl:for-each>
                </xsl:for-each>

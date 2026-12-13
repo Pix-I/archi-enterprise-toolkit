@@ -463,3 +463,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   belongs to and carries that element's id as its statusNoteFor property. Status notes and Set status put back a note
   that was moved inside its element, replace one dragged out of it (and older notes without the id), and Prettify
   diagram never lays them out with the figures.
+* Direct connections (model): a generate rule's "directConnections" entries ({ "elementType", "through",
+  "connectionType" }) link elements that were connected on the source view through nested elements the rule leaves
+  out, e.g. a component whose application service serves another component serves it directly on the new view. An
+  existing relationship is reused, otherwise one is created with derived = true and the path in its documentation;
+  checked at build time, listed in the Generate report, undone with the view.
