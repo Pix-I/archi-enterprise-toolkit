@@ -355,3 +355,5 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   frame of every view Generate builds for that diagram type (empty or copied): its figures (e.g. the Internet, DMZ
   and LAN zones, a legend) are drawn first, reusing the model's elements and relationships by type and name, and the
   generated content goes below them. See `patterns.md`.
+* Untemplated views skipped (model): a view of the patterns model without a `template` property is now skipped (the
+  build names it) instead of stopping the build, so the model can hold drafts and test views.

@@ -16,8 +16,9 @@
     { "archimate.model": "patterns.archimate" }
 
   "archimate.model" is an Archi model (.archimate), relative to the JSON file's folder
-  (or absolute). Each ArchiMate view in it is a template, named after the view, and has a
-  "template" property: "pattern", "technology-stack" or "view". On a pattern view, one element
+  (or absolute). Each ArchiMate view in it with a "template" property is a template, named
+  after the view: "pattern", "technology-stack" or "view". A view without the property is
+  skipped (the build names it). On a pattern view, one element
   must be named {source} and one {target}: they stand for the two ends of the relationship
   the pattern is applied to. On a technology-stack view, one element is named {source} and
   none {target}: its properties (at least one) are what an element must have for the
@@ -77,20 +78,25 @@
          <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the file is not an Archi model.</xsl:message>
       </xsl:if>
 
-      <xsl:variable name="views" select="$model//element[@xsi:type = 'archimate:ArchimateDiagramModel']"/>
-      <xsl:if test="empty($views)">
-         <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the model has no views. Each view is a pattern, named after it.</xsl:message>
+      <xsl:variable name="allViews" select="$model//element[@xsi:type = 'archimate:ArchimateDiagramModel']"/>
+      <xsl:if test="empty($allViews)">
+         <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the model has no views. Each view with a "template" property is a template, named after it.</xsl:message>
       </xsl:if>
+      <!-- a view without a "template" property is skipped (a draft, a test view...) -->
+      <xsl:variable name="views" select="$allViews[property[lower-case(normalize-space(@key)) = 'template']]"/>
+      <xsl:for-each select="$allViews except $views">
+         <xsl:message><xsl:value-of select="$label"/>: the view "<xsl:value-of select="normalize-space(@name)"/>" has no "template" property: skipped.</xsl:message>
+      </xsl:for-each>
 
       <patterns>
          <xsl:for-each select="$views">
             <xsl:variable name="name" select="normalize-space(@name)"/>
             <xsl:variable name="where" select="$label || ': the view &quot;' || $name || '&quot;'"/>
             <xsl:if test="$name = ''">
-               <xsl:message terminate="yes"><xsl:value-of select="$label"/>: a view has no name. Each view is a pattern, named after it.</xsl:message>
+               <xsl:message terminate="yes"><xsl:value-of select="$label"/>: a view with a "template" property has no name. Each template is named after its view.</xsl:message>
             </xsl:if>
             <xsl:if test="count($views[lower-case(normalize-space(@name)) = lower-case($name)]) > 1">
-               <xsl:message terminate="yes"><xsl:value-of select="$label"/>: two views are named "<xsl:value-of select="$name"/>" (case ignored). Each view is a pattern, so the names must differ.</xsl:message>
+               <xsl:message terminate="yes"><xsl:value-of select="$label"/>: two template views are named "<xsl:value-of select="$name"/>" (case ignored). Each template is named after its view, so the names must differ.</xsl:message>
             </xsl:if>
             <!-- the elements drawn on the view -->
             <xsl:variable name="drawn" select="for $id in distinct-values(.//child/@archimateElement) return $model//element[@id = $id]"/>
@@ -99,7 +105,7 @@
             <xsl:variable name="templates" select="property[lower-case(normalize-space(@key)) = 'template']"/>
             <xsl:variable name="template" select="lower-case(normalize-space($templates[1]/@value))"/>
             <xsl:if test="count($templates) != 1 or not($template = ('pattern', 'technology-stack', 'view'))">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> needs one "template" property, "pattern", "technology-stack" or "view" (in Archi: select the view, Properties tab, Properties).</xsl:message>
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> needs one "template" property, "pattern", "technology-stack" or "view" (in Archi: select the view, Properties tab, Properties). Remove the property to skip the view.</xsl:message>
             </xsl:if>
             <xsl:choose>
                <xsl:when test="$template = 'view'">

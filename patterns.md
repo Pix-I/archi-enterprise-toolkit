@@ -27,14 +27,17 @@ into the plugin when it is built, so rebuild and reinstall the plugin after chan
 The sample is `sampleconfig/model/patterns.archimate`: open it in Archi to see how a
 pattern is drawn.
 
-**Each view is a template**, named after the view. Its `template` property (select the
-view, Properties tab) says which kind:
+**Each view with a `template` property is a template**, named after the view. The property
+(select the view, Properties tab) says which kind:
 
 * `pattern`: a pattern, listed in the Apply pattern menu (in the model's order);
 * `technology-stack`: a technology stack, applied by Generate (see
   [Technology stacks](#technology-stacks));
 * `view`: a view template, the frame of every view Generate builds for its diagram type
   (see [View templates](#view-templates)).
+
+A view without a `template` property is skipped, so the patterns model can hold drafts and
+test views. The build names each view it skips.
 
 On each pattern view:
 
@@ -58,9 +61,9 @@ The build stops with a message when:
 
 * the file is missing or is not an Archi model;
 * the model has no views;
-* two views have the same name (case ignored);
-* a view has no `template` property, or one that is not `pattern`, `technology-stack` or
-  `view`;
+* two template views have the same name (case ignored);
+* a view's `template` property is not `pattern`, `technology-stack` or `view`, or the view
+  has it twice;
 * a pattern view doesn't have exactly one `{source}` and one `{target}`, or draws one of
   them twice;
 * a technology stack view doesn't have exactly one `{source}` and no `{target}`, draws
