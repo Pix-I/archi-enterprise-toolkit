@@ -16,7 +16,7 @@ import com.pixlabs.archi.enterprisetoolkit.model.FolderStructures.Structure;
  */
 public class InitFolderHandler extends AbstractHandler {
 
-    static final String TITLE = "Init folder";
+    static final String TITLE = "Init folder structure";
 
     @Override
     public Object execute(ExecutionEvent event) {

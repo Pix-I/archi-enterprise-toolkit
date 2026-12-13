@@ -124,20 +124,30 @@ public final class FolderStructures {
 
     /** As {@link #plan(Structure, List)}, with the step's name on the undo stack. */
     public static Planned plan(Structure structure, List<IFolder> parents, String label) {
+        return plan(structure, parents, label, false);
+    }
+
+    /**
+     * As {@link #plan(Structure, List, String)}; with numbered, each new folder's name starts with
+     * its position in its list ("1. Context", "2. Business support", at every level). A folder
+     * already there counts with or without its number, and is kept as it is.
+     */
+    public static Planned plan(Structure structure, List<IFolder> parents, String label, boolean numbered) {
         List<EditsCommand.Edit> edits = new ArrayList<>();
         int[] counts = {0, 0};
         for(IFolder parent : parents) {
-            add(parent, structure.folders(), edits, counts);
+            add(parent, structure.folders(), edits, counts, numbered);
         }
         return new Planned(new EditsCommand(label, edits), counts[0], counts[1]);
     }
 
-    private static void add(IFolder parent, List<Folder> folders, List<EditsCommand.Edit> edits, int[] counts) {
-        for(Folder folder : folders) {
+    private static void add(IFolder parent, List<Folder> folders, List<EditsCommand.Edit> edits, int[] counts, boolean numbered) {
+        for(int i = 0; i < folders.size(); i++) {
+            Folder folder = folders.get(i);
             IFolder there = existing(parent, folder.name());
             if(there == null) {
                 IFolder created = IArchimateFactory.eINSTANCE.createFolder(); // a user folder
-                created.setName(folder.name());
+                created.setName(numbered ? (i + 1) + ". " + folder.name() : folder.name());
                 if(created.getId() == null) {
                     UUIDFactory.generateNewID(created);
                 }
@@ -148,18 +158,23 @@ public final class FolderStructures {
             else {
                 counts[1]++;
             }
-            add(there, folder.folders(), edits, counts);
+            add(there, folder.folders(), edits, counts, numbered);
         }
     }
 
-    /** The subfolder with this name (case and extra spaces ignored), or null. */
+    /** The subfolder with this name (case, extra spaces and a leading "1. " ignored), or null. */
     private static IFolder existing(IFolder parent, String name) {
-        String wanted = DuplicateNames.normalise(name);
+        String wanted = DuplicateNames.normalise(unnumbered(name));
         for(IFolder child : parent.getFolders()) {
-            if(DuplicateNames.normalise(child.getName()).equals(wanted)) {
+            if(DuplicateNames.normalise(unnumbered(child.getName())).equals(wanted)) {
                 return child;
             }
         }
         return null;
+    }
+
+    /** The name without a leading position number ("2. Business" gives "Business"). */
+    static String unnumbered(String name) {
+        return name == null ? "" : name.replaceFirst("^\\s*\\d+\\s*[.)-]\\s*", "");
     }
 }

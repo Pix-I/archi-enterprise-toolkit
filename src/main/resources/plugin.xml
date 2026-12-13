@@ -678,6 +678,27 @@
          </command>
       </menuContribution>
 
+      <!-- Model tree, right-click > New (Archi's submenu), in the Views folder: Init folder structure (init-folder.json) -->
+      <menuContribution
+            locationURI="popup:com.archimatetool.editor.treeModelView.new_menu?after=com.archimatetool.editor.treeModelView.new_items">
+         <separator name="com.pixlabs.archi.enterprisetoolkit.initFolder.separator" visible="true"/>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.initFolder"
+               label="%initFolder.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="initFolder" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.inViewsFolder" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+      </menuContribution>
       <!-- Model tree, right-click > New (Archi's submenu), in the Views folder: one item per diagram type -->
       <menuContribution
             locationURI="popup:com.archimatetool.editor.treeModelView.new_menu?after=com.archimatetool.editor.treeModelView.new_items">
@@ -1155,22 +1176,6 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="propagateProperties" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <!-- Init folder: creates the folders of config/model/init-folder.json in the selected folders -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.initFolder"
-                  label="%initFolder.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="initFolder" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <iterate ifEmpty="false" operator="and">
-                           <instanceof value="com.archimatetool.model.IFolder"/>
-                        </iterate>
-                     </with>
-                  </and>
                </visibleWhen>
             </command>
             <separator name="group3" visible="true"/>

@@ -61,7 +61,9 @@ public class InitFolderStructureHandler extends AbstractHandler {
         List<IFolder> folders = new ArrayList<>();
         if(HandlerUtil.getCurrentSelection(event) instanceof IStructuredSelection selection) {
             for(Object item : selection.toList()) {
-                if(item instanceof IFolder folder && !folders.contains(folder)) {
+                IFolder folder = item instanceof IFolder f ? f
+                        : item instanceof com.archimatetool.model.IArchimateDiagramModel view && view.eContainer() instanceof IFolder f ? f : null;
+                if(folder != null && !folders.contains(folder)) {
                     folders.add(folder);
                 }
             }
@@ -71,7 +73,8 @@ public class InitFolderStructureHandler extends AbstractHandler {
             return;
         }
 
-        FolderStructures.Planned planned = FolderStructures.plan(structure, folders, label);
+        FolderStructures.Planned planned = FolderStructures.plan(structure, folders, label,
+                com.pixlabs.archi.enterprisetoolkit.Features.isEnabled(com.pixlabs.archi.enterprisetoolkit.Features.Feature.NUMBER_FOLDERS));
         if(planned.created() == 0) {
             MessageDialog.openInformation(shell, title, "\"" + structure.name() + "\" is already there: nothing to create.");
             return;

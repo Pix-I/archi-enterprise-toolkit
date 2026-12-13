@@ -543,3 +543,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   than once between the same two figures (either way), and a plain line drawn twice between them, keeping the first;
   different relationships between the same figures stay, nothing leaves the model. Same undo step, counted in the
   summary.
+* Init folder structure in New (model): Init folder is now New > Init folder structure when right-clicking the Views
+  folder (or a folder or view in it), creating the folders of init-folder.json there; it left the Archi Toolbox
+  submenu. A new Number folders switch in Features (on by default) names each new folder with its position in the
+  list, at every level: 1. Context, 2. Business support... Folders already there count with or without their number.
