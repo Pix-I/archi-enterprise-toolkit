@@ -115,8 +115,10 @@ public final class ZoneRationalizer {
 
             // what the kept zone holds, then what the others hold (a duplicate nested in another
             // one isn't moved: it goes too), each in reading order
+            // status notes stay in their element's top-left corner: never laid out nor moved
             List<IDiagramModelObject> items = new ArrayList<>(children(kept));
             items.removeIf(others::contains);
+            items.removeIf(StatusNotes::isStatusNote);
             items.sort(READING);
             int own = items.size();
             List<IDiagramModelObject> incoming = new ArrayList<>();
@@ -124,6 +126,7 @@ public final class ZoneRationalizer {
                 if(figure != kept) {
                     List<IDiagramModelObject> held = new ArrayList<>(children(figure));
                     held.removeIf(others::contains);
+                    held.removeIf(StatusNotes::isStatusNote); // they go with their figure
                     held.sort(READING);
                     incoming.addAll(held);
                 }
@@ -270,7 +273,7 @@ public final class ZoneRationalizer {
                 return;
             }
             for(IDiagramModelObject sibling : children(container)) {
-                if(sibling == kept || others.contains(sibling)) {
+                if(sibling == kept || others.contains(sibling) || StatusNotes.isStatusNote(sibling)) {
                     continue;
                 }
                 Rectangle b = rect(sibling);

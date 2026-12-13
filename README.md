@@ -459,3 +459,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   holding others: a networking zone, node, grouping... drawn more than once on a view becomes one figure holding all
   their content, laid out in a grid, with what holds it grown to fit. Elements drawn twice with nothing inside are left
   alone. The Features switch and the offer after Generate keep working.
+* Status notes pinned to their element (visuals): a status note always sits in the top-left corner of the element it
+  belongs to and carries that element's id as its statusNoteFor property. Status notes and Set status put back a note
+  that was moved inside its element, replace one dragged out of it (and older notes without the id), and Prettify
+  diagram never lays them out with the figures.

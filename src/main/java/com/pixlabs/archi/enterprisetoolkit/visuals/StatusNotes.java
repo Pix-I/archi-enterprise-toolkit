@@ -37,6 +37,9 @@ public final class StatusNotes {
     /** Marks the notes this feature added, so running it again replaces them instead of adding more. */
     static final String FEATURE = "enterprisetoolkit.statusNote";
 
+    /** The note's property holding the id of the element it belongs to. */
+    public static final String ELEMENT_PROPERTY = "statusNoteFor";
+
     static final int SIZE = 24;
     static final int INSET = 2;
 
@@ -45,7 +48,7 @@ public final class StatusNotes {
     }
 
     /** A note to add to, or remove from, an element on a view. */
-    record Change(IDiagramModelArchimateObject parent, IDiagramModelNote note, boolean add) {
+    record Change(com.archimatetool.model.IDiagramModelContainer parent, IDiagramModelNote note, boolean add) {
     }
 
     private final String propertyName;
@@ -93,18 +96,42 @@ public final class StatusNotes {
     private List<Change> changesFor(Collection<IDiagramModelArchimateObject> objects,
             java.util.function.Function<IDiagramModelArchimateObject, Note> noteOf) {
         List<Change> changes = new ArrayList<>();
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        java.util.Set<com.archimatetool.model.IDiagramModel> views = new java.util.LinkedHashSet<>();
         for(IDiagramModelArchimateObject object : objects) {
             Note wanted = noteOf.apply(object);
             List<IDiagramModelNote> existing = existingNotes(object);
+            if(object.getArchimateElement() != null) {
+                ids.add(object.getArchimateElement().getId());
+            }
+            if(object.getDiagramModel() != null) {
+                views.add(object.getDiagramModel());
+            }
 
-            if(wanted != null && existing.size() == 1 && matches(existing.get(0), wanted)) {
+            // the right note, in the top-left corner, marked with the element's id: left alone
+            if(wanted != null && existing.size() == 1 && matches(existing.get(0), wanted) && inPlace(existing.get(0), object)) {
                 continue;
             }
             for(IDiagramModelNote note : existing) {
                 changes.add(new Change(object, note, false));
             }
             if(wanted != null) {
-                changes.add(new Change(object, createNote(wanted), true));
+                changes.add(new Change(object, createNote(wanted, object.getArchimateElement() == null ? null : object.getArchimateElement().getId()), true));
+            }
+        }
+        // a note of one of these elements that is not in its element's corner (moved out by hand
+        // or by a layout): removed, the element's own figure gets its note above
+        for(com.archimatetool.model.IDiagramModel view : views) {
+            for(var it = view.eAllContents(); it.hasNext();) {
+                if(it.next() instanceof IDiagramModelNote note && note.getFeatures().getString(FEATURE, null) != null
+                        && note.eContainer() instanceof com.archimatetool.model.IDiagramModelContainer parent) {
+                    String of = elementOf(note);
+                    boolean ownCorner = parent instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null
+                            && (of == null || of.equals(figure.getArchimateElement().getId()));
+                    if(!ownCorner && (of == null || ids.contains(of)) && changes.stream().noneMatch(c -> c.note() == note)) {
+                        changes.add(new Change(parent, note, false));
+                    }
+                }
             }
         }
         return changes;
@@ -127,7 +154,7 @@ public final class StatusNotes {
         }
         List<com.pixlabs.archi.enterprisetoolkit.EditsCommand.Edit> edits = new ArrayList<>();
         for(Change change : changesFor(objects, object -> wanted)) {
-            IDiagramModelArchimateObject parent = change.parent();
+            com.archimatetool.model.IDiagramModelContainer parent = change.parent();
             IDiagramModelNote note = change.note();
             if(change.add()) {
                 edits.add(new com.pixlabs.archi.enterprisetoolkit.EditsCommand.Edit(() -> parent.getChildren().add(note),
@@ -242,11 +269,39 @@ public final class StatusNotes {
         return result;
     }
 
+    /** The id of the element the note belongs to (its statusNoteFor property), or null for a note made before it was set. */
+    public static String elementOf(IDiagramModelNote note) {
+        for(IProperty property : note.getProperties()) {
+            if(ELEMENT_PROPERTY.equals(property.getKey())) {
+                return property.getValue();
+            }
+        }
+        return null;
+    }
+
+    /** Whether a node is one of these notes (a status note). */
+    public static boolean isStatusNote(Object figure) {
+        return figure instanceof IDiagramModelNote note && note.getFeatures().getString(FEATURE, null) != null;
+    }
+
+    /** In the figure's top-left corner, at its size, marked with the figure's element. */
+    private static boolean inPlace(IDiagramModelNote note, IDiagramModelArchimateObject object) {
+        var b = note.getBounds();
+        String id = object.getArchimateElement() == null ? null : object.getArchimateElement().getId();
+        return b.getX() == INSET && b.getY() == INSET && b.getWidth() == SIZE && b.getHeight() == SIZE
+                && java.util.Objects.equals(elementOf(note), id);
+    }
+
     private static boolean matches(IDiagramModelNote note, Note wanted) {
         return wanted.letter().equals(note.getContent()) && wanted.colour().equalsIgnoreCase(note.getFillColor());
     }
 
     static IDiagramModelNote createNote(Note wanted) {
+        return createNote(wanted, null);
+    }
+
+    /** The note, in the top-left corner, with the id of the element it belongs to as its statusNoteFor property. */
+    static IDiagramModelNote createNote(Note wanted, String elementId) {
         IDiagramModelNote note = IArchimateFactory.eINSTANCE.createDiagramModelNote();
         note.setContent(wanted.letter());
         note.setBounds(INSET, INSET, SIZE, SIZE);
@@ -256,6 +311,9 @@ public final class StatusNotes {
         note.setTextPosition(ITextPosition.TEXT_POSITION_CENTRE);
         note.setBorderType(IDiagramModelNote.BORDER_DOGEAR);
         note.getFeatures().putString(FEATURE, wanted.status());
+        if(elementId != null) {
+            note.getProperties().add(IArchimateFactory.eINSTANCE.createProperty(ELEMENT_PROPERTY, elementId));
+        }
         return note;
     }
 
