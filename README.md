@@ -404,3 +404,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   naming the file and what to fix, and Maven's final `[ERROR]` line repeats that reason (instead of "Processing
   terminated by xsl:message at line ..."). A configuration file that is missing or not valid JSON is named with the
   reason (line and what was found). Things the build skips or ignores are printed as `Note:` lines.
+* Patterns model read errors (build): when the patterns model can't be read, the build now says which case it is, with
+  the full path it looked at: no file there (naming a file of the folder with a hidden extension, e.g.
+  `patterns.archimate.xml`), or a file that exists but is not plain XML (Archi saves a model holding images as a
+  compressed archive: remove the images; or the file is locked or a OneDrive file kept online only). Before, both
+  were reported as "the file doesn't exist". An absolute Windows path (`C:\...`) in `patterns.json` now works.
