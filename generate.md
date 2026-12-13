@@ -187,7 +187,7 @@ the new view, so a zone drawn by several stacks becomes one figure. Leave it out
 ```
 
 After the technology stacks, the patterns of the patterns model that have matching rules
-(`connectionType`, `source.<property>`, `target.<property>`, and properties of the
+(`connectionType`, the properties of the pattern's `{source}` and `{target}`, `source.<property>`, `target.<property>`, and properties of the
 relationship itself such as `protocol`, on the pattern's view or grouping, see `patterns.md`) are applied to the relationships of the new view they fit: the
 pattern's elements are drawn and linked to the relationship's two ends, which stay where
 they are. When the pattern has no connection straight between `{source}` and `{target}`,

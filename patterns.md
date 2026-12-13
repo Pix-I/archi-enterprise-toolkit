@@ -69,9 +69,10 @@ On each pattern view:
   `{source}` and `{target}`, which are replaced by the ends' names (e.g.
   `{source} gateway` becomes `phone app gateway`). The same goes for its documentation
   and property values.
-* Properties on `{source}` and `{target}` are copied onto the relationship's two ends:
-  added when the end doesn't have them, the value replaced when it has another one (with
-  `{source.<property>}` / `{target.<property>}` placeholders filled), in the same undo step.
+* Properties on a pattern's `{source}` and `{target}` are **matching rules**: they say
+  which source and which target the pattern fits (see Pattern matching rules below). They
+  are never copied onto the relationship's ends: applying a pattern doesn't change the
+  ends' properties.
 * `{source.<property>}` and `{target.<property>}` are replaced by that property's value on
   the end (e.g. `{source.auid} database` becomes `A123 database` when the source has
   `auid = A123`); the key's case is ignored when no property has it exactly. When the end
@@ -161,18 +162,28 @@ reused. It is one step: Edit > Undo reverts all of it.
 
 A generate rule with `"applyPatterns": true` (see `generate.md`) applies patterns by itself,
 after the technology stacks, to the relationships drawn on the new view. Only patterns with
-matching rules take part, so a pattern without any stays one you apply by hand. The rules
-are properties of the pattern's view (or grouping), besides `template`:
+matching rules take part, so a pattern without any stays one you apply by hand.
+
+A pattern is two elements linked by a relationship. A relationship on the new view fits a
+pattern when its type and its own properties match the rules of the pattern's view (or
+grouping), its source matches what `{source}` has, and its target what `{target}` has:
+
+* every property of `{source}` on the pattern is a property the relationship's source must
+  have, e.g. `{source}` with `technology-stack = java`;
+* every property of `{target}` is one the relationship's target must have, e.g. `{target}`
+  with `technology-stack = postgres`;
+* the view's (or grouping's) properties, besides `template`:
 
 | Property | Meaning |
 |---|---|
 | `connectionType` | The relationship types it fits, comma-separated, e.g. `flow, serving`. |
-| `source.<property>` | A property the relationship's source must have, e.g. `source.access-channel` = `customer`. |
-| `target.<property>` | A property the relationship's target must have, e.g. `target.technology-stack` = `postgres`. |
+| `source.<property>` | Also a property the source must have (as on `{source}`), e.g. `source.access-channel` = `customer`. |
+| `target.<property>` | Also a property the target must have (as on `{target}`), e.g. `target.technology-stack` = `postgres`. |
 | any other property | A property the relationship itself must have, e.g. `protocol` = `REST, gRPC` fits a connection whose Protocol is REST. |
 
 A relationship fits when its ends have the `{source}` and `{target}` types and every rule
-holds: values ignore case, a comma list means any of them (`customer, employee`), and
+holds: values ignore case, the technology stack key however it is written (`Technology
+stack`, `technology-stack`), a comma list means any of them (`customer, employee`), and
 access channel specifications work as in the stacks (`customer` fits `customer.app`).
 `default` in a rule's list fits when the property isn't given (missing or empty):
 `protocol = REST, default` fits connections over REST and those with no protocol.

@@ -518,3 +518,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   drawn by its connections on the view are copied to the same other ends (between the copies when both ends are
   replaced); the view then shows the copies, the originals stay in the model and on the other views. One undo step,
   own switch in Features.
+* Pattern ends as matching rules (model): a pattern is two elements linked by a relationship; the properties of its
+  {source} and {target} are now matching rules (the relationship's source and target must have them, the technology
+  stack key matched however it is written), never copied onto the ends, so applying a pattern no longer changes the
+  source's or target's properties. Technology stacks still copy {source}'s properties.

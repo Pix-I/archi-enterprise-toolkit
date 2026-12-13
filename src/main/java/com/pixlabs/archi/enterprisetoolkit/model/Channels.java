@@ -70,7 +70,8 @@ public final class Channels {
     public static boolean fitsRule(java.util.List<com.archimatetool.model.IProperty> properties, String key, String wanted) {
         boolean given = false;
         for(com.archimatetool.model.IProperty property : properties) {
-            if(key.equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip()) && property.getValue() != null
+            if((key.equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip())
+                    || PatternApply.isTechnologyStack(key) && PatternApply.isTechnologyStack(property.getKey())) && property.getValue() != null
                     && !property.getValue().isBlank()) {
                 given = true;
                 if(matchesAny(key, property.getValue(), wanted)) {

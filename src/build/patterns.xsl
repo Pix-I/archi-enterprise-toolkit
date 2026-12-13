@@ -292,8 +292,10 @@
             </xsl:if>
             <!-- matching rules (optional; Generate applies only patterns with some): the view's /
                  grouping's properties other than template: connectionType (relationship types,
-                 comma-separated), source.<property> and target.<property>, and any other property
-                 the relationship itself must have (e.g. protocol = REST) -->
+                 comma-separated) and any other property the relationship itself must have (e.g.
+                 protocol = REST); then {source}'s properties for the relationship's source and
+                 {target}'s for its target (source.<property> / target.<property> on the view or
+                 grouping work too) -->
             <xsl:variable name="rules" select="$owner/property[normalize-space(@key) != '' and lower-case(normalize-space(@key)) != 'template']"/>
             <xsl:variable name="typeRules" select="$rules[lower-case(normalize-space(@key)) = 'connectiontype']"/>
             <xsl:variable name="match" select="$rules except $typeRules"/>
@@ -337,6 +339,14 @@
                         <match end="relationship" key="{$key}" value="{normalize-space(@value)}"/>
                      </xsl:otherwise>
                   </xsl:choose>
+               </xsl:for-each>
+               <!-- what the relationship's source and target must have: the properties of {source} and
+                    {target} on the pattern (they are matching rules, never copied onto the elements) -->
+               <xsl:for-each select="$sources/property[normalize-space(@key) != '' and normalize-space(@value) != '']">
+                  <match end="source" key="{normalize-space(@key)}" value="{normalize-space(@value)}"/>
+               </xsl:for-each>
+               <xsl:for-each select="$targets/property[normalize-space(@key) != '' and normalize-space(@value) != '']">
+                  <match end="target" key="{normalize-space(@key)}" value="{normalize-space(@value)}"/>
                </xsl:for-each>
             </pattern>
          </xsl:when>

@@ -181,13 +181,12 @@ public final class PatternApply {
             if(it.next() instanceof IDiagramModelArchimateObject object && !concepts.containsKey(object.getArchimateElement())) {
                 IArchimateElement element = object.getArchimateElement();
                 String name = name(element);
+                // a pattern's {source} / {target} properties say which ends it fits: not copied
                 if(name.equals("{source}")) {
                     concepts.put(element, source);
-                    copyProperties(element, source, ends, edits);
                 }
                 else if(name.equals("{target}")) {
                     concepts.put(element, target);
-                    copyProperties(element, target, ends, edits);
                 }
                 else {
                     String filled = ends.fill(element.getName());

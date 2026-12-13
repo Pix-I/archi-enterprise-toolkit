@@ -189,12 +189,13 @@ final class StackApply {
                 if(name(e).equals("{source}")) {
                     concepts.put(e, element);
                     sourceFigure = object;
-                    PatternApply.copyProperties(e, element, ends, edits);
+                    if(target == null) { // a stack copies {source}'s properties; a pattern's only match
+                        PatternApply.copyProperties(e, element, ends, edits);
+                    }
                 }
                 else if(target != null && name(e).equals("{target}")) {
                     concepts.put(e, target);
                     targetFigure = object;
-                    PatternApply.copyProperties(e, target, ends, edits);
                 }
                 else if(!concepts.containsKey(e)) {
                     concepts.put(e, elementFor(e, ends));

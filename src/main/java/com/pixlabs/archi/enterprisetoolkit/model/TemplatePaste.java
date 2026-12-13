@@ -227,7 +227,10 @@ final class TemplatePaste {
             if(result == null) {
                 result = source;
             }
-            PatternApply.copyProperties(templateElement, result, ends, edits);
+            else if(target == null && name.equals("{source}")) {
+                // a technology stack copies {source}'s properties; a pattern's only say which ends it fits
+                PatternApply.copyProperties(templateElement, result, ends, edits);
+            }
         }
         else {
             String filled = ends.fill(templateElement.getName());
