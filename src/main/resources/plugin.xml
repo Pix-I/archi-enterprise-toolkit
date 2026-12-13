@@ -84,6 +84,12 @@
             id="com.pixlabs.archi.enterprisetoolkit.backstageCatalog"
             name="%backstageCatalog.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.patternsList"
+            name="%patternsList.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.technologyStacks"
+            name="%technologyStacks.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.loadFromBackstage"
             name="%loadFromBackstage.label"/>
       <command
@@ -244,6 +250,13 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
             class="com.pixlabs.archi.enterprisetoolkit.model.PropagatePropertiesHandler"/>
+      <!-- Model: Patterns... and Technology stacks... (top menu): the patterns model's templates, Import pastes one on the open view -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.patternsList"
+            class="com.pixlabs.archi.enterprisetoolkit.model.TemplateListHandler"/>
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.technologyStacks"
+            class="com.pixlabs.archi.enterprisetoolkit.model.TemplateListHandler"/>
       <!-- Model: Find my properties (config/model/find-my-properties.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
@@ -353,6 +366,24 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <separator name="templates" visible="true"/>
+            <!-- Patterns and technology stacks of the patterns model: listed, Import pastes one on the open view -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternsList"
+                  label="%patternsList.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patterns" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.technologyStacks"
+                  label="%technologyStacks.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patterns" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <separator name="selection" visible="true"/>

@@ -67,7 +67,7 @@ public final class PatternApply {
     private static final int GAP = 40;
     /** Archi's default size, for an object drawn with no size set (-1). */
     private static final int WIDTH = 120;
-    private static final int HEIGHT = 55;
+    static final int HEIGHT = 55;
 
     /** What applying the pattern does, as one undoable step. */
     public record Planned(EditsCommand command, IArchimateDiagramModel view, List<String> done, List<String> skipped) {

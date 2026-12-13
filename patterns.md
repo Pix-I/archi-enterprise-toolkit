@@ -152,6 +152,29 @@ drawn again: the new connections go to the one that is there.
 At the end, the technological view opens and a summary lists what was added and what was
 reused. It is one step: Edit > Undo reverts all of it.
 
+## Patterns and Technology stacks windows
+
+The plugin's menu in Archi's menu bar has **Patterns...** and **Technology stacks...**:
+each lists the patterns model's templates of that kind, with a search box.
+
+* Patterns: name, the `{source}` and `{target}` types, and the elements it adds.
+* Technology stacks: name, the element types it fits, and its `technology-stack` and
+  access channel matching rules.
+
+Select one and press **Import** (or double-click it), with a view open: a small window
+asks which element is `{source}` (and `{target}`): one of the model's elements of that
+type (those on the view first), or a typed name to create one. The template is then
+pasted onto the open view as it is drawn, below what the view holds:
+
+* `{source}` and `{target}` are the elements chosen, and get the template's properties on
+  them (added, or the value replaced when it differs);
+* the other elements are the model's elements of the same type and name, or new ones;
+  placeholders (`{source}`, `{source.cleanName}`, `{source.<property>}`, with a regex) are
+  filled;
+* each relationship is the model's one of that type between the two elements, or a new one.
+
+A message lists what was created; Edit > Undo removes all of it.
+
 ## Example
 
 The pattern view *Phone to back-end*:

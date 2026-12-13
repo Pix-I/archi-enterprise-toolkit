@@ -428,3 +428,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   filters. Any placeholder can end with `:/regex/` to keep the regex's first group (or its whole match), e.g.
   `{name:/^\(([A-Za-z]{4})/}` gives `DEMO`. Generate also fills `{name}`, `{cleanName}` and `{<property>}` in the
   property values it sets (addElements, triggers, setOnLinked), documented in generate.md and patterns.md.
+* Patterns and Technology stacks windows (model): the plugin's menu in the menu bar has "Patterns..." and "Technology
+  stacks...", listing the patterns model's templates with a search box (patterns: name, `{source}` and `{target}`
+  types, the elements it adds; stacks: name, element types, technology stack and access channel rules). Import asks
+  which element is `{source}` (and `{target}`), an existing one or a new name, and pastes the template onto the open
+  view as drawn, below what it holds: elements and relationships reused or created, placeholders filled, `{source}` /
+  `{target}` properties copied, in one undo step.
