@@ -56,7 +56,8 @@ final class TemplateNewDialog extends Dialog {
     static List<String> values(String value) {
         List<String> values = new ArrayList<>();
         for(String item : (value == null ? "" : value).split(",")) {
-            if(!item.isBlank() && !values.contains(item.strip())) {
+            // "default" (fits when the property isn't given) is no value to set
+            if(!item.isBlank() && !item.strip().equalsIgnoreCase(Channels.DEFAULT) && !values.contains(item.strip())) {
                 values.add(item.strip());
             }
         }
@@ -143,8 +144,10 @@ final class TemplateNewDialog extends Dialog {
                 continue;
             }
             List<String> values = values(m.value());
-            String value = chosen.get(m.key()) != null && values.contains(chosen.get(m.key())) ? chosen.get(m.key())
-                    : values.isEmpty() ? "" : values.get(0);
+            if(values.isEmpty()) {
+                continue; // only "default": the element fits without the property
+            }
+            String value = chosen.get(m.key()) != null && values.contains(chosen.get(m.key())) ? chosen.get(m.key()) : values.get(0);
             result.put(m.key(), value);
         }
         return result;

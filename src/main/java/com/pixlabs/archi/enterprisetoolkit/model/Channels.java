@@ -59,6 +59,38 @@ public final class Channels {
         return false;
     }
 
+    /** In a matching rule's value: fits an element or relationship that doesn't have the property (or has it empty). */
+    public static final String DEFAULT = "default";
+
+    /**
+     * Whether a template's matching rule fits the properties of an element or relationship:
+     * one of its values for the key (case ignored) matches the wanted value ({@link #matchesAny});
+     * when it has no value for the key (or only empty ones), the wanted list must name "default".
+     */
+    public static boolean fitsRule(java.util.List<com.archimatetool.model.IProperty> properties, String key, String wanted) {
+        boolean given = false;
+        for(com.archimatetool.model.IProperty property : properties) {
+            if(key.equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip()) && property.getValue() != null
+                    && !property.getValue().isBlank()) {
+                given = true;
+                if(matchesAny(key, property.getValue(), wanted)) {
+                    return true;
+                }
+            }
+        }
+        return !given && isDefault(wanted);
+    }
+
+    /** Whether the wanted value lists "default" (case ignored). */
+    public static boolean isDefault(String wanted) {
+        for(String want : (wanted == null ? "" : wanted).split(",")) {
+            if(want.strip().equalsIgnoreCase(DEFAULT)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** As {@link #matches(String, String, String)}, with case taken into account unless ignoreCase. */
     public static boolean matches(String key, String actual, String wanted, boolean ignoreCase) {
         if(actual == null || wanted == null) {

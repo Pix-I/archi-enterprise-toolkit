@@ -492,3 +492,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   specifications), checked at build time. Its elements are drawn linked to the two ends,
   which stay where they are; when several fit, Generate asks (most rules by default). Patterns without rules stay
   manual. Set on in the sample's Application to technical rule.
+* Default matching rules (model): in a technology stack's or pattern's matching rule, "default" in the value list fits
+  an element or relationship that doesn't have the property (missing or empty), e.g. technology-stack = java, default
+  or protocol = REST, default, so the template is applied by default when Generate meets one without it; Import
+  template never sets "default".

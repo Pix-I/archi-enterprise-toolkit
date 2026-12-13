@@ -71,13 +71,7 @@ public final class Patterns {
             for(EndRule rule : match == null ? List.<EndRule>of() : match) {
                 IArchimateConcept end = "target".equals(rule.end()) ? relationship.getTarget()
                         : "relationship".equals(rule.end()) ? relationship : relationship.getSource();
-                boolean found = false;
-                for(IProperty property : end.getProperties()) {
-                    if(rule.key().equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip()) && property.getValue() != null) {
-                        found |= Channels.matchesAny(rule.key(), property.getValue(), rule.value());
-                    }
-                }
-                if(!found) {
+                if(!Channels.fitsRule(end.getProperties(), rule.key(), rule.value())) {
                     return false;
                 }
             }
@@ -119,13 +113,7 @@ public final class Patterns {
                 return false;
             }
             for(Match m : match) {
-                boolean found = false;
-                for(IProperty property : element.getProperties()) {
-                    if(m.key().equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip()) && property.getValue() != null) {
-                        found |= Channels.matchesAny(m.key(), property.getValue(), m.value());
-                    }
-                }
-                if(!found) {
+                if(!Channels.fitsRule(element.getProperties(), m.key(), m.value())) {
                     return false;
                 }
             }

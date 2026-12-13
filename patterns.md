@@ -174,6 +174,8 @@ are properties of the pattern's view (or grouping), besides `template`:
 A relationship fits when its ends have the `{source}` and `{target}` types and every rule
 holds: values ignore case, a comma list means any of them (`customer, employee`), and
 access channel specifications work as in the stacks (`customer` fits `customer.app`).
+`default` in a rule's list fits when the property isn't given (missing or empty):
+`protocol = REST, default` fits connections over REST and those with no protocol.
 
 When several patterns fit one relationship, Generate asks which one to apply (or None),
 the one with the most rules being the default. The pattern's other elements are drawn
@@ -250,7 +252,11 @@ one element named `{source}` and none named `{target}`:
   values compared ignoring case. A value listing several items (`customer, anonymous`)
   fits when one of them matches. A rule's value can be a comma-separated list too, meaning
   any of them: `access-channel = customer, employee` fits an element with customer or
-  employee. The element's other properties don't matter. At least
+  employee. `default` in the list fits an element that doesn't have the property (missing
+  or empty): `technology-stack = java, default` fits Java elements and those with no
+  technology stack, so the stack is applied by default; Import template never sets
+  `default` (a rule that is only `default` sets nothing). The element's other properties
+  don't matter. At least
   one rule is needed. The rules are only the view's or grouping's properties:
   `{source}`'s own properties are not rules, they are copied (see below).
 * `{source}`'s **properties** are copied onto each element the stack is applied to: added
