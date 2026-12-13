@@ -539,3 +539,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   whole model's elements drawn on no view and, after you confirm, deletes them with their relationships (and those
   linked to them); relationships drawn on no view between elements that stay are kept. One undo step, own switch in
   Features.
+* Prettify removes duplicate connections (visuals): Prettify diagram also takes off the view a relationship drawn more
+  than once between the same two figures (either way), and a plain line drawn twice between them, keeping the first;
+  different relationships between the same figures stay, nothing leaves the model. Same undo step, counted in the
+  summary.

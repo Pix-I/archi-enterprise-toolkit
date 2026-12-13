@@ -47,10 +47,10 @@ public final class ZoneRationalizer {
 
     /** What was done on the views (all zero when nothing was drawn twice). */
     public record Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown, int notes,
-            int nested) {
+            int nested, int duplicates) {
 
         public Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown, int notes) {
-            this(edits, zones, removed, moved, reattached, dropped, grown, notes, 0);
+            this(edits, zones, removed, moved, reattached, dropped, grown, notes, 0, 0);
         }
 
         public boolean changed() {
@@ -68,7 +68,7 @@ public final class ZoneRationalizer {
             planner.view(view);
         }
         return new Result(planner.edits, planner.zones, planner.removed, planner.moved, planner.reattached, planner.dropped, planner.grown.size(),
-                planner.notesPlaced, planner.nested);
+                planner.notesPlaced, planner.nested, planner.duplicates);
     }
 
     private static final class Planner {
@@ -94,6 +94,8 @@ public final class ZoneRationalizer {
         int notesPlaced;
         /** Parts moved into their whole (composition or aggregation drawn as a connection). */
         int nested;
+        /** Connections drawn twice (same relationship, or same plain line, between the same two ends) taken off. */
+        int duplicates;
         /** The figure kept for each element merged. */
         final Map<EObject, IDiagramModelArchimateObject> keptFor = new HashMap<>();
 
@@ -132,6 +134,7 @@ public final class ZoneRationalizer {
             if(merged || nestedAny) {
                 fitAll(view);
             }
+            duplicateConnections();
             statusNotes(view);
         }
 
@@ -168,6 +171,36 @@ public final class ZoneRationalizer {
                 any = true;
             }
             return any;
+        }
+
+        /**
+         * A relationship drawn more than once between the same two ends (either way), or the same
+         * kind of plain line drawn twice between them: the first is kept, the others leave the view.
+         */
+        void duplicateConnections() {
+            Set<String> seen = new HashSet<>();
+            for(IDiagramModelConnection c : new ArrayList<>(connections)) {
+                if(droppedConnections.contains(c)) {
+                    continue;
+                }
+                IConnectable s = source(c);
+                IConnectable t = target(c);
+                if(s == null || t == null || removedEnd(s) || removedEnd(t)) {
+                    continue;
+                }
+                Object what = c instanceof IDiagramModelArchimateConnection a && a.getArchimateRelationship() != null
+                        ? a.getArchimateRelationship() : c.eClass().getName() + ":" + (c.getName() == null ? "" : c.getName());
+                String a = System.identityHashCode(s) + "-" + System.identityHashCode(t);
+                String b = System.identityHashCode(t) + "-" + System.identityHashCode(s);
+                String id = what instanceof EObject e ? String.valueOf(System.identityHashCode(e)) : what.toString();
+                if(seen.contains(id + "|" + a) || seen.contains(id + "|" + b)) {
+                    disconnect(c);
+                    duplicates++;
+                }
+                else {
+                    seen.add(id + "|" + a);
+                }
+            }
         }
 
         /** Whether the figure is (as planned) somewhere inside the container. */

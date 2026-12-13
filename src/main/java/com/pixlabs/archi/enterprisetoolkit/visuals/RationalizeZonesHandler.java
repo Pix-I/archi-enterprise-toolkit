@@ -62,7 +62,7 @@ public class RationalizeZonesHandler extends AbstractHandler {
         for(IArchimateDiagramModel view : views) {
             byModel.computeIfAbsent(view.getArchimateModel(), m -> new ArrayList<>()).add(view);
         }
-        int zones = 0, removed = 0, moved = 0, reattached = 0, dropped = 0, grown = 0, notes = 0, nested = 0;
+        int zones = 0, removed = 0, moved = 0, reattached = 0, dropped = 0, grown = 0, notes = 0, nested = 0, duplicates = 0;
         for(var entry : byModel.entrySet()) {
             ZoneRationalizer.Result result = ZoneRationalizer.plan(entry.getValue());
             if(!result.changed()) {
@@ -83,12 +83,14 @@ public class RationalizeZonesHandler extends AbstractHandler {
             grown += result.grown();
             notes += result.notes();
             nested += result.nested();
+            duplicates += result.duplicates();
         }
         String on = views.size() == 1 ? "this view" : "these views";
         String notesLine = notes > 0 ? "- " + notes + " status note" + (notes == 1 ? "" : "s") + " put back in their element's top-left corner\n" : "";
         notesLine += nested > 0 ? "- " + nested + " part" + (nested == 1 ? "" : "s") + " of a composition or aggregation drawn inside "
                 + (nested == 1 ? "its" : "their") + " whole (the connection taken off the view, the relationship kept)\n" : "";
-        if(zones == 0 && nested > 0) {
+        notesLine += duplicates > 0 ? "- " + duplicates + " connection" + (duplicates == 1 ? "" : "s") + " drawn twice between the same two figures taken off the view\n" : "";
+        if(zones == 0 && (nested > 0 || duplicates > 0)) {
             MessageDialog.openInformation(shell, TITLE, "Tidied " + on + ".\n\n" + notesLine
                     + "\nOnly the view changed: no element or relationship was touched. Edit > Undo puts it back.");
             return;
