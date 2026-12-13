@@ -416,3 +416,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Find my properties and Edit as Markdown in the menu bar (model): both are also in the plugin's "Archi Toolbox" menu
   of Archi's menu bar, acting on the current selection (model tree or view); greyed out when it doesn't apply (Find my
   properties: something with questions selected; Edit as Markdown: one object selected). The right-click entries stay.
+* Access channel specifications (model): an access channel value can carry a specification after a ".", e.g.
+  `customer.app` and `customer.web` are the channel `customer`. The specification only counts when it is asked for:
+  a rule (connection rules, generate "when", technology-stack rules) asking for `customer` matches `customer`,
+  `customer.app` and `customer.web`; one asking for `customer.app` matches only `customer.app`. Set access channel
+  shows `customer` ticked for `customer.app` and keeps the specification when `customer` is chosen again; property
+  propagation passes the channel on without its specification. Other properties keep comparing whole values.

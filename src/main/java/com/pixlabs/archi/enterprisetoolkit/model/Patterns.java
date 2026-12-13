@@ -77,7 +77,7 @@ public final class Patterns {
                 for(IProperty property : element.getProperties()) {
                     if(m.key().equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip()) && property.getValue() != null) {
                         for(String item : (property.getValue() + ",").split(",")) {
-                            found |= item.strip().equalsIgnoreCase(m.value()) || property.getValue().strip().equalsIgnoreCase(m.value());
+                            found |= Channels.matches(m.key(), item, m.value()) || property.getValue().strip().equalsIgnoreCase(m.value());
                         }
                     }
                 }

@@ -101,8 +101,7 @@ public final class ConnectionRules {
             for(IProperty actual : object.getProperties()) {
                 if(key.equalsIgnoreCase(actual.getKey())) {
                     if(contains ? containsOne(actual.getValue())
-                            : ignoreCase ? values.stream().anyMatch(v -> v != null && v.equalsIgnoreCase(actual.getValue()))
-                            : values.contains(actual.getValue())) {
+                            : values.stream().anyMatch(v -> Channels.matches(key, actual.getValue(), v, ignoreCase))) {
                         return true;
                     }
                     anyValue |= actual.getValue() != null && !actual.getValue().isBlank();
@@ -117,7 +116,7 @@ public final class ConnectionRules {
             }
             for(String item : actual.split(",")) {
                 for(String value : values) {
-                    if(value != null && item.trim().equalsIgnoreCase(value.trim())) {
+                    if(Channels.matches(key, item, value)) {
                         return true;
                     }
                 }

@@ -1,0 +1,53 @@
+package com.pixlabs.archi.enterprisetoolkit.model;
+
+/**
+ * Access channels with a specification: everything after the first "." of an access
+ * channel value (config/model/access-channel.json's propertyName) specifies it, e.g.
+ * customer.app and customer.web are the channel customer. The specification only counts
+ * when it is asked for: a rule asking for "customer" matches customer, customer.app and
+ * customer.web; a rule asking for "customer.app" matches only customer.app. Other
+ * properties compare whole values.
+ */
+public final class Channels {
+
+    private Channels() {
+    }
+
+    /** Whether the key is the access channel's property (case ignored). */
+    public static boolean isChannel(String key) {
+        String name = StatusProperty.accessChannel().propertyName();
+        return key != null && name != null && !name.isBlank() && key.strip().equalsIgnoreCase(name.strip());
+    }
+
+    /** The channel of a value: the part before its first ".", stripped (customer.app → customer). */
+    public static String channel(String value) {
+        if(value == null) {
+            return null;
+        }
+        String v = value.strip();
+        int dot = v.indexOf('.');
+        return dot < 0 ? v : v.substring(0, dot).strip();
+    }
+
+    /** Whether the value (one item) of the key's property matches the wanted value, case ignored. */
+    public static boolean matches(String key, String actual, String wanted) {
+        return matches(key, actual, wanted, true);
+    }
+
+    /** As {@link #matches(String, String, String)}, with case taken into account unless ignoreCase. */
+    public static boolean matches(String key, String actual, String wanted, boolean ignoreCase) {
+        if(actual == null || wanted == null) {
+            return false;
+        }
+        String a = actual.strip();
+        String w = wanted.strip();
+        if(ignoreCase ? a.equalsIgnoreCase(w) : a.equals(w)) {
+            return true;
+        }
+        if(w.contains(".") || !isChannel(key)) {
+            return false; // the specification is asked for, or not an access channel
+        }
+        String c = channel(a);
+        return ignoreCase ? c.equalsIgnoreCase(w) : c.equals(w);
+    }
+}

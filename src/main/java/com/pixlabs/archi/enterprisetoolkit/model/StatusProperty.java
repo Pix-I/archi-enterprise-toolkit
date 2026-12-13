@@ -39,11 +39,18 @@ public final class StatusProperty {
     private final String propertyName;
     private final Set<String> elementTypes;
     private final List<String> values;
+    /** Whether values may carry a specification after a "." (the access channel: customer.app is customer) */
+    private boolean specifications;
 
     StatusProperty(String propertyName, Set<String> elementTypes, List<String> values) {
         this.propertyName = propertyName;
         this.elementTypes = elementTypes == null ? null : Set.copyOf(elementTypes);
         this.values = List.copyOf(values);
+    }
+
+    /** The value without its specification for the access channel (customer.app → customer), else as it is. */
+    private String plain(String value) {
+        return specifications && value != null ? Channels.channel(value) : value;
     }
 
     /** The configuration built into this bundle (read once). */
@@ -58,6 +65,7 @@ public final class StatusProperty {
     public static synchronized StatusProperty accessChannel() {
         if(accessChannel == null) {
             accessChannel = load(ACCESS_CHANNEL, "access-channel");
+            accessChannel.specifications = true;
         }
         return accessChannel;
     }
@@ -126,11 +134,14 @@ public final class StatusProperty {
         return List.copyOf(result);
     }
 
-    /** The element's status: the value of its first property with the configured name, or null. */
+    /**
+     * The element's status: the value of its first property with the configured name, or null.
+     * For the access channel, without its specification (customer.app gives customer).
+     */
     public String valueOf(IArchimateConcept element) {
         for(IProperty property : element.getProperties()) {
             if(propertyName.equals(property.getKey())) {
-                return property.getValue();
+                return plain(property.getValue());
             }
         }
         return null;
@@ -158,8 +169,8 @@ public final class StatusProperty {
         List<EditsCommand.Edit> edits = new ArrayList<>();
         for(IArchimateConcept element : elements) {
             List<IProperty> named = element.getProperties().stream().filter(p -> propertyName.equals(p.getKey())).toList();
-            if(value != null && named.size() == 1 && value.equals(named.get(0).getValue())) {
-                continue; // already set
+            if(value != null && named.size() == 1 && value.equals(plain(named.get(0).getValue()))) {
+                continue; // already set (an access channel keeps its specification: customer.app stays for customer)
             }
             List<IProperty> removed = new ArrayList<>(named);
             if(value != null && !named.isEmpty()) {

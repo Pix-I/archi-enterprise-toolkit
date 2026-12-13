@@ -168,6 +168,10 @@ public final class PropertyPropagation {
                     continue;
                 }
                 List<String> values = values(source, propagation.property());
+                if(Channels.isChannel(propagation.property())) {
+                    // an access channel passes on without its specification: customer.app as customer
+                    values = values.stream().map(Channels::channel).filter(v -> !v.isEmpty()).distinct().toList();
+                }
                 if(values.isEmpty()) {
                     continue;
                 }
@@ -187,8 +191,10 @@ public final class PropertyPropagation {
                 IArchimateElement element = entry.getKey();
                 List<String> own = values(element, propagation.property());
                 Set<String> added = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                boolean channel = Channels.isChannel(propagation.property());
                 for(String value : entry.getValue()) {
-                    if(own.stream().noneMatch(v -> v.equalsIgnoreCase(value))) {
+                    // an access channel is there whatever its specification (customer.web has customer)
+                    if(own.stream().noneMatch(v -> v.equalsIgnoreCase(value) || (channel && Channels.channel(v).equalsIgnoreCase(value)))) {
                         added.add(value);
                     }
                 }
