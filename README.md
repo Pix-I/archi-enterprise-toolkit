@@ -413,3 +413,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `{source}` in a technology stack, are copied onto the real elements when the template is applied (added, or the
   value replaced when it differs; placeholders filled), in the same undo step. They are no longer matching rules nor
   a build error: a stack's matching rules stay on its grouping (or its view, for a stack that is a whole view).
+* Find my properties and Edit as Markdown in the menu bar (model): both are also in the plugin's "Archi Toolbox" menu
+  of Archi's menu bar, acting on the current selection (model tree or view); greyed out when it doesn't apply (Find my
+  properties: something with questions selected; Edit as Markdown: one object selected). The right-click entries stay.

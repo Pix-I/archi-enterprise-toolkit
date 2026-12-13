@@ -247,7 +247,16 @@
       <!-- Model: Find my properties (config/model/find-my-properties.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
-            class="com.pixlabs.archi.enterprisetoolkit.model.FindPropertiesHandler"/>
+            class="com.pixlabs.archi.enterprisetoolkit.model.FindPropertiesHandler">
+         <!-- enabled for a selection holding something with questions (also from the menu bar) -->
+         <enabledWhen>
+            <with variable="selection">
+               <iterate ifEmpty="false" operator="or">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.hasQuestions" forcePluginActivation="true"/>
+               </iterate>
+            </with>
+         </enabledWhen>
+      </handler>
       <!-- Model: Check properties (config/model/incompatible-properties.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
@@ -289,7 +298,14 @@
       <!-- Model: Markdown editor (documentation, exported to .md) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
-            class="com.pixlabs.archi.enterprisetoolkit.model.EditMarkdownHandler"/>
+            class="com.pixlabs.archi.enterprisetoolkit.model.EditMarkdownHandler">
+         <!-- enabled for one selected object (also from the menu bar) -->
+         <enabledWhen>
+            <with variable="selection">
+               <count value="1"/>
+            </with>
+         </enabledWhen>
+      </handler>
       <!-- Model: Set status (config/model/status.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setAccessChannel"
@@ -337,6 +353,25 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <separator name="selection" visible="true"/>
+            <!-- Find my properties and Edit as Markdown, on the current selection (model tree or view);
+                 greyed out when it doesn't apply (see their handlers' enabledWhen) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
+                  label="%findProperties.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="findProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
+                  label="%editMarkdown.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Items are generated at build time from config/useful-links.json -->
