@@ -385,3 +385,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `tribe` and `owner` properties to the group's display name (`spec.profile.displayName`, else its title, else its
   name; one GET per group, the name in the reference when the group can't be read); without `ownedBy`, `owner` still
   comes from `spec.owner`.
+* Backstage nesting (connectors): importing from Backstage no longer creates a grouping per system (the `system`
+  property stays) nor its aggregations. On the view, each application component holds the application interfaces it
+  provides (composition, shown by the nesting), and each interface holds its endpoints (application services, shown
+  by the nesting instead of assignment lines), sized to fit; a new interface of a component already on the view goes
+  inside its figure, which grows (with the figures holding it) to fit. Import Swagger on its own still draws the
+  endpoints below the interface.

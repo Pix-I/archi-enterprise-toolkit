@@ -11,7 +11,6 @@ import java.util.Set;
 
 import org.eclipse.emf.ecore.EClass;
 
-import com.archimatetool.model.IAggregationRelationship;
 import com.archimatetool.model.IApplicationComponent;
 import com.archimatetool.model.IApplicationInterface;
 import com.archimatetool.model.IArchimateConcept;
@@ -27,7 +26,6 @@ import com.archimatetool.model.IDiagramModelArchimateConnection;
 import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IDiagramModelObject;
 import com.archimatetool.model.IFolder;
-import com.archimatetool.model.IGrouping;
 import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Entity;
@@ -47,13 +45,13 @@ import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Ref;
  * becomes the documentation.</li>
  * <li>providesApis: component composition interface. consumesApis: interface serving
  * component. dependsOn: the component depended on serves the one depending on it.
- * system: a grouping named after the system aggregates its components and APIs.
+ * system: only the "system" property (no grouping).
  * A relationship the model already has is reused.</li>
- * <li>On a view: the elements not on it yet are drawn below everything, one block per
- * system (inside its grouping), components above their APIs, with the relationships'
+ * <li>On a view: the elements not on it yet are drawn below everything, each component
+ * holding the APIs it provides, with the other relationships'
  * connections.</li>
  * <li>Endpoints: for the APIs given a Swagger, {@link SwaggerImport} runs on the interface
- * as part of the same step (services assigned from it, drawn below it).</li>
+ * as part of the same step (services assigned from it, drawn inside it).</li>
  * </ul>
  */
 public final class BackstageImport {
@@ -136,12 +134,11 @@ public final class BackstageImport {
             planner.element(entity);
             used.add(entity);
         }
-        Map<String, IGrouping> systems = new LinkedHashMap<>();
         for(Entity entity : used) {
-            planner.relationships(entity, systems);
+            planner.relationships(entity);
         }
         if(view != null) {
-            planner.draw(view, used, systems);
+            planner.draw(view, used, swaggers);
         }
         List<SwaggerImport.Plan> endpoints = new ArrayList<>();
         for(Entity entity : used) {
@@ -217,7 +214,7 @@ public final class BackstageImport {
 
     // ---------------------------------------------------------------- relationships
 
-    private void relationships(Entity entity, Map<String, IGrouping> systems) {
+    private void relationships(Entity entity) {
         IArchimateElement element = elements.get(entity.ref());
         for(Ref api : entity.providesApis()) {
             link(IArchimatePackage.Literals.COMPOSITION_RELATIONSHIP, element, elementOf(api), entity, "provides", api);
@@ -233,25 +230,6 @@ public final class BackstageImport {
                 link(IArchimatePackage.Literals.SERVING_RELATIONSHIP, elementOf(dependency), element, entity, "depends on", dependency);
             }
         }
-        if(entity.system() != null) {
-            IGrouping grouping = systems.computeIfAbsent(entity.system(), this::grouping);
-            link(IArchimatePackage.Literals.AGGREGATION_RELATIONSHIP, grouping, element, entity, "is part of", null);
-        }
-    }
-
-    /** The grouping of a system: in the model by name, else created. */
-    private IGrouping grouping(String system) {
-        if(byName.get(nameKey(IArchimatePackage.Literals.GROUPING, system)) instanceof IGrouping found) {
-            return found;
-        }
-        IGrouping grouping = F.createGrouping();
-        grouping.setName(system);
-        grouping.getProperties().add(F.createProperty("system", system));
-        IFolder folder = model.getDefaultFolderForObject(grouping);
-        edits.add(new EditsCommand.Edit(() -> folder.getElements().add(grouping), () -> folder.getElements().remove(grouping)));
-        created.add(system + " (system)");
-        byName.put(nameKey(IArchimatePackage.Literals.GROUPING, system), grouping);
-        return grouping;
     }
 
     private void link(EClass type, IArchimateElement from, IArchimateElement to, Entity entity, String verb, Ref other) {
@@ -306,86 +284,160 @@ public final class BackstageImport {
 
     // ---------------------------------------------------------------- the view
 
-    private void draw(IArchimateDiagramModel view, List<Entity> entities, Map<String, IGrouping> systems) {
+    /**
+     * Draws the elements not on the view yet, below everything: each component holding the
+     * APIs it provides (composition), each API sized to hold its endpoints (drawn inside it
+     * by {@link #endpoints}), the other APIs on their own; a new API whose component is
+     * already on the view goes inside that component's figure, which grows to hold it.
+     */
+    private void draw(IArchimateDiagramModel view, List<Entity> entities, Map<Ref, Swagger> swaggers) {
         Map<IArchimateConcept, IDiagramModelArchimateObject> figures = new HashMap<>();
         for(var it = view.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IDiagramModelArchimateObject figure) {
                 figures.putIfAbsent(figure.getArchimateElement(), figure);
             }
         }
-        // the blocks: one per system (null: no system), with the elements not on the view yet
-        Map<String, List<Entity>> blocks = new LinkedHashMap<>();
-        for(Entity entity : entities) {
-            if(!figures.containsKey(elements.get(entity.ref()))) {
-                blocks.computeIfAbsent(entity.system(), s -> new ArrayList<>()).add(entity);
+        List<Entity> fresh = entities.stream().filter(e -> !figures.containsKey(elements.get(e.ref()))).toList();
+        if(fresh.isEmpty()) {
+            return;
+        }
+        Map<IArchimateElement, Entity> entityOf = new HashMap<>();
+        entities.forEach(e -> entityOf.put(elements.get(e.ref()), e));
+
+        // the component each new API goes in: the source of a composition to it
+        Map<IArchimateElement, IArchimateElement> providerOf = new HashMap<>();
+        for(IArchimateRelationship relationship : links) {
+            if(relationship instanceof com.archimatetool.model.ICompositionRelationship
+                    && source(relationship) instanceof IApplicationComponent component
+                    && target(relationship) instanceof IApplicationInterface api) {
+                providerOf.putIfAbsent(api, component);
             }
         }
-        if(blocks.isEmpty()) {
-            return;
+        Map<IArchimateElement, List<IArchimateElement>> apisOf = new LinkedHashMap<>();
+        List<IArchimateElement> alone = new ArrayList<>();
+        for(Entity entity : fresh) {
+            IArchimateElement element = elements.get(entity.ref());
+            if(entity.isComponent()) {
+                apisOf.computeIfAbsent(element, c -> new ArrayList<>());
+            }
+        }
+        for(Entity entity : fresh) {
+            IArchimateElement element = elements.get(entity.ref());
+            if(!entity.isApi()) {
+                continue;
+            }
+            IArchimateElement provider = providerOf.get(element);
+            if(provider != null && (apisOf.containsKey(provider) || figures.containsKey(provider))) {
+                apisOf.computeIfAbsent(provider, c -> new ArrayList<>()).add(element);
+            }
+            else {
+                alone.add(element);
+            }
+        }
+
+        // first the new APIs of components already on the view (their figures grow), then
+        // the new figures below everything
+        Map<IDiagramModelObject, int[]> sizes = new HashMap<>();
+        for(var entry : apisOf.entrySet()) {
+            IDiagramModelArchimateObject existing = figures.get(entry.getKey());
+            if(existing != null && !entry.getValue().isEmpty()) {
+                // new APIs of a component already on the view: inside it, below what it holds
+                int top = HEADER;
+                for(IDiagramModelObject child : existing.getChildren()) {
+                    top = Math.max(top, child.getBounds().getY() + Math.max(child.getBounds().getHeight(), HEIGHT) + GAP);
+                }
+                int ax = PAD;
+                int needWidth = 0;
+                int needHeight = 0;
+                for(IArchimateElement api : entry.getValue()) {
+                    int[] size = apiSize(entityOf.get(api), swaggers);
+                    IDiagramModelArchimateObject figure = figure(api, ax, top, size[0], size[1]);
+                    add(existing, figure);
+                    figures.put(api, figure);
+                    drawn++;
+                    ax += size[0] + GAP;
+                    needWidth = ax - GAP + PAD;
+                    needHeight = Math.max(needHeight, top + size[1] + PAD);
+                }
+                grow(existing, needWidth, needHeight, sizes);
+            }
         }
         int bottom = 0;
         for(IDiagramModelObject child : view.getChildren()) {
             IBounds b = child.getBounds();
-            bottom = Math.max(bottom, b.getY() + (b.getHeight() > 0 ? b.getHeight() : HEIGHT));
+            int[] size = sizes.get(child);
+            int height = size != null ? size[1] : b.getHeight() > 0 ? b.getHeight() : HEIGHT;
+            bottom = Math.max(bottom, b.getY() + height);
         }
         int x = PAD;
         int y = bottom + (bottom > 0 ? 60 : PAD);
         int rowBottom = y;
-        /** The grouping figure each new figure is drawn in (the figures are added only when the command runs). */
-        Map<IDiagramModelArchimateObject, IDiagramModelArchimateObject> nestedIn = new HashMap<>();
-        for(var block : blocks.entrySet()) {
-            List<Entity> components = block.getValue().stream().filter(Entity::isComponent).toList();
-            List<Entity> apis = block.getValue().stream().filter(Entity::isApi).toList();
-            int columns = Math.max(1, Math.min(4, Math.max(components.size(), apis.size())));
-            int rows = rows(components.size(), columns) + rows(apis.size(), columns);
-            IGrouping grouping = block.getKey() == null ? null : systems.get(block.getKey());
-            // a grouping already on the view is left as it is: the block goes beside it
-            boolean framed = grouping != null && !figures.containsKey(grouping);
-            int innerWidth = columns * WIDTH + (columns - 1) * GAP;
-            int innerHeight = rows * HEIGHT + (rows - 1) * GAP;
-            int width = framed ? innerWidth + 2 * PAD : innerWidth;
-            int height = framed ? innerHeight + HEADER + PAD : innerHeight;
+        for(var entry : apisOf.entrySet()) {
+            IArchimateElement component = entry.getKey();
+            if(figures.get(component) != null) {
+                continue;
+            }
+            List<int[]> apiSizes = new ArrayList<>();
+            int width = PAD;
+            int inner = 0;
+            for(IArchimateElement api : entry.getValue()) {
+                int[] size = apiSize(entityOf.get(api), swaggers);
+                apiSizes.add(size);
+                width += size[0] + GAP;
+                inner = Math.max(inner, size[1]);
+            }
+            width = entry.getValue().isEmpty() ? WIDTH : Math.max(WIDTH, width - GAP + PAD);
+            int height = entry.getValue().isEmpty() ? HEIGHT : HEADER + inner + PAD;
             if(x > PAD && x + width > ROW_WIDTH) {
                 x = PAD;
                 y = rowBottom + 60;
             }
-            com.archimatetool.model.IDiagramModelContainer container = view;
-            int ox = x;
-            int oy = y;
-            if(framed) {
-                IDiagramModelArchimateObject frame = figure(grouping, x, y, width, height);
-                add(view, frame);
-                figures.put(grouping, frame);
-                container = frame;
-                ox = PAD;
-                oy = HEADER;
-            }
-            int row = 0;
-            for(List<Entity> group : List.of(components, apis)) {
-                for(int i = 0; i < group.size(); i++) {
-                    IArchimateElement element = elements.get(group.get(i).ref());
-                    IDiagramModelArchimateObject figure = figure(element, ox + (i % columns) * (WIDTH + GAP),
-                            oy + (row + i / columns) * (HEIGHT + GAP), WIDTH, HEIGHT);
-                    add(container, figure);
-                    figures.put(element, figure);
-                    if(framed) {
-                        nestedIn.put(figure, (IDiagramModelArchimateObject)container);
-                    }
-                    drawn++;
-                }
-                row += rows(group.size(), columns);
+            IDiagramModelArchimateObject frame = figure(component, x, y, width, height);
+            add(view, frame);
+            figures.put(component, frame);
+            drawn++;
+            int ax = PAD;
+            for(int i = 0; i < entry.getValue().size(); i++) {
+                IArchimateElement api = entry.getValue().get(i);
+                IDiagramModelArchimateObject figure = figure(api, ax, HEADER, apiSizes.get(i)[0], apiSizes.get(i)[1]);
+                add(frame, figure);
+                figures.put(api, figure);
+                drawn++;
+                ax += apiSizes.get(i)[0] + GAP;
             }
             x += width + 60;
             rowBottom = Math.max(rowBottom, y + height);
         }
-        // the connections of the import's relationships, between figures on the view
+        for(IArchimateElement api : alone) {
+            int[] size = apiSize(entityOf.get(api), swaggers);
+            if(x > PAD && x + size[0] > ROW_WIDTH) {
+                x = PAD;
+                y = rowBottom + 60;
+            }
+            IDiagramModelArchimateObject figure = figure(api, x, y, size[0], size[1]);
+            add(view, figure);
+            figures.put(api, figure);
+            drawn++;
+            x += size[0] + 60;
+            rowBottom = Math.max(rowBottom, y + size[1]);
+        }
+
+        // the connections of the import's relationships, between figures on the view (not
+        // the compositions shown by an API drawn inside its component)
+        Map<IDiagramModelArchimateObject, IArchimateElement> holder = new HashMap<>();
+        for(var entry : apisOf.entrySet()) {
+            for(IArchimateElement api : entry.getValue()) {
+                holder.put(figures.get(api), entry.getKey());
+            }
+        }
         for(IArchimateRelationship relationship : links) {
             IDiagramModelArchimateObject from = figures.get(source(relationship));
             IDiagramModelArchimateObject to = figures.get(target(relationship));
             if(from == null || to == null || from == to) {
                 continue;
             }
-            if(relationship instanceof IAggregationRelationship && (nestedIn.get(to) == from || to.eContainer() == from)) {
+            if(relationship instanceof com.archimatetool.model.ICompositionRelationship
+                    && (holder.get(to) == source(relationship) || to.eContainer() == from)) {
                 continue; // shown by the nesting
             }
             boolean there = from.getSourceConnections().stream().anyMatch(c -> c instanceof IDiagramModelArchimateConnection a
@@ -396,6 +448,43 @@ public final class BackstageImport {
             IDiagramModelArchimateConnection connection = F.createDiagramModelArchimateConnection();
             connection.setArchimateRelationship(relationship);
             edits.add(EditsCommand.connect(connection, from, to));
+        }
+    }
+
+    /** An API figure's size: room for its endpoints (as SwaggerImport lays them inside), else the usual size. */
+    private static int[] apiSize(Entity entity, Map<Ref, Swagger> swaggers) {
+        Swagger swagger = entity == null ? null : swaggers.get(entity.ref());
+        int count = swagger == null ? 0 : swagger.endpoints().size();
+        return count == 0 ? new int[] {WIDTH, HEIGHT} : SwaggerImport.insideSize(count);
+    }
+
+    /**
+     * Grows a figure on the view (never shrinks it), and each figure holding it to fit, as
+     * part of the step; sizes: the planned sizes.
+     */
+    private void grow(IDiagramModelObject figure, int width, int height, Map<IDiagramModelObject, int[]> sizes) {
+        while(figure != null) {
+            IBounds b = figure.getBounds();
+            int[] planned = sizes.get(figure);
+            int cw = planned != null ? planned[0] : b.getWidth() > 0 ? b.getWidth() : WIDTH;
+            int ch = planned != null ? planned[1] : b.getHeight() > 0 ? b.getHeight() : HEIGHT;
+            int w = Math.max(cw, width);
+            int h = Math.max(ch, height);
+            if(w != cw || h != ch) {
+                IDiagramModelObject f = figure;
+                int x = b.getX();
+                int y = b.getY();
+                int ow = b.getWidth();
+                int oh = b.getHeight();
+                edits.add(new EditsCommand.Edit(() -> f.setBounds(x, y, w, h), () -> f.setBounds(x, y, ow, oh)));
+                sizes.put(figure, new int[] {w, h});
+            }
+            if(!(figure.eContainer() instanceof IDiagramModelObject parent)) {
+                break;
+            }
+            width = b.getX() + w + PAD;
+            height = b.getY() + h + PAD;
+            figure = parent;
         }
     }
 
@@ -434,7 +523,7 @@ public final class BackstageImport {
                         }
                     }
                 }
-                SwaggerImport.Plan plan = SwaggerImport.plan(api, swagger, figure, config);
+                SwaggerImport.Plan plan = SwaggerImport.plan(api, swagger, figure, config, true);
                 plans.add(plan);
                 done.addAll(plan.edits());
                 if(done.isEmpty()) {

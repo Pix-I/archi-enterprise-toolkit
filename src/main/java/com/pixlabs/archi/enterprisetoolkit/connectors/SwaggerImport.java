@@ -34,6 +34,7 @@ import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.IAssignmentRelationship;
+import com.archimatetool.model.IBounds;
 import com.archimatetool.model.IDiagramModel;
 import com.archimatetool.model.IDiagramModelArchimateComponent;
 import com.archimatetool.model.IDiagramModelArchimateConnection;
@@ -399,6 +400,11 @@ public final class SwaggerImport {
      * on a view, services not yet on that view are added to it below the interface.
      */
     public static Plan plan(IApplicationInterface api, Swagger swagger, IDiagramModelArchimateObject onView, Config config) {
+        return plan(api, swagger, onView, config, false);
+    }
+
+    /** As above; inside: the services are drawn inside the interface's figure, which grows to hold them. */
+    public static Plan plan(IApplicationInterface api, Swagger swagger, IDiagramModelArchimateObject onView, Config config, boolean inside) {
         IArchimateModel model = api.getArchimateModel();
         IArchimateFactory factory = IArchimateFactory.eINSTANCE;
         List<EditsCommand.Edit> edits = new ArrayList<>();
@@ -467,7 +473,7 @@ public final class SwaggerImport {
 
         int placed = 0;
         if(onView != null && onView.getDiagramModel() != null) {
-            placed = layout(onView, services, assignments, config, edits);
+            placed = inside ? layoutInside(onView, services, config, edits) : layout(onView, services, assignments, config, edits);
         }
         return new Plan(api, swagger, edits, added, updated, unchanged, placed, List.copyOf(existing.values()));
     }
@@ -528,6 +534,76 @@ public final class SwaggerImport {
                 connection.setArchimateRelationship(assignment);
                 edits.add(EditsCommand.connect(connection, apiObject, object));
             }
+        }
+        return missing.size();
+    }
+
+    static final int INSIDE_PAD = 20;
+    static final int INSIDE_HEADER = 30;
+
+    /** The size of an interface figure holding count services (see {@link #layoutInside}). */
+    static int[] insideSize(int count) {
+        int columns = Math.max(1, Math.min(COLUMNS, count));
+        int rows = (count + columns - 1) / columns;
+        return new int[] {2 * INSIDE_PAD + columns * SERVICE_WIDTH + (columns - 1) * GAP,
+                INSIDE_HEADER + INSIDE_PAD + rows * SERVICE_HEIGHT + (rows - 1) * GAP};
+    }
+
+    /**
+     * Draws the services not yet on the view inside the interface's figure, below what it
+     * already holds, and grows the figure (and the figures holding it) to fit. The
+     * assignments are shown by the nesting: no connections.
+     */
+    static int layoutInside(IDiagramModelArchimateObject apiObject, List<IApplicationService> services, Config config,
+            List<EditsCommand.Edit> edits) {
+        IDiagramModel view = apiObject.getDiagramModel();
+        List<IApplicationService> missing = services.stream().filter(s -> !isOnView(s, view)).toList();
+        if(missing.isEmpty()) {
+            return 0;
+        }
+        int top = INSIDE_HEADER;
+        for(IDiagramModelObject child : apiObject.getChildren()) {
+            top = Math.max(top, child.getBounds().getY() + Math.max(child.getBounds().getHeight(), SERVICE_HEIGHT) + GAP);
+        }
+        int columns = Math.min(COLUMNS, missing.size());
+        int rows = (missing.size() + columns - 1) / columns;
+        String label = "${name}\n${property:" + config.methodProperty() + "} ${property:" + config.pathProperty() + "}";
+        IArchimateFactory factory = IArchimateFactory.eINSTANCE;
+        for(int i = 0; i < missing.size(); i++) {
+            IApplicationService service = missing.get(i);
+            IDiagramModelArchimateObject object = factory.createDiagramModelArchimateObject();
+            object.setArchimateElement(service);
+            object.setBounds(INSIDE_PAD + (i % columns) * (SERVICE_WIDTH + GAP), top + (i / columns) * (SERVICE_HEIGHT + GAP),
+                    SERVICE_WIDTH, SERVICE_HEIGHT);
+            String colour = config.colours().get(String.valueOf(property(service, config.methodProperty())).toUpperCase(Locale.ROOT));
+            if(colour != null) {
+                object.setFillColor(colour);
+            }
+            object.getFeatures().putString("labelExpression", label); // Archi's label expression (TextRenderer.FEATURE_NAME)
+            edits.add(new EditsCommand.Edit(() -> apiObject.getChildren().add(object), () -> apiObject.getChildren().remove(object)));
+        }
+        // grow the interface, then each figure holding it, to fit
+        int width = 2 * INSIDE_PAD + columns * SERVICE_WIDTH + (columns - 1) * GAP;
+        int height = top + rows * SERVICE_HEIGHT + (rows - 1) * GAP + INSIDE_PAD;
+        IDiagramModelObject figure = apiObject;
+        while(figure != null) {
+            IBounds b = figure.getBounds();
+            int w = Math.max(b.getWidth() > 0 ? b.getWidth() : 120, width);
+            int h = Math.max(b.getHeight() > 0 ? b.getHeight() : 55, height);
+            if(w != b.getWidth() || h != b.getHeight()) {
+                IDiagramModelObject f = figure;
+                int x = b.getX();
+                int y = b.getY();
+                int ow = b.getWidth();
+                int oh = b.getHeight();
+                edits.add(new EditsCommand.Edit(() -> f.setBounds(x, y, w, h), () -> f.setBounds(x, y, ow, oh)));
+            }
+            if(!(figure.eContainer() instanceof IDiagramModelArchimateObject parent)) {
+                break;
+            }
+            width = b.getX() + w + INSIDE_PAD;
+            height = b.getY() + h + INSIDE_PAD;
+            figure = parent;
         }
         return missing.size();
     }
