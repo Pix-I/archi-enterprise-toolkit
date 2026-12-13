@@ -290,6 +290,11 @@ final class StackApply {
                 }
             }
         }
+        // the new view is not in the model yet: its figures are coloured straight away
+        EditsCommand.Edit colour = TemplateViews.colourApplied(view, element, target);
+        if(colour != null) {
+            colour.apply().run();
+        }
         return true;
     }
 

@@ -102,6 +102,10 @@ final class TemplatePaste {
         paste.copy(root);
         List<EditsCommand.Edit> all = new ArrayList<>(paste.edits);
         all.addAll(paste.viewEdits);
+        EditsCommand.Edit colour = TemplateViews.colourApplied(view, source, target);
+        if(colour != null) {
+            all.add(colour);
+        }
         return new Planned(new EditsCommand("Import template", all), List.copyOf(paste.created));
     }
 

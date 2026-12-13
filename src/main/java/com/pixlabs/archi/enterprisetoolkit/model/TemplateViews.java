@@ -1,5 +1,10 @@
 package com.pixlabs.archi.enterprisetoolkit.model;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import com.pixlabs.archi.enterprisetoolkit.Features;
+import com.archimatetool.model.IArchimateConcept;
+import com.archimatetool.model.IDiagramModel;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -168,6 +173,33 @@ public class TemplateViews extends PropertyTester {
     public static boolean isEnd(Object object) {
         return object instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null
                 && ("{source}".equals(figure.getArchimateElement().getName()) || "{target}".equals(figure.getArchimateElement().getName()));
+    }
+
+    /**
+     * When the "Colour applied ends" feature is on: the figures of the source (dark green) and
+     * the target (red, may be null) on the view, white text. As an edit that finds the figures
+     * when it runs, so figures drawn by the edits before it are coloured too; undo puts the old
+     * colours back. Null when the feature is off.
+     */
+    public static EditsCommand.Edit colourApplied(IDiagramModel view, IArchimateConcept source, IArchimateConcept target) {
+        if(!Features.isEnabled(Features.Feature.COLOUR_APPLIED_ENDS)) {
+            return null;
+        }
+        Map<IDiagramModelArchimateObject, String[]> old = new LinkedHashMap<>();
+        return new EditsCommand.Edit(() -> {
+            old.clear();
+            for(var it = view.eAllContents(); it.hasNext();) {
+                if(it.next() instanceof IDiagramModelArchimateObject f && f.getArchimateElement() != null
+                        && (f.getArchimateElement() == source || f.getArchimateElement() == target)) {
+                    old.put(f, new String[] {f.getFillColor(), f.getFontColor()});
+                    f.setFillColor(f.getArchimateElement() == source ? SOURCE_FILL : TARGET_FILL);
+                    f.setFontColor(END_FONT);
+                }
+            }
+        }, () -> old.forEach((f, colours) -> {
+            f.setFillColor(colours[0]);
+            f.setFontColor(colours[1]);
+        }));
     }
 
     /** Gives a {source} figure its dark green, a {target} its red (others are left as they are). */

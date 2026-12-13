@@ -114,6 +114,11 @@ public final class PatternApply {
         planner.start();
         for(IArchimateRelationship relationship : relationships) {
             planner.apply(relationship);
+            EditsCommand.Edit colour = planner.view == null ? null
+                    : TemplateViews.colourApplied(planner.view, relationship.getSource(), relationship.getTarget());
+            if(colour != null) {
+                planner.edits.add(colour);
+            }
         }
         return new Planned(new EditsCommand("Apply pattern " + pattern.name(), planner.edits), planner.view,
                 List.copyOf(planner.done), List.copyOf(planner.skipped));

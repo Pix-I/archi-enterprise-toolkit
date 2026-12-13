@@ -505,3 +505,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Coloured template ends (model): on pattern and technology-stack templates, {source} is drawn dark green and
   {target} red (white text), in new templates made with Create new template view and in the sample patterns model;
   the colours only mark the template, they are not copied onto the real figures when a template is applied.
+* Colour applied ends (model): when a pattern or technology stack is applied (Apply pattern, Apply template, Generate),
+  the figures of the source turn dark green and those of the target red (white text), undone with the rest; a feature
+  flag in Features (on by default, for testing) switches it off.
