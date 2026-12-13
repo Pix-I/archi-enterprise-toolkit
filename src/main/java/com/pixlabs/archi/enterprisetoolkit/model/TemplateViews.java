@@ -159,6 +159,25 @@ public class TemplateViews extends PropertyTester {
         return allowed;
     }
 
+    /** The colours marking the ends on a template: {source} dark green, {target} red, both with white text. */
+    public static final String SOURCE_FILL = "#1B5E20";
+    public static final String TARGET_FILL = "#C62828";
+    public static final String END_FONT = "#FFFFFF";
+
+    /** Whether the figure is a template's {source} or {target}. */
+    public static boolean isEnd(Object object) {
+        return object instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null
+                && ("{source}".equals(figure.getArchimateElement().getName()) || "{target}".equals(figure.getArchimateElement().getName()));
+    }
+
+    /** Gives a {source} figure its dark green, a {target} its red (others are left as they are). */
+    public static void colourEnd(IDiagramModelArchimateObject figure) {
+        if(isEnd(figure)) {
+            figure.setFillColor("{source}".equals(figure.getArchimateElement().getName()) ? SOURCE_FILL : TARGET_FILL);
+            figure.setFontColor(END_FONT);
+        }
+    }
+
     /**
      * A pattern: {source} and {target} side by side, linked by the relationship, to draw
      * what goes between them.
@@ -276,6 +295,7 @@ public class TemplateViews extends PropertyTester {
             IDiagramModelArchimateObject figure = F.createDiagramModelArchimateObject();
             figure.setArchimateElement(element);
             figure.setBounds(x, y, width, height);
+            colourEnd(figure);
             in.getChildren().add(figure);
             return figure;
         }

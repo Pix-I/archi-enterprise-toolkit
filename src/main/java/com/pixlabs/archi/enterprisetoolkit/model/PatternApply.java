@@ -432,9 +432,12 @@ public final class PatternApply {
      */
     static EObject copyLook(EObject object, Ends ends) {
         EObject copy = EcoreUtil.create(object.eClass());
+        // the green / red of a template's {source} / {target} only marks it there: not copied onto real figures
+        boolean end = TemplateViews.isEnd(object);
         for(EAttribute attribute : object.eClass().getEAllAttributes()) {
             if(attribute.isChangeable() && !attribute.isDerived() && !attribute.isTransient() && object.eIsSet(attribute)
-                    && !attribute.getName().equals("id")) {
+                    && !attribute.getName().equals("id")
+                    && !(end && (attribute.getName().equals("fillColor") || attribute.getName().equals("fontColor")))) {
                 copy.eSet(attribute, object.eGet(attribute));
             }
         }

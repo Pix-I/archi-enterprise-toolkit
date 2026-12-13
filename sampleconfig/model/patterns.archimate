@@ -33,7 +33,7 @@
     <element xsi:type="archimate:ArchimateDiagramModel" name="Phone to back-end" id="id-phone-view">
       <property key="template" value="pattern"/>
       <documentation>A phone application calling a back-end application: the phone, then the WAF, then the reverse proxy.</documentation>
-      <child xsi:type="archimate:DiagramObject" id="id-phone-d-source" archimateElement="id-phone-source">
+      <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-phone-d-source" archimateElement="id-phone-source">
         <bounds x="36" y="36" width="120" height="55"/>
         <sourceConnection xsi:type="archimate:Connection" id="id-phone-c-device" source="id-phone-d-source" target="id-phone-d-device" archimateRelationship="id-phone-r-device"/>
         <sourceConnection xsi:type="archimate:Connection" id="id-phone-c-waf" source="id-phone-d-source" target="id-phone-d-waf" archimateRelationship="id-phone-r-waf"/>
@@ -49,7 +49,7 @@
         <bounds x="396" y="36" width="120" height="55"/>
         <sourceConnection xsi:type="archimate:Connection" id="id-phone-c-target" source="id-phone-d-rp" target="id-phone-d-target" archimateRelationship="id-phone-r-target"/>
       </child>
-      <child xsi:type="archimate:DiagramObject" id="id-phone-d-target" targetConnections="id-phone-c-target" archimateElement="id-phone-target">
+      <child fillColor="#C62828" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-phone-d-target" targetConnections="id-phone-c-target" archimateElement="id-phone-target">
         <bounds x="576" y="36" width="120" height="55"/>
       </child>
     </element>
@@ -64,7 +64,7 @@
         <child xsi:type="archimate:DiagramObject" id="id-java-d-node" archimateElement="id-java-node">
           <bounds x="24" y="36" width="240" height="130"/>
           <sourceConnection xsi:type="archimate:Connection" id="id-java-c-node" source="id-java-d-node" target="id-java-d-source" archimateRelationship="id-java-r-node"/>
-          <child xsi:type="archimate:DiagramObject" id="id-java-d-source" targetConnections="id-java-c-node" archimateElement="id-java-source">
+          <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-java-d-source" targetConnections="id-java-c-node" archimateElement="id-java-source">
             <bounds x="60" y="48" width="120" height="55"/>
           </child>
         </child>

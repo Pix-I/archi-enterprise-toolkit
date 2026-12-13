@@ -502,3 +502,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * No example Swaggers (connectors): the sample Swagger files (demo-api, deco-api, pond-api) are removed from the
   configuration; Import Swagger reads from a URL or a file path, and still bundles any *.json you put in
   config/connectors/swagger/ (the folder may be absent).
+* Coloured template ends (model): on pattern and technology-stack templates, {source} is drawn dark green and
+  {target} red (white text), in new templates made with Create new template view and in the sample patterns model;
+  the colours only mark the template, they are not copied onto the real figures when a template is applied.
