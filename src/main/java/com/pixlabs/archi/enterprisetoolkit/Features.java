@@ -54,6 +54,8 @@ public final class Features {
                 "Backstage catalog... in the top menu, and Archi Toolbox > Backstage > Load from Backstage / Open in Backstage (read only)"),
         REPAIR_MODEL("repairModel", "Help! My project won't load", "Model",
                 "Menu bar > Help! My project won't load: repairs a model Archi can't open (unresolved references, duplicate ids) into a fixed copy and opens it"),
+        REPLACE_WITH_COPY("replaceWithCopy", "Replace with a copy", "Model",
+                "Right-click elements on a view > Archi Toolbox > Replace with a copy: the view shows identical new elements (no \"(copy)\") with copies of their drawn relationships"),
         COLOUR_APPLIED_ENDS("colourAppliedEnds", "Colour applied ends", "Model",
                 "When a pattern or technology stack is applied (Apply pattern, Apply template, Generate), the source's figures turn dark green and the target's red (for testing)");
 

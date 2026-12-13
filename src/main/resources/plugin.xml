@@ -10,6 +10,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.statusNotes"
             name="%statusNotes.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.replaceWithCopy"
+            name="%replaceWithCopy.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             name="%exportHtml.label"/>
       <command
@@ -221,6 +224,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
             class="com.pixlabs.archi.enterprisetoolkit.visuals.StatusNotesHandler"/>
+      <!-- Model: Replace with a copy (figures on a view) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.replaceWithCopy"
+            class="com.pixlabs.archi.enterprisetoolkit.model.ReplaceWithCopyHandler"/>
       <!-- Visuals: Export to HTML -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
@@ -1053,6 +1060,22 @@
                      <with variable="activeMenuSelection">
                         <iterate ifEmpty="false" operator="or">
                            <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+            </command>
+            <!-- Replace with a copy: figures selected on a view -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.replaceWithCopy"
+                  label="%replaceWithCopy.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="replaceWithCopy" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="and">
+                           <instanceof value="org.eclipse.gef.EditPart"/>
                         </iterate>
                      </with>
                   </and>

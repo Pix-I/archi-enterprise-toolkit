@@ -513,3 +513,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   {source} or {target} carries that value, and its properties are copied) and asks: Apply the change, Keep the current
   value (the template is still applied) or Cancel (nothing is applied); the key is found however it is written
   (Technology stack, technology-stack...).
+* Replace with a copy (model): right-click elements on a view > Archi Toolbox > Replace with a copy: each gets an
+  identical new element (type, name without "(copy)", documentation, properties, specialization) and the relationships
+  drawn by its connections on the view are copied to the same other ends (between the copies when both ends are
+  replaced); the view then shows the copies, the originals stay in the model and on the other views. One undo step,
+  own switch in Features.
