@@ -263,7 +263,7 @@ public final class PatternApply {
                 if(relationshipThere != null) {
                     drawnConnections.add(List.of(relationshipThere, from, to));
                 }
-                edits.add(new EditsCommand.Edit(() -> copy.connect(from, to), copy::disconnect));
+                edits.add(EditsCommand.connect(copy, from, to));
             }
         }
 

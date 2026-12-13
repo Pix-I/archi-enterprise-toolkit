@@ -9,6 +9,7 @@
        <stack name="Java anonymous" view="id-..." source="ApplicationComponent">
           <match key="technology-stack" value="java"/>
        </stack>
+       <viewTemplate name="Technical frame" view="id-..." diagramType="Technical Architecture Diagram"/>
     </patterns>
 
   The JSON file:
@@ -16,11 +17,14 @@
 
   "archimate.model" is an Archi model (.archimate), relative to the JSON file's folder
   (or absolute). Each ArchiMate view in it is a template, named after the view, and has a
-  "template" property: "pattern" or "technology-stack". On a pattern view, one element
+  "template" property: "pattern", "technology-stack" or "view". On a pattern view, one element
   must be named {source} and one {target}: they stand for the two ends of the relationship
   the pattern is applied to. On a technology-stack view, one element is named {source} and
   none {target}: its properties (at least one) are what an element must have for the
-  template to fit it. View names must be unique (case ignored).
+  template to fit it. A view template ("view") has a "diagramType" property, a diagram type
+  of diagram-types.json ($diagramTypesFile), at most one per diagram type, and no {source}
+  or {target}: Generate copies its figures onto every view of that type it generates.
+  View names must be unique (case ignored).
 
   The input document is ignored. XSLT 3.0: run by Saxon-HE at build time (see pom.xml).
 -->
@@ -29,11 +33,16 @@
       xmlns:xs="http://www.w3.org/2001/XMLSchema"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xmlns:err="http://www.w3.org/2005/xqt-errors"
+      xmlns:f="urn:local"
       exclude-result-prefixes="#all">
    <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
 
    <xsl:param name="config" as="xs:string" required="yes"/>
    <xsl:param name="out" as="xs:string" required="yes"/>
+   <xsl:param name="diagramTypesFile" as="xs:string" required="yes"/>
+
+   <xsl:include href="diagram-types-common.xsl"/>
+   <xsl:variable name="diagramTypes" select="f:diagramTypes($diagramTypesFile)"/>
 
    <xsl:template match="/">
       <xsl:variable name="json" as="item()?">
@@ -89,10 +98,26 @@
             <xsl:variable name="targets" select="$drawn[normalize-space(@name) = '{target}']"/>
             <xsl:variable name="templates" select="property[lower-case(normalize-space(@key)) = 'template']"/>
             <xsl:variable name="template" select="lower-case(normalize-space($templates[1]/@value))"/>
-            <xsl:if test="count($templates) != 1 or not($template = ('pattern', 'technology-stack'))">
-               <xsl:message terminate="yes"><xsl:value-of select="$where"/> needs one "template" property, "pattern" or "technology-stack" (in Archi: select the view, Properties tab, Properties).</xsl:message>
+            <xsl:if test="count($templates) != 1 or not($template = ('pattern', 'technology-stack', 'view'))">
+               <xsl:message terminate="yes"><xsl:value-of select="$where"/> needs one "template" property, "pattern", "technology-stack" or "view" (in Archi: select the view, Properties tab, Properties).</xsl:message>
             </xsl:if>
             <xsl:choose>
+               <xsl:when test="$template = 'view'">
+                  <xsl:if test="exists($sources) or exists($targets)">
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a view template) can't have elements named {source} or {target}: it is copied as it is.</xsl:message>
+                  </xsl:if>
+                  <xsl:variable name="typed" select="property[lower-case(normalize-space(@key)) = 'diagramtype']"/>
+                  <xsl:if test="count($typed) != 1">
+                     <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a view template) needs one "diagramType" property: the diagram type of the views it is used for.</xsl:message>
+                  </xsl:if>
+                  <xsl:variable name="type" select="f:typeName(string($typed/@value), $where || ' (diagramType)', $diagramTypes)"/>
+                  <xsl:variable name="same" select="$views[property[lower-case(normalize-space(@key)) = 'template' and lower-case(normalize-space(@value)) = 'view']
+                        and property[lower-case(normalize-space(@key)) = 'diagramtype' and f:typeKey(@value) = f:typeKey($type)]]"/>
+                  <xsl:if test="count($same) > 1">
+                     <xsl:message terminate="yes"><xsl:value-of select="$label"/>: the views <xsl:value-of select="for $v in $same return '&quot;' || normalize-space($v/@name) || '&quot;'" separator=", "/> are all view templates of "<xsl:value-of select="$type"/>": keep one per diagram type.</xsl:message>
+                  </xsl:if>
+                  <viewTemplate name="{$name}" view="{@id}" diagramType="{$type}"/>
+               </xsl:when>
                <xsl:when test="$template = 'pattern'">
                   <xsl:if test="count($sources) != 1 or count($targets) != 1">
                      <xsl:message terminate="yes"><xsl:value-of select="$where"/> (a pattern) must have exactly one element named {source} and one named {target} (it has <xsl:value-of select="count($sources)"/> and <xsl:value-of select="count($targets)"/>).</xsl:message>

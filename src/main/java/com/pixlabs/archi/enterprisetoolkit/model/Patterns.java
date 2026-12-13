@@ -70,8 +70,13 @@ public final class Patterns {
         }
     }
 
+    /** A view template: its view in the patterns model, and the diagram type it is used for. */
+    public record ViewTemplate(String name, String viewId, String diagramType) {
+    }
+
     private static List<Pattern> patterns;
     private static List<Stack> stacks;
+    private static List<ViewTemplate> viewTemplates;
     private static IArchimateModel model;
 
     private Patterns() {
@@ -91,6 +96,56 @@ public final class Patterns {
             stacks = loadStacks();
         }
         return stacks;
+    }
+
+    /** The view templates built into this bundle (read once). */
+    public static synchronized List<ViewTemplate> viewTemplates() throws Exception {
+        if(viewTemplates == null) {
+            List<ViewTemplate> result = new ArrayList<>();
+            try(InputStream in = Patterns.class.getResourceAsStream(CONFIG)) {
+                if(in != null) {
+                    DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+                    factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+                    NodeList nodes = factory.newDocumentBuilder().parse(in).getDocumentElement().getElementsByTagName("viewTemplate");
+                    for(int i = 0; i < nodes.getLength(); i++) {
+                        Element template = (Element)nodes.item(i);
+                        result.add(new ViewTemplate(template.getAttribute("name"), template.getAttribute("view"), template.getAttribute("diagramType")));
+                    }
+                }
+            }
+            viewTemplates = List.copyOf(result);
+        }
+        return viewTemplates;
+    }
+
+    /** The view template of a diagram type (case and extra spaces ignored), or null. */
+    public static ViewTemplate templateFor(String diagramType) throws Exception {
+        if(diagramType == null) {
+            return null;
+        }
+        String key = diagramType.strip().replaceAll("\\s+", " ");
+        for(ViewTemplate template : viewTemplates()) {
+            if(template.diagramType().strip().replaceAll("\\s+", " ").equalsIgnoreCase(key)) {
+                return template;
+            }
+        }
+        return null;
+    }
+
+    /** Replaces the view templates and the patterns model (tests). */
+    static synchronized void useViewTemplates(List<ViewTemplate> templates, IArchimateModel model) {
+        Patterns.viewTemplates = templates;
+        Patterns.model = model;
+    }
+
+    /** The view template's view in the patterns model. */
+    public static IArchimateDiagramModel view(ViewTemplate template) throws Exception {
+        for(var it = model().eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IArchimateDiagramModel view && template.viewId().equals(view.getId())) {
+                return view;
+            }
+        }
+        throw new IllegalStateException("The view of the view template \"" + template.name() + "\" is missing from the patterns model.");
     }
 
     static List<Stack> loadStacks() throws Exception {

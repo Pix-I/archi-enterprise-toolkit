@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.76.0</version>
+  <version>1.77.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -344,6 +344,7 @@
             <configuration>
               <target>
                 <makeurl file="${patterns.file}" property="patterns.url"/>
+                <makeurl file="${diagram.types.file}" property="diagram.types.url" validate="false"/>
                 <makeurl file="${project.build.outputDirectory}/patterns.archimate" property="patterns.model.url" validate="false"/>
                 <xslt in="${project.basedir}/src/build/patterns.xsl"
                       out="${project.build.outputDirectory}/patterns.xml"
@@ -353,6 +354,7 @@
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="config" expression="${patterns.url}"/>
                   <param name="out" expression="${patterns.model.url}"/>
+                  <param name="diagramTypesFile" expression="${diagram.types.url}"/>
                 </xslt>
               </target>
             </configuration>

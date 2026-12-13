@@ -526,7 +526,7 @@ public final class SwaggerImport {
             if(assignment != null) {
                 IDiagramModelArchimateConnection connection = factory.createDiagramModelArchimateConnection();
                 connection.setArchimateRelationship(assignment);
-                edits.add(new EditsCommand.Edit(() -> connection.connect(apiObject, object), connection::disconnect));
+                edits.add(EditsCommand.connect(connection, apiObject, object));
             }
         }
         return missing.size();

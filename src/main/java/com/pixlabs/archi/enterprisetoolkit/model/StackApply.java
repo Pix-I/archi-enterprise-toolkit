@@ -197,7 +197,7 @@ final class StackApply {
                     c.setArchimateRelationship(relationship);
                 }
                 if(relationship != null && fresh.contains(relationship)) {
-                    edits.add(new EditsCommand.Edit(() -> copy.connect(from, to), copy::disconnect));
+                    edits.add(EditsCommand.connect(copy, from, to));
                 }
                 else {
                     copy.connect(from, to);

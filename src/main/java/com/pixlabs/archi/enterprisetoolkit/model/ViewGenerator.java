@@ -763,7 +763,7 @@ public final class ViewGenerator {
             IDiagramModelArchimateConnection connection = F.createDiagramModelArchimateConnection();
             connection.setArchimateRelationship(relationship);
             id(connection);
-            edits.add(new EditsCommand.Edit(() -> connection.connect(from, to), connection::disconnect));
+            edits.add(EditsCommand.connect(connection, from, to));
         }
 
         private static void id(IIdentifier object) {
@@ -772,6 +772,9 @@ public final class ViewGenerator {
             }
         }
     }
+
+    /** Views the view template was already copied onto. */
+    private static final Set<IArchimateDiagramModel> FRAMED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     /** The undoable step that puts the view in the folder. */
     public static EditsCommand add(IFolder folder, IArchimateDiagramModel view, String label) {
@@ -782,6 +785,18 @@ public final class ViewGenerator {
     public static EditsCommand add(IFolder folder, Generated generated, String label) {
         List<EditsCommand.Edit> edits = new ArrayList<>(generated.modelEdits());
         IArchimateDiagramModel view = generated.view();
+        // the view template of its diagram type, copied onto it once (it is not in the model yet)
+        if(folder.getArchimateModel() != null && FRAMED.add(view)) {
+            try {
+                Patterns.ViewTemplate template = Patterns.templateFor(DiagramTypes.typeOf(view));
+                if(template != null) {
+                    edits.addAll(ViewTemplateApply.frame(view, Patterns.view(template), folder.getArchimateModel()));
+                }
+            }
+            catch(Exception ex) {
+                // no patterns model in the plugin: no frame
+            }
+        }
         edits.add(new EditsCommand.Edit(() -> folder.getElements().add(view), () -> folder.getElements().remove(view)));
         return new EditsCommand(label, edits);
     }

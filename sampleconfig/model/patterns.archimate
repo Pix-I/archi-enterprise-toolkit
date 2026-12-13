@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <archimate:model xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:archimate="http://www.archimatetool.com/archimate" name="Patterns" id="id-patterns-model" version="5.0.0">
-  <purpose>Templates for Archi Toolbox &gt; Apply pattern and for Generate. Each view is a template, named after it, with a "template" property. A pattern ("template" = pattern) has {source} and {target}, the two ends of the relationship it is applied to. A technology stack ("template" = technology-stack) has only {source}: its properties are what an element must have for the template to fit it when the technical view is generated.</purpose>
+  <purpose>Templates for Archi Toolbox &gt; Apply pattern and for Generate. Each view is a template, named after it, with a "template" property. A pattern ("template" = pattern) has {source} and {target}, the two ends of the relationship it is applied to. A technology stack ("template" = technology-stack) has only {source}: its properties are what an element must have for the template to fit it when the technical view is generated. A view template ("template" = view, with a "diagramType" property) is copied onto every view Generate builds for that diagram type.</purpose>
   <folder name="Strategy" id="id-patterns-strategy" type="strategy"/>
   <folder name="Business" id="id-patterns-business" type="business"/>
   <folder name="Application" id="id-patterns-application" type="application">
@@ -16,6 +16,8 @@
     <element xsi:type="archimate:Node" name="WAF" id="id-phone-waf"/>
     <element xsi:type="archimate:Node" name="Reverse proxy" id="id-phone-rp"/>
     <element xsi:type="archimate:CommunicationNetwork" name="DMZ" id="id-java-dmz"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Internet" id="id-frame-internet"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="LAN" id="id-frame-lan"/>
     <element xsi:type="archimate:Node" name="{source} server" id="id-java-node"/>
   </folder>
   <folder name="Motivation" id="id-patterns-motivation" type="motivation"/>
@@ -27,6 +29,8 @@
     <element xsi:type="archimate:FlowRelationship" id="id-phone-r-rp" source="id-phone-waf" target="id-phone-rp"/>
     <element xsi:type="archimate:FlowRelationship" id="id-phone-r-target" source="id-phone-rp" target="id-phone-target"/>
     <element xsi:type="archimate:RealizationRelationship" id="id-java-r-node" source="id-java-node" target="id-java-source"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-frame-r1" source="id-frame-internet" target="id-java-dmz"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-frame-r2" source="id-java-dmz" target="id-frame-lan"/>
   </folder>
   <folder name="Views" id="id-patterns-views" type="diagrams">
     <element xsi:type="archimate:ArchimateDiagramModel" name="Phone to back-end" id="id-phone-view">
@@ -64,6 +68,26 @@
             <bounds x="60" y="48" width="120" height="55"/>
           </child>
         </child>
+      </child>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Technical frame" id="id-frame-view">
+      <property key="template" value="view"/>
+      <property key="diagramType" value="Technical Architecture Diagram"/>
+      <documentation>The frame of every generated technical view: the Internet, the DMZ and the LAN.</documentation>
+      <child xsi:type="archimate:Note" id="id-frame-note" textAlignment="1">
+        <bounds x="24" y="12" width="660" height="40"/>
+        <content>Technical view: Internet, DMZ and LAN. Generated content is below.</content>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-frame-d-internet" archimateElement="id-frame-internet">
+        <bounds x="24" y="72" width="200" height="120"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-frame-c1" source="id-frame-d-internet" target="id-frame-d-dmz" archimateRelationship="id-frame-r1"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-frame-d-dmz" targetConnections="id-frame-c1" archimateElement="id-java-dmz">
+        <bounds x="264" y="72" width="200" height="120"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-frame-c2" source="id-frame-d-dmz" target="id-frame-d-lan" archimateRelationship="id-frame-r2"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-frame-d-lan" targetConnections="id-frame-c2" archimateElement="id-frame-lan">
+        <bounds x="504" y="72" width="200" height="120"/>
       </child>
     </element>
   </folder>

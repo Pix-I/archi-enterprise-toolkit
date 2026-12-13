@@ -374,7 +374,7 @@ public final class BackstageImport {
             }
             IDiagramModelArchimateConnection connection = F.createDiagramModelArchimateConnection();
             connection.setArchimateRelationship(relationship);
-            edits.add(new EditsCommand.Edit(() -> connection.connect(from, to), connection::disconnect));
+            edits.add(EditsCommand.connect(connection, from, to));
         }
     }
 

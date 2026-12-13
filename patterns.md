@@ -32,7 +32,9 @@ view, Properties tab) says which kind:
 
 * `pattern`: a pattern, listed in the Apply pattern menu (in the model's order);
 * `technology-stack`: a technology stack, applied by Generate (see
-  [Technology stacks](#technology-stacks)).
+  [Technology stacks](#technology-stacks));
+* `view`: a view template, the frame of every view Generate builds for its diagram type
+  (see [View templates](#view-templates)).
 
 On each pattern view:
 
@@ -57,11 +59,15 @@ The build stops with a message when:
 * the file is missing or is not an Archi model;
 * the model has no views;
 * two views have the same name (case ignored);
-* a view has no `template` property, or one that is not `pattern` or `technology-stack`;
+* a view has no `template` property, or one that is not `pattern`, `technology-stack` or
+  `view`;
 * a pattern view doesn't have exactly one `{source}` and one `{target}`, or draws one of
   them twice;
 * a technology stack view doesn't have exactly one `{source}` and no `{target}`, draws
-  `{source}` twice, or its `{source}` has no properties.
+  `{source}` twice, or its `{source}` has no properties;
+* a view template has no `diagramType` property, one that is not a diagram type of
+  `diagram-types.json`, a `{source}` or `{target}`, or shares its diagram type with
+  another view template.
 
 ## Applying a pattern
 
@@ -152,3 +158,27 @@ the new view they fit (see `generate.md`):
 
 What the stacks add to the model is part of the Generate step: Edit > Undo removes it with
 the view. Rationalize networking zones is a step of its own.
+
+## View templates
+
+A view template (`template` = `view`) also has a `diagramType` property: one of the
+diagram types of `config/model/diagram-types.json` (see `generate.md`). There is at most
+one per diagram type. It is drawn as the view should start: e.g. the Internet, the DMZ and
+the LAN side by side, a legend note, groups for the layers.
+
+Every view Generate builds of that diagram type gets the template's figures first, at the
+same places and with the same look, whether the view is a copy of another view or empty:
+
+* What Generate put on the view (and the technology stacks) moves down, below them.
+* Each element on the template is the model's element of the same type and name (case and
+  extra spaces ignored), or a new one. So a fixed `DMZ` is the model's DMZ.
+* An element the new view already shows is not drawn again when the template draws it
+  with nothing inside: the template's connections go to the figure already there.
+* Each relationship drawn on the template is the model's one of the same type between the
+  two elements, or a new one. Groups and notes are copied; images and view references are
+  left out.
+
+It is part of the Generate step: Edit > Undo removes it with the view.
+
+The sample *Technical frame* (diagram type Technical Architecture Diagram) draws a note and
+the Internet, DMZ and LAN networks, linked by associations.

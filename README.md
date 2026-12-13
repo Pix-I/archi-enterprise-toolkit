@@ -351,3 +351,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   description; providesApis is a composition, consumesApis and dependsOn are serving, and a system is a grouping
   aggregating its elements. The APIs' definitions can be imported as endpoints (application services, as Import
   Swagger). New elements are drawn on the open view, by system. Read only: only GET calls; one Edit > Undo step.
+* View templates (model): a view of the patterns model with `template` = `view` and a `diagramType` property is the
+  frame of every view Generate builds for that diagram type (empty or copied): its figures (e.g. the Internet, DMZ
+  and LAN zones, a legend) are drawn first, reusing the model's elements and relationships by type and name, and the
+  generated content goes below them. See `patterns.md`.

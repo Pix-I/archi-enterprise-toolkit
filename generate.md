@@ -28,6 +28,11 @@ What the view holds:
 * Otherwise (no view selected, or no generate rule for that pair of types) the new view
   is **empty**.
 
+When the patterns model has a **view template** for the chosen diagram type (a view with
+`template` = `view` and that `diagramType`, see
+[patterns.md](patterns.md#view-templates)), its figures are copied onto the new view first,
+and the rest goes below them.
+
 ## Generate rules
 
 The rules are in `config/model/generate/`, in as many `.json` files as you like. Each

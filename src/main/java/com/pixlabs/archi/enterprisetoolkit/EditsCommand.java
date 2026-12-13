@@ -14,6 +14,23 @@ public class EditsCommand extends Command {
     public record Edit(Runnable apply, Runnable revert) {
     }
 
+    /**
+     * Hooks a connection up to its ends, undone by unhooking it. On redo the connection
+     * still has its ends after disconnect(), where Archi's connect() does nothing, so it is
+     * reconnected instead.
+     */
+    public static Edit connect(com.archimatetool.model.IDiagramModelConnection connection, com.archimatetool.model.IConnectable from,
+            com.archimatetool.model.IConnectable to) {
+        return new Edit(() -> {
+            if(connection.getSource() == from && connection.getTarget() == to) {
+                connection.reconnect();
+            }
+            else {
+                connection.connect(from, to);
+            }
+        }, connection::disconnect);
+    }
+
     private final List<Edit> edits;
 
     public EditsCommand(String label, List<Edit> edits) {

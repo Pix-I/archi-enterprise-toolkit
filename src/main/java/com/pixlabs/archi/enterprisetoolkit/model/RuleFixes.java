@@ -559,7 +559,7 @@ final class RuleFixes {
             id(connection);
         }
         connection.setArchimateRelationship(relationship);
-        edits.add(new EditsCommand.Edit(() -> connection.connect(from, to), connection::disconnect));
+        edits.add(EditsCommand.connect(connection, from, to));
     }
 
     private static boolean isDrawn(IArchimateRelationship relationship, IConnectable from, IConnectable to) {
