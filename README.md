@@ -522,3 +522,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   {source} and {target} are now matching rules (the relationship's source and target must have them, the technology
   stack key matched however it is written), never copied onto the ends, so applying a pattern no longer changes the
   source's or target's properties. Technology stacks still copy {source}'s properties.
+* Prettify after Generate (model): once Generate has applied the technology stacks and patterns, it runs Prettify
+  diagram on the new view by itself instead of asking (its own undo step, reported in the Generate summary; not when
+  the Prettify diagram feature is off).

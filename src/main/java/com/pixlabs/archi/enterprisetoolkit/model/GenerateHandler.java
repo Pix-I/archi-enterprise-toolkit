@@ -174,6 +174,29 @@ public class GenerateHandler extends AbstractHandler {
         else {
             command.execute();
         }
+        // once the stacks and patterns are applied, Prettify diagram tidies the new view (its own undo step)
+        String prettified = null;
+        if((!generated.stacks().isEmpty() || !generated.patterns().isEmpty())
+                && com.pixlabs.archi.enterprisetoolkit.Features.isEnabled(com.pixlabs.archi.enterprisetoolkit.Features.Feature.RATIONALIZE_ZONES)) {
+            try {
+                var result = com.pixlabs.archi.enterprisetoolkit.visuals.ZoneRationalizer.plan(List.of(generated.view()));
+                if(result.changed()) {
+                    var tidy = new com.pixlabs.archi.enterprisetoolkit.EditsCommand("Prettify diagram", result.edits());
+                    if(context.model().getAdapter(CommandStack.class) instanceof CommandStack stack) {
+                        stack.execute(tidy);
+                    }
+                    else {
+                        tidy.execute();
+                    }
+                    prettified = "Prettify diagram tidied the new view" + (result.zones() > 0 ? ": " + result.zones()
+                            + (result.zones() == 1 ? " element drawn several times merged into one figure" : " elements drawn several times merged into one figure each") : "")
+                            + ". Edit > Undo once undoes that, twice the view.";
+                }
+            }
+            catch(RuntimeException ex) {
+                prettified = "Prettify diagram could not tidy the new view: " + ex.getMessage();
+            }
+        }
         try {
             EditorManager.openDiagramEditor(generated.view());
         }
@@ -181,7 +204,8 @@ public class GenerateHandler extends AbstractHandler {
             // the view is created; opening it is only a convenience
         }
         // no message when only existing elements were drawn: the view shows them
-        if(!generated.created().isEmpty() || !generated.notes().isEmpty() || !generated.specialized().isEmpty() || !generated.stacks().isEmpty()) {
+        if(!generated.created().isEmpty() || !generated.notes().isEmpty() || !generated.specialized().isEmpty() || !generated.stacks().isEmpty()
+                || !generated.patterns().isEmpty()) {
             StringBuilder report = new StringBuilder();
             if(!generated.specialized().isEmpty()) {
                 String profile = generation.specialize().stream().map(DiagramTypes.Specialize::name).distinct().reduce((a, b) -> a + "\", \"" + b).orElse("");
@@ -202,13 +226,11 @@ public class GenerateHandler extends AbstractHandler {
             for(String note : generated.notes()) {
                 report.append(report.length() == 0 ? "" : "\n\n").append(note);
             }
+            if(prettified != null) {
+                report.append("\n\n").append(prettified);
+            }
             report.append("\n\nEdit > Undo removes the view and what was created with it.");
             MessageDialog.openInformation(shell, TITLE + " " + type.name(), report.toString());
-        }
-        if((!generated.stacks().isEmpty() || !generated.patterns().isEmpty()) && MessageDialog.openQuestion(shell, TITLE + " " + type.name(),
-                "The technology stacks and patterns may have drawn the same networking zone or node several times on the new view.\n\n"
-                + "Run Prettify diagram on it now (one figure per zone, node or grouping drawn several times, what they hold moved into it and laid out)?")) {
-            com.pixlabs.archi.enterprisetoolkit.visuals.RationalizeZonesHandler.run(shell, List.of(generated.view()));
         }
         return null;
     }
