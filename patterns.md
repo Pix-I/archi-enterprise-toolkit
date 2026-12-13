@@ -163,18 +163,17 @@ each lists the patterns model's templates of that kind, with a search box.
 
 Select one, with a view open, and press:
 
-* **Import template**: new elements are created for the template. For a technology stack,
-  a new `{source}` with the stack's matching rules as properties, so that it fits the stack.
-  A small window asks its name, its type when the stack fits several, and the value of each
-  rule listing several (e.g. customer or employee for `access-channel = customer,
-  employee`; the first by default). For a pattern, it asks the names of a new `{source}`
-  and a new `{target}`. They are created even when the model has elements with these names.
+* **Import template** (Technology stacks only): a new element that fits the stack's
+  matching rules, nothing else: its type (asked when the stack fits several) and each rule
+  as a property (a rule listing several values, e.g. `access-channel = customer, employee`,
+  gets the one picked, the first by default). A small window asks its name; it is added to
+  the model and drawn on the open view, below what it holds, and selected.
 * **Apply template** (or double-click): a small window asks which element is `{source}`
   (and `{target}`): one of the model's elements of that type (those on the view first), or
   a typed name to create one.
 
-Either way the template is then pasted onto the open view as it is drawn, below what the
-view holds:
+Apply template then pastes the template onto the open view as it is drawn, below what
+the view holds:
 
 * `{source}` and `{target}` are those elements, and get the template's properties on them
   (added, or the value replaced when it differs);

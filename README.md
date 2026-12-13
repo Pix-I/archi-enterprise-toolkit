@@ -442,3 +442,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   matching rules as properties (its name asked, its type when the stack fits several, and a value for each rule
   listing several); for a pattern, a new `{source}` and `{target}`. Apply template (or double-click) does what Import
   did: the template around elements picked in the model, or named.
+* Import template creates a fitting element (model): in the Technology stacks window, Import template now creates only
+  a new element that fits the stack's matching rules (its type, asked when the stack fits several, and each rule as a
+  property, a value picked for a rule listing several), named as asked, added to the model and drawn on the open view;
+  the stack isn't drawn. The Patterns window only has Apply template.

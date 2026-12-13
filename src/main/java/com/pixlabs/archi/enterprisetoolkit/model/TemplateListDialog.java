@@ -150,9 +150,10 @@ final class TemplateListDialog extends Dialog {
         area.setLayout(new GridLayout(1, false));
         Label note = new Label(area, SWT.WRAP);
         note.setText(view == null
-                ? "Open a view to paste into: Import template and Apply template paste the selected template onto the open view."
-                : "Pasted onto \"" + view.getName() + "\", below what it holds. Import template: around new element(s)"
-                        + (kind == Kind.STACKS ? " matching the stack's rules" : "") + ". Apply template: around elements you pick (or name).");
+                ? "Open a view to work on: " + (kind == Kind.STACKS ? "Import template creates an element on it, " : "")
+                        + "Apply template pastes the selected template onto it."
+                : (kind == Kind.STACKS ? "Import template: a new element fitting the stack's matching rules, on \"" + view.getName() + "\".\n" : "")
+                        + "Apply template: the template pasted onto \"" + view.getName() + "\", below what it holds, around elements you pick (or name).");
         note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
         search = new Text(area, SWT.SEARCH | SWT.ICON_SEARCH | SWT.ICON_CANCEL);
         search.setMessage("Search");
@@ -202,7 +203,9 @@ final class TemplateListDialog extends Dialog {
 
     @Override
     protected void createButtonsForButtonBar(Composite parent) {
-        createButton(parent, IMPORT, "Import template", false);
+        if(kind == Kind.STACKS) {
+            createButton(parent, IMPORT, "Import template", false);
+        }
         createButton(parent, APPLY, "Apply template", false);
         createButton(parent, IDialogConstants.CLOSE_ID, IDialogConstants.CLOSE_LABEL, true);
         update();
@@ -224,10 +227,14 @@ final class TemplateListDialog extends Dialog {
         }
     }
 
-    /** Import template: new element(s) for {source} (and {target}), a stack's with its rules, the template around them. */
+    /**
+     * Import template (technology stacks): a new element that fits the stack's matching rules
+     * (its type, and each rule as a property), added to the model and drawn on the open view.
+     * The stack itself is not drawn.
+     */
     private void importSelected() {
         int index = table.getSelectionIndex();
-        if(view == null || index < 0) {
+        if(view == null || index < 0 || kind != Kind.STACKS) {
             return;
         }
         Row row = shown.get(index);
@@ -235,15 +242,25 @@ final class TemplateListDialog extends Dialog {
         if(dialog.open() != OK) {
             return;
         }
-        IArchimateElement source = (IArchimateElement)IArchimateFactory.eINSTANCE.create(dialog.sourceType());
-        source.setName(dialog.sourceName());
-        dialog.properties().forEach((key, value) -> source.getProperties().add(IArchimateFactory.eINSTANCE.createProperty(key, value)));
-        IArchimateElement target = null;
-        if(row.targetType() != null) {
-            target = (IArchimateElement)IArchimateFactory.eINSTANCE.create(row.targetType());
-            target.setName(dialog.targetName());
+        IArchimateElement element = (IArchimateElement)IArchimateFactory.eINSTANCE.create(dialog.sourceType());
+        element.setName(dialog.sourceName());
+        dialog.properties().forEach((key, value) -> element.getProperties().add(IArchimateFactory.eINSTANCE.createProperty(key, value)));
+        TemplatePaste.NewElement planned = TemplatePaste.newElement(view, element);
+        if(view.getArchimateModel().getAdapter(CommandStack.class) instanceof CommandStack stack) {
+            stack.execute(planned.command());
         }
-        paste(row, source, target);
+        else {
+            planned.command().execute();
+        }
+        for(var reference : org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage().getEditorReferences()) {
+            if(reference.getEditor(false) instanceof com.archimatetool.editor.diagram.IDiagramModelEditor editor && editor.getModel() == view) {
+                editor.selectObjects(new Object[] {planned.figure()});
+            }
+        }
+        StringBuilder properties = new StringBuilder();
+        dialog.properties().forEach((key, value) -> properties.append("\n  ").append(key).append(" = ").append(value));
+        MessageDialog.openInformation(getShell(), kind.title, "\"" + element.getName() + "\" (" + label(element.eClass()) + ") was created on \""
+                + view.getName() + "\", fitting \"" + row.cells()[0] + "\":" + properties + "\n\nEdit > Undo removes it.");
     }
 
     /** Apply template: the template around elements picked in the model (or named, then created). */

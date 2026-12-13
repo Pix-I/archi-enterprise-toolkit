@@ -19,21 +19,18 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
 /**
- * Import template: the new element(s) the template is pasted around. Asks the name of
- * {source} (and {target}); for a technology stack, the type when it fits several, and the
- * value of each matching rule listing several (the first by default). The new {source} gets
- * every matching rule as a property, so it fits the stack.
+ * Import template (technology stacks): the new element that fits the stack. Asks its name,
+ * its type when the stack fits several, and the value of each matching rule listing several
+ * (the first by default). The element gets every matching rule as a property.
  */
 final class TemplateNewDialog extends Dialog {
 
     private final TemplateListDialog.Row row;
     private Text source;
-    private Text target;
     private Combo type;
     private final Map<String, Combo> choices = new LinkedHashMap<>();
 
     private String sourceName;
-    private String targetName;
     private EClass sourceType;
     private final Map<String, String> properties = new LinkedHashMap<>();
 
@@ -44,10 +41,6 @@ final class TemplateNewDialog extends Dialog {
 
     String sourceName() {
         return sourceName;
-    }
-
-    String targetName() {
-        return targetName;
     }
 
     EClass sourceType() {
@@ -81,26 +74,20 @@ final class TemplateNewDialog extends Dialog {
         Composite area = (Composite)super.createDialogArea(parent);
         area.setLayout(new GridLayout(2, false));
         Label note = new Label(area, SWT.WRAP);
-        note.setText(row.targetType() == null
-                ? "A new element is created for {source}, with the stack's matching rules as properties, and the stack is drawn around it."
-                : "New elements are created for {source} and {target}, and the pattern is drawn between them.");
+        note.setText("A new element is created on the open view, fitting the stack's matching rules (its type, and each rule as a property).");
         GridData noteData = new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1);
         noteData.widthHint = 420;
         note.setLayoutData(noteData);
 
         if(row.types().size() > 1) {
-            new Label(area, SWT.NONE).setText("{source} type:");
+            new Label(area, SWT.NONE).setText("Type:");
             type = new Combo(area, SWT.READ_ONLY);
             type.setItems(row.types().stream().map(TemplateListDialog::label).toArray(String[]::new));
             int index = row.types().indexOf(row.sourceType());
             type.select(Math.max(index, 0));
             type.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         }
-        source = text(area, row.targetType() == null && row.types().size() > 1 ? "{source} name:"
-                : "{source} (" + TemplateListDialog.label(row.sourceType()) + ") name:");
-        if(row.targetType() != null) {
-            target = text(area, "{target} (" + TemplateListDialog.label(row.targetType()) + ") name:");
-        }
+        source = text(area, row.types().size() > 1 ? "Name:" : TemplateListDialog.label(row.sourceType()) + " name:");
         for(Patterns.Match m : row.rules()) {
             List<String> values = values(m.value());
             if(values.size() > 1 && !choices.containsKey(m.key())) {
@@ -134,14 +121,13 @@ final class TemplateNewDialog extends Dialog {
 
     private void update() {
         if(getButton(IDialogConstants.OK_ID) != null) {
-            getButton(IDialogConstants.OK_ID).setEnabled(!source.getText().isBlank() && (target == null || !target.getText().isBlank()));
+            getButton(IDialogConstants.OK_ID).setEnabled(!source.getText().isBlank());
         }
     }
 
     @Override
     protected void okPressed() {
         sourceName = source.getText().strip();
-        targetName = target == null ? null : target.getText().strip();
         sourceType = type == null ? row.sourceType() : row.types().get(type.getSelectionIndex());
         properties.clear();
         properties.putAll(properties(row.rules(), choices.entrySet().stream()

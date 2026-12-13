@@ -105,6 +105,30 @@ final class TemplatePaste {
         return new Planned(new EditsCommand("Import template", all), List.copyOf(paste.created));
     }
 
+    /**
+     * Import template: a new element (with its properties set) added to the model and drawn on
+     * the view, below what it holds. Returns the command and the figure drawn.
+     */
+    record NewElement(EditsCommand command, IDiagramModelArchimateObject figure) {
+    }
+
+    static NewElement newElement(IArchimateDiagramModel view, IArchimateElement element) {
+        IArchimateModel model = view.getArchimateModel();
+        int bottom = 0;
+        for(IDiagramModelObject child : view.getChildren()) {
+            IBounds b = child.getBounds();
+            bottom = Math.max(bottom, b.getY() + Math.max(b.getHeight(), PatternApply.HEIGHT));
+        }
+        IDiagramModelArchimateObject figure = F.createDiagramModelArchimateObject();
+        figure.setArchimateElement(element);
+        figure.setBounds(40, view.getChildren().isEmpty() ? 40 : bottom + GAP, 120, 55);
+        IFolder folder = model.getDefaultFolderForObject(element);
+        List<EditsCommand.Edit> edits = List.of(
+                new EditsCommand.Edit(() -> folder.getElements().add(element), () -> folder.getElements().remove(element)),
+                new EditsCommand.Edit(() -> view.getChildren().add(figure), () -> view.getChildren().remove(figure)));
+        return new NewElement(new EditsCommand("Import " + element.getName(), edits), figure);
+    }
+
     private void addEnd(IArchimateElement end) {
         if(end.eContainer() == null) {
             IFolder folder = model.getDefaultFolderForObject(end);
