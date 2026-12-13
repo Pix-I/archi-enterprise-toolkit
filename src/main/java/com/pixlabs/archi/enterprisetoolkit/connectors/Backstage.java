@@ -34,8 +34,25 @@ import com.archimatetool.model.IProperty;
  */
 public final class Backstage {
 
-    /** The catalog API's path after the source, the source (the web site), and the reference property. */
-    public record Config(String catalogPath, String webUrl, String refProperty) {
+    /**
+     * The catalog API's path after the source, the source (the web site), the reference
+     * property, and the status an imported API gets from its lifecycle (keys: see {@link #lifecycleKey}).
+     */
+    public record Config(String catalogPath, String webUrl, String refProperty, Map<String, String> lifecycleStatus) {
+
+        public Config(String catalogPath, String webUrl, String refProperty) {
+            this(catalogPath, webUrl, refProperty, Map.of());
+        }
+
+        /** The status for an API's lifecycle, or null when the lifecycle has none. */
+        public String statusOf(String lifecycle) {
+            return lifecycle == null || lifecycleStatus == null ? null : lifecycleStatus.get(lifecycleKey(lifecycle));
+        }
+    }
+
+    /** A lifecycle as lifecycleStatus keys it: lower case, - and _ as spaces, spaces collapsed. */
+    public static String lifecycleKey(String lifecycle) {
+        return lifecycle.replaceAll("[-_]", " ").strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     /** A Backstage entity reference, e.g. component:default/crm. */
@@ -193,9 +210,18 @@ public final class Backstage {
             NodeList nodes = root.getElementsByTagName("catalog");
             Element catalog = nodes.getLength() == 0 ? null : (Element)nodes.item(0);
             String source = root.getAttribute("source");
+            Map<String, String> lifecycleStatus = new java.util.LinkedHashMap<>();
+            if(catalog != null) {
+                NodeList statuses = catalog.getElementsByTagName("status");
+                for(int i = 0; i < statuses.getLength(); i++) {
+                    Element status = (Element)statuses.item(i);
+                    lifecycleStatus.put(lifecycleKey(status.getAttribute("lifecycle")), status.getAttribute("value"));
+                }
+            }
             return new Config(catalog == null ? "api/catalog/" : catalog.getAttribute("catalogPath"),
                     source.isEmpty() || source.endsWith("/") ? source : source + "/",
-                    catalog == null ? "catalogRef" : catalog.getAttribute("refProperty"));
+                    catalog == null ? "catalogRef" : catalog.getAttribute("refProperty"),
+                    Map.copyOf(lifecycleStatus));
         }
     }
 

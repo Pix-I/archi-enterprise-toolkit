@@ -4,6 +4,11 @@
     "authentication": "none",
     "catalogPath": "api/catalog/",
     "refProperty": "catalogRef",
+    "lifecycleStatus": {
+      "candidate": "New",
+      "defined": "New",
+      "decommissioned": "Deleted"
+    },
     "authorization": "reg_O_XN2ubQURPv33WAq3JQjZ0U76uKkvv5E_Lq2-NkUiU",
     "accept": "application/json",
     "contentType": "application/json"

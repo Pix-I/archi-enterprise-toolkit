@@ -161,7 +161,8 @@ final class BackstageRun {
             MessageDialog.openError(shell, title, "Could not read the Swagger import configuration:\n" + ex.getMessage());
             return;
         }
-        BackstageImport.Plan plan = BackstageImport.plan(model, entities, view, swaggers, backstage.config().refProperty(), swaggerConfig);
+        BackstageImport.Plan plan = BackstageImport.plan(model, entities, view, swaggers, backstage.config().refProperty(),
+                backstage.config().lifecycleStatus(), swaggerConfig);
         if(!plan.command().canExecute()) {
             MessageDialog.openInformation(shell, title, "The model is already up to date with Backstage." + notes(notes, plan));
             return;

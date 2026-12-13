@@ -41,6 +41,8 @@ public class BackstageCatalogDialog extends Dialog {
 
     static final String TITLE = "Backstage catalog";
     private static final int IMPORT = IDialogConstants.CLIENT_ID + 1;
+    /** The Search button: the dialog's default button. */
+    private Button go;
 
     private final Backstage backstage;
     private final IArchimateModel model;
@@ -112,7 +114,7 @@ public class BackstageCatalogDialog extends Dialog {
         new Label(search, SWT.NONE).setText("Owner:");
         owner = new Text(search, SWT.BORDER);
         owner.setLayoutData(new GridData(110, SWT.DEFAULT));
-        Button go = new Button(search, SWT.PUSH);
+        go = new Button(search, SWT.PUSH);
         go.setText("Search");
         go.addListener(SWT.Selection, e -> search());
         for(Text field : List.of(text, system, owner)) {
@@ -181,7 +183,9 @@ public class BackstageCatalogDialog extends Dialog {
     @Override
     protected void createButtonsForButtonBar(Composite parent) {
         createButton(parent, IMPORT, "Import", false);
-        createButton(parent, IDialogConstants.CLOSE_ID, IDialogConstants.CLOSE_LABEL, true);
+        createButton(parent, IDialogConstants.CLOSE_ID, IDialogConstants.CLOSE_LABEL, false);
+        // Enter searches: Search is the default button, not Close
+        getShell().setDefaultButton(go);
         update();
     }
 

@@ -368,3 +368,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   (`authorization`, `accept`, `contentType` are sent as `Authorization`, `Accept`, `Content-Type`). The sample `sync`
   entries are real catalog queries (`api/catalog/entities/by-query?filter=kind=component,...`), with the API's swagger
   at `items.spec.definition`.
+* API status from lifecycle (connectors): `lifecycleStatus` in the `sourceConfig` of
+  `config/connectors/repository-connector.json` maps a catalog API's lifecycle to the status it gets when imported or
+  loaded from Backstage, e.g. `{ "candidate": "New", "defined": "New", "decommissioned": "Deleted" }` (lifecycles
+  ignore case, spaces, `-` and `_`; each status must be one of `model/status.json`'s, checked at build time). A
+  lifecycle without an entry leaves the status as it is; components are not affected. In the Backstage catalog
+  window, Enter and the default button now run Search instead of Close.

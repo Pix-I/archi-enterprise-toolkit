@@ -41,7 +41,8 @@ import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Ref;
  * named after its title (else its name). An element is found by its reference property
  * (e.g. catalogRef = component:default/crm), else by type and name (or title), case
  * ignored; otherwise it is created.</li>
- * <li>Properties: the reference, owner, lifecycle, type and system; the description
+ * <li>Properties: the reference, owner, lifecycle, type and system, and for an API the
+ * status its lifecycle gives (sourceConfig "lifecycleStatus"); the description
  * becomes the documentation.</li>
  * <li>providesApis: component composition interface. consumesApis: interface serving
  * component. dependsOn: the component depended on serves the one depending on it.
@@ -72,6 +73,8 @@ public final class BackstageImport {
 
     private final IArchimateModel model;
     private final String refProperty;
+    /** An API's lifecycle (as Backstage.lifecycleKey) -> the status it gets. */
+    private final Map<String, String> lifecycleStatus;
     private final List<EditsCommand.Edit> edits = new ArrayList<>();
     private final List<String> created = new ArrayList<>();
     private final List<String> updated = new ArrayList<>();
@@ -89,9 +92,10 @@ public final class BackstageImport {
     /** Every relationship of the import (created or reused), for drawing. */
     private final Set<IArchimateRelationship> links = new LinkedHashSet<>();
 
-    private BackstageImport(IArchimateModel model, String refProperty) {
+    private BackstageImport(IArchimateModel model, String refProperty, Map<String, String> lifecycleStatus) {
         this.model = model;
         this.refProperty = refProperty;
+        this.lifecycleStatus = lifecycleStatus == null ? Map.of() : lifecycleStatus;
         for(var it = model.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IArchimateElement element) {
                 String kind = Backstage.kindOf(element);
@@ -111,7 +115,13 @@ public final class BackstageImport {
      */
     public static Plan plan(IArchimateModel model, List<Entity> entities, IArchimateDiagramModel view, Map<Ref, Swagger> swaggers,
             String refProperty, SwaggerImport.Config swaggerConfig) {
-        BackstageImport planner = new BackstageImport(model, refProperty);
+        return plan(model, entities, view, swaggers, refProperty, Map.of(), swaggerConfig);
+    }
+
+    /** As above; lifecycleStatus: the status an API gets from its lifecycle (keys as Backstage.lifecycleKey). */
+    public static Plan plan(IArchimateModel model, List<Entity> entities, IArchimateDiagramModel view, Map<Ref, Swagger> swaggers,
+            String refProperty, Map<String, String> lifecycleStatus, SwaggerImport.Config swaggerConfig) {
+        BackstageImport planner = new BackstageImport(model, refProperty, lifecycleStatus);
         List<Entity> used = new ArrayList<>();
         Set<Ref> seen = new LinkedHashSet<>();
         for(Entity entity : entities) {
@@ -174,6 +184,12 @@ public final class BackstageImport {
         setProperty(element, "lifecycle", entity.lifecycle());
         setProperty(element, "type", entity.type());
         setProperty(element, "system", entity.system());
+        if(entity.isApi() && entity.lifecycle() != null && !entity.lifecycle().isBlank()) {
+            String status = lifecycleStatus.get(Backstage.lifecycleKey(entity.lifecycle()));
+            if(status != null) {
+                setProperty(element, com.pixlabs.archi.enterprisetoolkit.model.StatusProperty.get().propertyName(), status);
+            }
+        }
         String description = entity.description() == null ? null : entity.description().strip();
         if(description != null && !description.isEmpty() && !description.equals(element.getDocumentation())) {
             IArchimateElement e = element;

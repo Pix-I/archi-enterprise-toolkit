@@ -59,7 +59,10 @@
   catalog API after the source, and its catalog pages open at source + catalog/... (Backstage
   catalog..., Load from Backstage, Open in Backstage). "refProperty" (default "catalogRef")
   is the element property that ties an element to its catalog entity, e.g.
-  catalogRef = component:default/crm. Written as <catalog catalogPath refProperty/>.
+  catalogRef = component:default/crm. "lifecycleStatus" (optional) gives the status an
+  imported API gets from its lifecycle, e.g. { "candidate": "New" }: each status must be one
+  of model/status.json's; lifecycles ignore case, spaces, - and _. Written as
+  <catalog catalogPath refProperty><status lifecycle value/>...</catalog>.
   Keys are in camelCase; header names too (authorization, accept, contentType are sent as
   Authorization, Accept, Content-Type).
   elementType is an Archi element name in PascalCase (ApplicationComponent) or
@@ -79,6 +82,8 @@
    <xsl:include href="archi-elements.xsl"/>
 
    <xsl:param name="connector" as="xs:string" required="yes"/>
+   <!-- config/model/status.json (a URL): the statuses lifecycleStatus may give -->
+   <xsl:param name="statusFile" as="xs:string" required="yes"/>
 
    <xsl:variable name="types" select="($allElements, 'Grouping', 'Junction')"/>
 
@@ -116,10 +121,34 @@
       <xsl:if test="$refProperty = ''">
          <xsl:message terminate="yes">repository-connector.json: sourceConfig "refProperty" can't be empty.</xsl:message>
       </xsl:if>
+      <!-- lifecycleStatus: an API's lifecycle -> the status it gets on import, one of status.json's -->
+      <xsl:variable name="lifecycleStatus" select="$sourceConfig?lifecycleStatus"/>
+      <xsl:if test="exists($lifecycleStatus) and not($lifecycleStatus instance of map(*))">
+         <xsl:message terminate="yes">repository-connector.json: sourceConfig "lifecycleStatus" must be an object, e.g. { "candidate": "New", "decommissioned": "Deleted" }.</xsl:message>
+      </xsl:if>
+      <xsl:variable name="statuses" select="parse-json(unparsed-text($statusFile))?values?*?name ! string(.)"/>
+      <xsl:variable name="lifecycles" as="element()*">
+         <xsl:if test="exists($lifecycleStatus)">
+            <xsl:for-each select="sort(map:keys($lifecycleStatus))">
+               <xsl:variable name="lifecycle" select="lower-case(normalize-space(replace(., '[-_]', ' ')))"/>
+               <xsl:variable name="value" select="$lifecycleStatus(current())"/>
+               <xsl:variable name="status" select="$statuses[$value instance of xs:string and lower-case(.) = lower-case(normalize-space($value))][1]"/>
+               <xsl:if test="$lifecycle = '' or empty($status)">
+                  <xsl:message terminate="yes">repository-connector.json: sourceConfig "lifecycleStatus" "<xsl:value-of select="."/>" must give one of the statuses of model/status.json (<xsl:value-of select="$statuses" separator=", "/>), not "<xsl:value-of select="$value"/>".</xsl:message>
+               </xsl:if>
+               <status lifecycle="{$lifecycle}" value="{$status}"/>
+            </xsl:for-each>
+         </xsl:if>
+      </xsl:variable>
+      <xsl:for-each select="$lifecycles">
+         <xsl:if test="count($lifecycles[@lifecycle = current()/@lifecycle]) > 1 and . is $lifecycles[@lifecycle = current()/@lifecycle][1]">
+            <xsl:message terminate="yes">repository-connector.json: sourceConfig "lifecycleStatus" gives the lifecycle "<xsl:value-of select="@lifecycle"/>" twice (case, spaces, - and _ ignored).</xsl:message>
+         </xsl:if>
+      </xsl:for-each>
 
       <repositoryConnector source="{$source}" authentication="{$authentication}">
          <!-- every other sourceConfig entry is a header, written in camelCase: contentType -> Content-Type -->
-         <xsl:for-each select="sort(map:keys($sourceConfig)[not(. = ('source', 'authentication', 'catalogPath', 'refProperty'))])">
+         <xsl:for-each select="sort(map:keys($sourceConfig)[not(. = ('source', 'authentication', 'catalogPath', 'refProperty', 'lifecycleStatus'))])">
             <xsl:variable name="name" select="."/>
             <xsl:if test="not($sourceConfig($name) instance of xs:string) or not(matches($name, '^[A-Za-z0-9!#$%&amp;''*+.^_`|~-]+$'))">
                <xsl:message terminate="yes">repository-connector.json: sourceConfig "<xsl:value-of select="$name"/>" must be a header name (in camelCase, e.g. contentType) with a text value.</xsl:message>
@@ -129,7 +158,9 @@
             <header name="{$header}" value="{$sourceConfig($name)}"/>
          </xsl:for-each>
          <catalog catalogPath="{replace($catalogPath, '^/+', '') || (if ($catalogPath = '' or ends-with($catalogPath, '/')) then '' else '/')}"
-               refProperty="{$refProperty}"/>
+               refProperty="{$refProperty}">
+            <xsl:copy-of select="$lifecycles"/>
+         </catalog>
 
          <xsl:for-each select="$config?sync?*">
             <xsl:variable name="i" select="position()"/>

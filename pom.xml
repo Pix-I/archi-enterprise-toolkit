@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.80.0</version>
+  <version>1.81.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -514,6 +514,7 @@
             <configuration>
               <target>
                 <makeurl file="${repository.connector.file}" property="repository.connector.url"/>
+                <makeurl file="${status.file}" property="status.url"/>
                 <xslt in="${project.basedir}/src/build/repository-connector.xsl"
                       out="${project.build.outputDirectory}/repository-connector.xml"
                       style="${project.basedir}/src/build/repository-connector.xsl"
@@ -521,6 +522,7 @@
                       classpathref="maven.plugin.classpath">
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="connector" expression="${repository.connector.url}"/>
+                  <param name="statusFile" expression="${status.url}"/>
                 </xslt>
               </target>
             </configuration>
