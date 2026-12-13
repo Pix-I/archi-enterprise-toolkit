@@ -103,6 +103,68 @@ final class BackstageRun {
         return List.copyOf(all.values());
     }
 
+    /**
+     * Completes the entities before an import: fetches the components their apiProvidedBy
+     * relations name (not yet among them), then the display names of their ownedBy and
+     * hasTribe groups (one GET per group; on failure the name in the reference stays).
+     */
+    static List<Entity> complete(Backstage backstage, List<Entity> entities, List<String> notes) {
+        Map<Ref, Entity> all = new LinkedHashMap<>();
+        entities.forEach(entity -> all.put(entity.ref(), entity));
+        for(Entity entity : entities) {
+            for(Ref provider : entity.providedBy()) {
+                if(all.containsKey(provider)) {
+                    continue;
+                }
+                try {
+                    Entity found = backstage.byRef(provider);
+                    if(found == null) {
+                        notes.add(provider + " provides " + entity.ref() + " but is not in the catalog.");
+                    }
+                    else {
+                        all.put(found.ref(), found);
+                    }
+                }
+                catch(java.io.IOException ex) {
+                    notes.add(provider + " could not be read: " + ex.getMessage());
+                }
+            }
+        }
+        Map<Ref, String> names = new LinkedHashMap<>();
+        List<Entity> result = new ArrayList<>();
+        for(Entity entity : all.values()) {
+            result.add(entity.withGroups(groupName(backstage, entity.ownerRef(), names, notes),
+                    groupName(backstage, entity.tribeRef(), names, notes)));
+        }
+        return List.copyOf(result);
+    }
+
+    /** A group's display name (cached in names), or null without a group. */
+    private static String groupName(Backstage backstage, Ref group, Map<Ref, String> names, List<String> notes) {
+        if(group == null) {
+            return null;
+        }
+        String known = names.get(group);
+        if(known != null) {
+            return known;
+        }
+        String name = group.name();
+        try {
+            Entity found = backstage.byRef(group);
+            if(found != null && found.groupName() != null && !found.groupName().isBlank()) {
+                name = found.groupName();
+            }
+            else if(found == null) {
+                notes.add(group + " is not in the catalog: its name is taken from the reference.");
+            }
+        }
+        catch(java.io.IOException ex) {
+            notes.add(group + " could not be read (" + ex.getMessage() + "): its name is taken from the reference.");
+        }
+        names.put(group, name);
+        return name;
+    }
+
     /** The APIs among the entities that have a definition. */
     static List<Entity> withDefinition(List<Entity> entities) {
         return entities.stream().filter(e -> e.isApi() && e.definition() != null && !(e.definition() instanceof String s && s.isBlank())).toList();

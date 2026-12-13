@@ -41,7 +41,8 @@ import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Ref;
  * named after its title (else its name). An element is found by its reference property
  * (e.g. catalogRef = component:default/crm), else by type and name (or title), case
  * ignored; otherwise it is created.</li>
- * <li>Properties: the reference, owner, lifecycle, type and system, and for an API the
+ * <li>Properties: the reference, owner (ownedBy's group, else spec.owner), tribe (hasTribe's
+ * group), lifecycle, type and system, and for an API the
  * status its lifecycle gives (sourceConfig "lifecycleStatus"); the description
  * becomes the documentation.</li>
  * <li>providesApis: component composition interface. consumesApis: interface serving
@@ -181,6 +182,7 @@ public final class BackstageImport {
         int before = edits.size();
         setProperty(element, refProperty, entity.ref().toString());
         setProperty(element, "owner", entity.owner());
+        setProperty(element, "tribe", entity.tribe());
         setProperty(element, "lifecycle", entity.lifecycle());
         setProperty(element, "type", entity.type());
         setProperty(element, "system", entity.system());
@@ -219,6 +221,9 @@ public final class BackstageImport {
         IArchimateElement element = elements.get(entity.ref());
         for(Ref api : entity.providesApis()) {
             link(IArchimatePackage.Literals.COMPOSITION_RELATIONSHIP, element, elementOf(api), entity, "provides", api);
+        }
+        for(Ref provider : entity.providedBy()) {
+            link(IArchimatePackage.Literals.COMPOSITION_RELATIONSHIP, elementOf(provider), element, entity, "is provided by", provider);
         }
         for(Ref api : entity.consumesApis()) {
             link(IArchimatePackage.Literals.SERVING_RELATIONSHIP, elementOf(api), element, entity, "consumes", api);

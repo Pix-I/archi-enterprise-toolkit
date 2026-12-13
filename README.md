@@ -379,3 +379,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   between them), Technology stack... (name, `{source}` type and the properties it must have; drawn inside a node
   inside a networking zone) or View template > (diagram type). The view gets its `template` property and a starting
   content, goes in the selected views folder and opens, as one undo step; names must differ from the other templates.
+* Backstage relations (connectors): an API's `apiProvidedBy` relation brings in the component it names (one more GET
+  call per component not yet read, also when linked entities are not asked for), imported or reused as the application
+  component holding the interface (composition). The `hasTribe` and `ownedBy` relations of components and APIs set the
+  `tribe` and `owner` properties to the group's display name (`spec.profile.displayName`, else its title, else its
+  name; one GET per group, the name in the reference when the group can't be read); without `ownedBy`, `owner` still
+  comes from `spec.owner`.

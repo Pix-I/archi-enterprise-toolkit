@@ -82,10 +82,30 @@ public final class Backstage {
         }
     }
 
-    /** A Component or API of the catalog: what the import uses of it. */
+    /**
+     * A Component or API of the catalog: what the import uses of it. providedBy: the
+     * components an API's apiProvidedBy relations name. ownerRef, tribeRef: the groups of its
+     * ownedBy and hasTribe relations (null without). owner, tribe: their names (see
+     * {@link BackstageRun#complete}; owner falls back on spec.owner). groupName: a group's
+     * display name (spec.profile.displayName, else title, else name).
+     */
     public record Entity(Ref ref, String kind, String name, String title, String description, String type, String lifecycle,
             String owner, String system, List<Ref> providesApis, List<Ref> consumesApis, List<Ref> dependsOn, Object definition,
-            List<String> tags) {
+            List<String> tags, List<Ref> providedBy, Ref ownerRef, Ref tribeRef, String tribe, String groupName) {
+
+        public Entity(Ref ref, String kind, String name, String title, String description, String type, String lifecycle,
+                String owner, String system, List<Ref> providesApis, List<Ref> consumesApis, List<Ref> dependsOn, Object definition,
+                List<String> tags) {
+            this(ref, kind, name, title, description, type, lifecycle, owner, system, providesApis, consumesApis, dependsOn, definition,
+                    tags, List.of(), null, null, null, null);
+        }
+
+        /** The same entity with the names of its owner and tribe. */
+        public Entity withGroups(String ownerName, String tribeName) {
+            return new Entity(ref, kind, name, title, description, type, lifecycle, ownerName == null ? owner : ownerName, system,
+                    providesApis, consumesApis, dependsOn, definition, tags, providedBy, ownerRef, tribeRef,
+                    tribeName == null ? tribe : tribeName, groupName);
+        }
 
         /** The name shown and given to the element: the title, else the name. */
         public String displayName() {
@@ -105,6 +125,7 @@ public final class Backstage {
             Set<Ref> all = new LinkedHashSet<>();
             all.addAll(providesApis);
             all.addAll(consumesApis);
+            all.addAll(providedBy);
             all.addAll(dependsOn.stream().filter(r -> r.kind().equals("component")).toList());
             return List.copyOf(all);
         }
@@ -126,6 +147,9 @@ public final class Backstage {
             List<Ref> consumes = refs(spec.get("consumesApis"), "api", ns);
             List<Ref> depends = refs(spec.get("dependsOn"), "component", ns);
             String system = text(spec.get("system"));
+            List<Ref> providedBy = new ArrayList<>();
+            Ref ownerRef = null;
+            Ref tribeRef = null;
             // the relations the catalog worked out, when the spec doesn't say it
             if(entity.get("relations") instanceof List<?> relations) {
                 for(Object each : relations) {
@@ -133,6 +157,9 @@ public final class Backstage {
                             && text(relation.get("targetRef")) instanceof String target) {
                         Ref to = Ref.parse(target, "component");
                         switch(type) {
+                            case "apiProvidedBy" -> add(providedBy, Ref.parse(target, "component"));
+                            case "ownedBy" -> ownerRef = ownerRef == null ? Ref.parse(target, "group") : ownerRef;
+                            case "hasTribe" -> tribeRef = tribeRef == null ? Ref.parse(target, "group") : tribeRef;
                             case "providesApi" -> add(provides, to);
                             case "consumesApi" -> add(consumes, to);
                             case "dependsOn" -> add(depends, to);
@@ -155,9 +182,16 @@ public final class Backstage {
                     }
                 }
             }
+            String groupName = spec.get("profile") instanceof Map<?, ?> profile ? text(profile.get("displayName")) : null;
+            if(groupName == null || groupName.isBlank()) {
+                String title = text(metadata.get("title"));
+                groupName = title != null && !title.isBlank() ? title.strip() : name;
+            }
+            String owner = shortName(text(spec.get("owner")));
             return new Entity(ref, kind, name, text(metadata.get("title")), text(metadata.get("description")), text(spec.get("type")),
-                    text(spec.get("lifecycle")), shortName(text(spec.get("owner"))), shortName(system), provides, consumes, depends,
-                    spec.get("definition"), List.copyOf(tags));
+                    text(spec.get("lifecycle")), ownerRef != null ? ownerRef.name() : owner, shortName(system), provides, consumes, depends,
+                    spec.get("definition"), List.copyOf(tags), List.copyOf(providedBy), ownerRef, tribeRef,
+                    tribeRef == null ? null : tribeRef.name(), groupName);
         }
 
         private static void add(List<Ref> refs, Ref ref) {

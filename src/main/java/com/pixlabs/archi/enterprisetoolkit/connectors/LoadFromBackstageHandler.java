@@ -64,7 +64,8 @@ public class LoadFromBackstageHandler extends AbstractHandler {
                     entities.putIfAbsent(entity.ref(), entity);
                 }
             }
-            return entities.isEmpty() ? List.of() : BackstageRun.withLinked(backstage, List.copyOf(entities.values()), notes);
+            return entities.isEmpty() ? List.of()
+                    : BackstageRun.complete(backstage, BackstageRun.withLinked(backstage, List.copyOf(entities.values()), notes), notes);
         });
         if(found instanceof Exception ex) {
             MessageDialog.openError(shell, TITLE, "Could not read the catalog at " + backstage.catalog() + ":\n" + ex.getMessage());

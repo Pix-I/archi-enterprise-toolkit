@@ -285,7 +285,7 @@ public class BackstageCatalogDialog extends Dialog {
             return;
         }
         Object result = BackstageRun.busy(getShell(), () -> {
-            List<Entity> entities = withLinked ? BackstageRun.withLinked(backstage, chosen, notes) : chosen;
+            List<Entity> entities = BackstageRun.complete(backstage, withLinked ? BackstageRun.withLinked(backstage, chosen, notes) : chosen, notes);
             Map<Ref, Swagger> swaggers = withEndpoints ? BackstageRun.swaggers(BackstageRun.withDefinition(entities), config, notes) : Map.of();
             return new Object[] {entities, swaggers};
         });
