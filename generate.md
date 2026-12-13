@@ -127,8 +127,9 @@ value, and links it:
 
 * `when`: the entry applies when an element of `elementType` on the new view has the
   property `key` with `value`, upper and lower case ignored; the property may hold a
-  comma-separated list (`customer, employee`), and one item matching is enough. When no
-  element matches, nothing is added.
+  comma-separated list (`customer, employee`), and one item matching is enough. `value`
+  can be a comma-separated list too, meaning any of them: `"customer, employee"` matches an
+  element with customer or employee. When no element matches, nothing is added.
 * `elementType`, `name` and `properties`: the element added. An element of that type and
   name in the model is reused (upper and lower case and extra spaces ignored) and left as
   it is; otherwise it is created with the `properties`. It goes in a row **above**

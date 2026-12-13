@@ -434,3 +434,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   which element is `{source}` (and `{target}`), an existing one or a new name, and pastes the template onto the open
   view as drawn, below what it holds: elements and relationships reused or created, placeholders filled, `{source}` /
   `{target}` properties copied, in one undo step.
+* Lists in matching rules (model): a technology-stack rule or a generate `"when"` value can be a comma-separated list
+  meaning any of them, e.g. `access-channel = customer, employee` fits an element with customer or employee (case
+  ignored, access channel specifications per item). Connection rules keep their JSON arrays for this.

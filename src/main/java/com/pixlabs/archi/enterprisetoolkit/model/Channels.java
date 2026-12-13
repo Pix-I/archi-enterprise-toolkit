@@ -34,6 +34,31 @@ public final class Channels {
         return matches(key, actual, wanted, true);
     }
 
+    /**
+     * Whether the element's value (a comma-separated list: one item is enough) matches the
+     * wanted value (also a comma-separated list: any of its items), case ignored, with
+     * access channel specifications. A value equal to the whole wanted text matches too.
+     */
+    public static boolean matchesAny(String key, String actual, String wanted) {
+        if(actual == null || wanted == null) {
+            return false;
+        }
+        if(actual.strip().equalsIgnoreCase(wanted.strip())) {
+            return true;
+        }
+        for(String want : wanted.split(",")) {
+            if(want.isBlank()) {
+                continue;
+            }
+            for(String item : actual.split(",")) {
+                if(matches(key, item, want)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** As {@link #matches(String, String, String)}, with case taken into account unless ignoreCase. */
     public static boolean matches(String key, String actual, String wanted, boolean ignoreCase) {
         if(actual == null || wanted == null) {

@@ -209,7 +209,9 @@ one element named `{source}` and none named `{target}`:
 
   An element fits when it is of one of the types and has every property, the names and
   values compared ignoring case. A value listing several items (`customer, anonymous`)
-  fits when one of them matches. The element's other properties don't matter. At least
+  fits when one of them matches. A rule's value can be a comma-separated list too, meaning
+  any of them: `access-channel = customer, employee` fits an element with customer or
+  employee. The element's other properties don't matter. At least
   one rule is needed. The rules are only the view's or grouping's properties:
   `{source}`'s own properties are not rules, they are copied (see below).
 * `{source}`'s **properties** are copied onto each element the stack is applied to: added

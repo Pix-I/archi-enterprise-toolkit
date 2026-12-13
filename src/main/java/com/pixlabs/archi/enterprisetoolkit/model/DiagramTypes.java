@@ -179,10 +179,8 @@ public final class DiagramTypes {
             }
             for(var property : element.getProperties()) {
                 if(whenKey.equalsIgnoreCase(property.getKey() == null ? "" : property.getKey().strip()) && property.getValue() != null) {
-                    for(String item : property.getValue().split(",")) {
-                        if(Channels.matches(whenKey, item, whenValue)) {
-                            return true;
-                        }
+                    if(Channels.matchesAny(whenKey, property.getValue(), whenValue)) {
+                        return true;
                     }
                 }
             }
