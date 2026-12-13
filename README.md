@@ -525,3 +525,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Prettify after Generate (model): once Generate has applied the technology stacks and patterns, it runs Prettify
   diagram on the new view by itself instead of asking (its own undo step, reported in the Generate summary; not when
   the Prettify diagram feature is off).
+* No merge offer in the template project (model): renaming an application layer element (application component,
+  interface, service, data object...) in the template project (patterns.archimate) no longer asks to merge it with
+  its duplicates, since templates repeat {source}, {target} and the like on purpose; Find duplicates still works there.

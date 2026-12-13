@@ -399,6 +399,7 @@ public final class DuplicateNames {
                 && notification.getFeature() == IArchimatePackage.Literals.NAMEABLE__NAME
                 && notification.getNotifier() instanceof IArchimateElement element
                 && element.getArchimateModel() != null
+                && !skipped(element)
                 && element.getArchimateModel().getAdapter(CommandStack.class) instanceof CommandStack stack) {
             // The command stack may not exist when the model is first watched: hook it on first use
             if(HOOKED.putIfAbsent(stack, Boolean.TRUE) == null) {
@@ -406,6 +407,14 @@ public final class DuplicateNames {
             }
             RENAMED.add(element);
         }
+    }
+
+    /**
+     * No merge offer for application layer elements of the template project (patterns.archimate):
+     * its templates repeat {source}, {target} and the like on purpose.
+     */
+    static boolean skipped(IArchimateElement element) {
+        return element instanceof com.archimatetool.model.IApplicationElement && TemplateViews.isTemplateProject(element.getArchimateModel());
     }
 
     private static void stackChanged(CommandStackEvent event) {
