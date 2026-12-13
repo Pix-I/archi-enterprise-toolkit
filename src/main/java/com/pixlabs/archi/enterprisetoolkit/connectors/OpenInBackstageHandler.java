@@ -41,11 +41,6 @@ public class OpenInBackstageHandler extends AbstractHandler {
         if(backstage == null) {
             return null;
         }
-        if(backstage.config().webUrl().isBlank()) {
-            MessageDialog.openInformation(shell, TITLE, "Backstage's web address is not configured: add \"webUrl\" to the \"backstage\" section of "
-                    + "config/connectors/repository-connector.json (e.g. \"webUrl\": \"http://127.0.0.1:3000/\") and rebuild the plugin.");
-            return null;
-        }
         String kind = Backstage.kindOf(element);
         String stored = Backstage.property(element, backstage.config().refProperty());
         Ref ref = stored != null && !stored.isBlank() ? Ref.parse(stored, kind) : null;

@@ -39,7 +39,7 @@ import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Ref;
  * <ul>
  * <li>A Component becomes an application component, an API an application interface,
  * named after its title (else its name). An element is found by its reference property
- * (e.g. backstage-ref = component:default/crm), else by type and name (or title), case
+ * (e.g. catalogRef = component:default/crm), else by type and name (or title), case
  * ignored; otherwise it is created.</li>
  * <li>Properties: the reference, owner, lifecycle, type and system; the description
  * becomes the documentation.</li>
@@ -225,7 +225,7 @@ public final class BackstageImport {
         }
         IGrouping grouping = F.createGrouping();
         grouping.setName(system);
-        grouping.getProperties().add(F.createProperty("backstage-system", system));
+        grouping.getProperties().add(F.createProperty("system", system));
         IFolder folder = model.getDefaultFolderForObject(grouping);
         edits.add(new EditsCommand.Edit(() -> folder.getElements().add(grouping), () -> folder.getElements().remove(grouping)));
         created.add(system + " (system)");

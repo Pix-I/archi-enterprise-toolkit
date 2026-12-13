@@ -361,3 +361,10 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `technology-stack` is a template of its own, named after it and made of what is inside it, so one view can hold
   several patterns and stacks. A view holding such groupings counts only through them; groupings without the
   property are skipped. When applied, only the grouping's contents are used (the grouping isn't drawn).
+* Backstage connector config (connectors): `config/connectors/repository-connector.json` has no `backstage` section
+  any more: its `source` is the Backstage (API and web pages), `catalogPath` (default `api/catalog/`) and
+  `refProperty` (default `catalogRef`, the element property holding the catalog reference such as
+  `component:default/crm`) sit in `sourceConfig`, and every key is in camelCase, header names included
+  (`authorization`, `accept`, `contentType` are sent as `Authorization`, `Accept`, `Content-Type`). The sample `sync`
+  entries are real catalog queries (`api/catalog/entities/by-query?filter=kind=component,...`), with the API's swagger
+  at `items.spec.definition`.

@@ -1,34 +1,48 @@
 {
-	"sourceConfig":
-		{
-	"source" : "http://127.0.0.1:8000/",
-	"authentication" : "none",
-	"Authorization" : "reg_O_XN2ubQURPv33WAq3JQjZ0U76uKkvv5E_Lq2-NkUiU",
-	"Accept" :"application/JSON",
-	"Content-Type" : "application/json"
-	},
-	"backstage" : {
-		"catalogPath" : "api/catalog/",
-		"webUrl" : "http://127.0.0.1:3000/",
-		"refProperty" : "backstage-ref"
-	},
-	"sync" : [{
-		"displayName" : "Components by name",
-		"elementType" :"application-component",
-		"sourceType" : "kind=component,",
-		"sourceFilter" : "metadata.name=%element.name%",
-		"itemName" : "metadata.name"
-	},{
-		"displayName" : "APIs by name",
-		"elementType" :"application-interface",
-		"sourceType" : "kind=API,",
-		"sourceFilter" : "metadata.cleanName=%element.name%",
-		"itemName" : "metadata.name",
-		"differentiator" : "metadata.name",
-		"properties" : [{
-			"attribute" : "swagger",
-			"path" : "items.metadata.spec.definition",
-			"sync" : false
-		}]
-	}]
+  "sourceConfig": {
+    "source": "http://127.0.0.1:8000/",
+    "authentication": "none",
+    "catalogPath": "api/catalog/",
+    "refProperty": "catalogRef",
+    "authorization": "reg_O_XN2ubQURPv33WAq3JQjZ0U76uKkvv5E_Lq2-NkUiU",
+    "accept": "application/json",
+    "contentType": "application/json"
+  },
+  "sync": [
+    {
+      "displayName": "Components by name",
+      "elementType": "application-component",
+      "sourceType": "api/catalog/entities/by-query?filter=kind=component,",
+      "sourceFilter": "metadata.name=%element.name%",
+      "itemName": "metadata.name",
+      "properties": [
+        {
+          "attribute": "owner",
+          "path": "items.spec.owner",
+          "sync": true,
+          "match": "[^/]+$"
+        },
+        {
+          "attribute": "lifecycle",
+          "path": "items.spec.lifecycle",
+          "sync": true
+        }
+      ]
+    },
+    {
+      "displayName": "APIs by name",
+      "elementType": "application-interface",
+      "sourceType": "api/catalog/entities/by-query?filter=kind=api,",
+      "sourceFilter": "metadata.name=%element.name%",
+      "itemName": "metadata.name",
+      "differentiator": "metadata.name",
+      "properties": [
+        {
+          "attribute": "swagger",
+          "path": "items.spec.definition",
+          "sync": false
+        }
+      ]
+    }
+  ]
 }

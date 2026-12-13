@@ -21,9 +21,10 @@ import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IProperty;
 
 /**
- * Reads the Backstage software catalog, through the repository connector's source and
- * headers (config/connectors/repository-connector.json, "backstage" section). Read only:
- * only GET calls are made.
+ * Reads the Backstage software catalog: the repository connector's source is the Backstage
+ * (config/connectors/repository-connector.json; sourceConfig "catalogPath" is its catalog
+ * API, "refProperty" the element property holding an entity reference). Read only: only GET
+ * calls are made.
  * <ul>
  * <li>{@link #search}: GET {catalog}entities/by-query, Components and APIs.</li>
  * <li>{@link #byRef}: GET {catalog}entities/by-name/{kind}/{namespace}/{name}.</li>
@@ -33,7 +34,7 @@ import com.archimatetool.model.IProperty;
  */
 public final class Backstage {
 
-    /** The "backstage" section of the connector. */
+    /** The catalog API's path after the source, the source (the web site), and the reference property. */
     public record Config(String catalogPath, String webUrl, String refProperty) {
     }
 
@@ -180,7 +181,7 @@ public final class Backstage {
         this.config = config;
     }
 
-    /** The connector's "backstage" section, or null when it has none. */
+    /** The catalog settings of the connector (sourceConfig), or null without a connector. */
     public static Config loadConfig() throws Exception {
         try(InputStream in = Backstage.class.getResourceAsStream(RepositoryConnector.CONFIG)) {
             if(in == null) {
@@ -188,12 +189,13 @@ public final class Backstage {
             }
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            NodeList nodes = factory.newDocumentBuilder().parse(in).getDocumentElement().getElementsByTagName("backstage");
-            if(nodes.getLength() == 0) {
-                return null;
-            }
-            Element backstage = (Element)nodes.item(0);
-            return new Config(backstage.getAttribute("catalogPath"), backstage.getAttribute("webUrl"), backstage.getAttribute("refProperty"));
+            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            NodeList nodes = root.getElementsByTagName("catalog");
+            Element catalog = nodes.getLength() == 0 ? null : (Element)nodes.item(0);
+            String source = root.getAttribute("source");
+            return new Config(catalog == null ? "api/catalog/" : catalog.getAttribute("catalogPath"),
+                    source.isEmpty() || source.endsWith("/") ? source : source + "/",
+                    catalog == null ? "catalogRef" : catalog.getAttribute("refProperty"));
         }
     }
 
@@ -337,7 +339,7 @@ public final class Backstage {
         return null;
     }
 
-    /** The entity's page in Backstage's web site, or null without a "webUrl". */
+    /** The entity's page in Backstage's web site (at the source). */
     public String webPage(Ref ref) {
         if(config.webUrl() == null || config.webUrl().isBlank()) {
             return null;

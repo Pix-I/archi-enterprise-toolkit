@@ -52,16 +52,16 @@
   (WWW-Authenticate: Negotiate, with Kerberos, or NTLM for intranet hosts), and an
   "Authorization" entry is not sent (the sign-in replaces it).
 
-  Every other sourceConfig entry than "source" and "authentication" is sent as an HTTP header.
+  Every other sourceConfig entry than "source", "authentication", "catalogPath" and
+  "refProperty" is sent as an HTTP header.
 
-  "backstage" is optional: reading the Backstage software catalog (Backstage catalog...,
-  Load from Backstage, Open in Backstage), with the source and headers of sourceConfig:
-    "backstage": { "catalogPath": "api/catalog/", "webUrl": "http://127.0.0.1:3000/",
-                   "refProperty": "backstage-ref" }
-  "catalogPath" (default "api/catalog/") is the catalog API, after the source. "webUrl" is
-  Backstage's web address, for Open in Backstage (optional). "refProperty" (default
-  "backstage-ref") is the property that ties an element to its catalog entity
-  (e.g. component:default/crm). Written as <backstage catalogPath webUrl refProperty/>.
+  The source is a Backstage: "catalogPath" in sourceConfig (default "api/catalog/") is its
+  catalog API after the source, and its catalog pages open at source + catalog/... (Backstage
+  catalog..., Load from Backstage, Open in Backstage). "refProperty" (default "catalogRef")
+  is the element property that ties an element to its catalog entity, e.g.
+  catalogRef = component:default/crm. Written as <catalog catalogPath refProperty/>.
+  Keys are in camelCase; header names too (authorization, accept, contentType are sent as
+  Authorization, Accept, Content-Type).
   elementType is an Archi element name in PascalCase (ApplicationComponent) or
   kebab-case (application-component), or a group such as $ApplicationElements$.
 
@@ -100,44 +100,36 @@
          <xsl:message terminate="yes">repository-connector.json: sourceConfig "authentication" must be "none" or "windows" (Windows sign-in: Negotiate, with Kerberos or NTLM), not "<xsl:value-of select="$authentication"/>".</xsl:message>
       </xsl:if>
 
+      <xsl:if test="exists($config?backstage)">
+         <xsl:message terminate="yes">repository-connector.json: the "backstage" section is gone (1.80.0): put "catalogPath" and "refProperty" in sourceConfig; "webUrl" is now the "source" (the catalog pages open at source + catalog/...).</xsl:message>
+      </xsl:if>
+      <xsl:for-each select="('catalogPath', 'refProperty')">
+         <xsl:if test="exists($sourceConfig(.)) and not($sourceConfig(.) instance of xs:string)">
+            <xsl:message terminate="yes">repository-connector.json: sourceConfig "<xsl:value-of select="."/>" must be text.</xsl:message>
+         </xsl:if>
+      </xsl:for-each>
+      <xsl:variable name="catalogPath" select="if (exists($sourceConfig?catalogPath)) then normalize-space($sourceConfig?catalogPath) else 'api/catalog/'"/>
+      <xsl:variable name="refProperty" select="if (exists($sourceConfig?refProperty)) then normalize-space($sourceConfig?refProperty) else 'catalogRef'"/>
+      <xsl:if test="matches($catalogPath, '^[a-zA-Z]+:') or contains($catalogPath, ' ')">
+         <xsl:message terminate="yes">repository-connector.json: sourceConfig "catalogPath" is the path of the catalog API after the source (e.g. api/catalog/), not "<xsl:value-of select="$catalogPath"/>".</xsl:message>
+      </xsl:if>
+      <xsl:if test="$refProperty = ''">
+         <xsl:message terminate="yes">repository-connector.json: sourceConfig "refProperty" can't be empty.</xsl:message>
+      </xsl:if>
+
       <repositoryConnector source="{$source}" authentication="{$authentication}">
-         <xsl:for-each select="sort(map:keys($sourceConfig)[not(. = ('source', 'authentication'))])">
+         <!-- every other sourceConfig entry is a header, written in camelCase: contentType -> Content-Type -->
+         <xsl:for-each select="sort(map:keys($sourceConfig)[not(. = ('source', 'authentication', 'catalogPath', 'refProperty'))])">
             <xsl:variable name="name" select="."/>
             <xsl:if test="not($sourceConfig($name) instance of xs:string) or not(matches($name, '^[A-Za-z0-9!#$%&amp;''*+.^_`|~-]+$'))">
-               <xsl:message terminate="yes">repository-connector.json: sourceConfig "<xsl:value-of select="$name"/>" must be a header name with a text value.</xsl:message>
+               <xsl:message terminate="yes">repository-connector.json: sourceConfig "<xsl:value-of select="$name"/>" must be a header name (in camelCase, e.g. contentType) with a text value.</xsl:message>
             </xsl:if>
-            <header name="{$name}" value="{$sourceConfig($name)}"/>
+            <xsl:variable name="header" select="string-join(for $part in tokenize(replace($name, '([a-z0-9])([A-Z])', '$1-$2'), '-')
+                  return upper-case(substring($part, 1, 1)) || substring($part, 2), '-')"/>
+            <header name="{$header}" value="{$sourceConfig($name)}"/>
          </xsl:for-each>
-
-         <xsl:if test="exists($config?backstage)">
-            <xsl:variable name="backstage" select="$config?backstage"/>
-            <xsl:if test="not($backstage instance of map(*))">
-               <xsl:message terminate="yes">repository-connector.json: "backstage" must be an object, e.g. { "catalogPath": "api/catalog/", "webUrl": "http://127.0.0.1:3000/" }.</xsl:message>
-            </xsl:if>
-            <xsl:for-each select="map:keys($backstage)[not(. = ('catalogPath', 'webUrl', 'refProperty', 'description'))]">
-               <xsl:message terminate="yes">repository-connector.json: "backstage" has an unknown key "<xsl:value-of select="."/>". Use "catalogPath", "webUrl" and "refProperty".</xsl:message>
-            </xsl:for-each>
-            <xsl:for-each select="('catalogPath', 'webUrl', 'refProperty')">
-               <xsl:if test="exists($backstage(.)) and not($backstage(.) instance of xs:string)">
-                  <xsl:message terminate="yes">repository-connector.json: "backstage" "<xsl:value-of select="."/>" must be text.</xsl:message>
-               </xsl:if>
-            </xsl:for-each>
-            <xsl:variable name="catalogPath" select="if (exists($backstage?catalogPath)) then normalize-space($backstage?catalogPath) else 'api/catalog/'"/>
-            <xsl:variable name="webUrl" select="normalize-space(string($backstage?webUrl))"/>
-            <xsl:variable name="refProperty" select="if (exists($backstage?refProperty)) then normalize-space($backstage?refProperty) else 'backstage-ref'"/>
-            <xsl:if test="matches($catalogPath, '^[a-zA-Z]+:') or contains($catalogPath, ' ')">
-               <xsl:message terminate="yes">repository-connector.json: "backstage" "catalogPath" is the path after the source (e.g. api/catalog/), not "<xsl:value-of select="$catalogPath"/>".</xsl:message>
-            </xsl:if>
-            <xsl:if test="$webUrl != '' and not(matches($webUrl, '^https?://[^/\s]+'))">
-               <xsl:message terminate="yes">repository-connector.json: "backstage" "webUrl" must be an http(s) URL such as http://127.0.0.1:3000/, not "<xsl:value-of select="$webUrl"/>".</xsl:message>
-            </xsl:if>
-            <xsl:if test="$refProperty = ''">
-               <xsl:message terminate="yes">repository-connector.json: "backstage" "refProperty" can't be empty.</xsl:message>
-            </xsl:if>
-            <backstage catalogPath="{replace($catalogPath, '^/+', '') || (if ($catalogPath = '' or ends-with($catalogPath, '/')) then '' else '/')}"
-                  webUrl="{if ($webUrl = '' or ends-with($webUrl, '/')) then $webUrl else $webUrl || '/'}"
-                  refProperty="{$refProperty}"/>
-         </xsl:if>
+         <catalog catalogPath="{replace($catalogPath, '^/+', '') || (if ($catalogPath = '' or ends-with($catalogPath, '/')) then '' else '/')}"
+               refProperty="{$refProperty}"/>
 
          <xsl:for-each select="$config?sync?*">
             <xsl:variable name="i" select="position()"/>

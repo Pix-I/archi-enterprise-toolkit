@@ -40,9 +40,8 @@ final class BackstageRun {
             RepositoryConnector connector = RepositoryConnector.load();
             Backstage.Config config = Backstage.loadConfig();
             if(connector == null || config == null) {
-                MessageDialog.openInformation(shell, title, "Backstage is not configured: add a \"backstage\" section to "
-                        + "config/connectors/repository-connector.json, e.g.\n\n"
-                        + "\"backstage\": { \"catalogPath\": \"api/catalog/\", \"webUrl\": \"http://127.0.0.1:3000/\" }\n\nand rebuild the plugin.");
+                MessageDialog.openInformation(shell, title, "No repository connector is configured (config/connectors/repository-connector.json): "
+                        + "its \"source\" is the Backstage to read.");
                 return null;
             }
             return new Backstage(connector, config);
