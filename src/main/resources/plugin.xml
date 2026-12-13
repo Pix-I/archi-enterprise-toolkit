@@ -84,6 +84,14 @@
             id="com.pixlabs.archi.enterprisetoolkit.backstageCatalog"
             name="%backstageCatalog.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.newTypedView"
+            name="%newTypedView.label">
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.newTypedView.type"
+               name="Diagram type"
+               optional="false"/>
+      </command>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.patternsList"
             name="%patternsList.label"/>
       <command
@@ -158,7 +166,7 @@
             id="com.pixlabs.archi.enterprisetoolkit.statusPropertyTester"
             type="java.lang.Object"
             namespace="com.pixlabs.archi.enterprisetoolkit"
-            properties="statusApplicable,accessChannelApplicable"
+            properties="statusApplicable,accessChannelApplicable,inViewsFolder"
             class="com.pixlabs.archi.enterprisetoolkit.model.StatusPropertyTester"/>
       <!-- Model: "inTemplateProject" is true for what belongs to a model saved as patterns.archimate -->
       <propertyTester
@@ -250,6 +258,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
             class="com.pixlabs.archi.enterprisetoolkit.model.PropagatePropertiesHandler"/>
+      <!-- Model: New > (diagram type) in the model tree's Views folder -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.newTypedView"
+            class="com.pixlabs.archi.enterprisetoolkit.model.NewTypedViewHandler"/>
       <!-- Model: Patterns... and Technology stacks... (top menu): the patterns model's templates, Import pastes one on the open view -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.patternsList"
@@ -634,6 +646,26 @@
                </and>
             </visibleWhen>
          </command>
+      </menuContribution>
+
+      <!-- Model tree, right-click > New (Archi's submenu), in the Views folder: one item per diagram type -->
+      <menuContribution
+            locationURI="popup:com.archimatetool.editor.treeModelView.new_menu?after=com.archimatetool.editor.treeModelView.new_items">
+         <dynamic
+               id="com.pixlabs.archi.enterprisetoolkit.newTypedView.items"
+               class="com.pixlabs.archi.enterprisetoolkit.model.NewTypedViewMenuItems">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="newTypedView" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.inViewsFolder" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </dynamic>
       </menuContribution>
 
       <!-- Right-click on a view: Archi Toolbox submenu. Applies to the selected

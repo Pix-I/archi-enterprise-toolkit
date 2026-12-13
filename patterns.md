@@ -283,5 +283,12 @@ same places and with the same look, whether the view is a copy of another view o
 
 It is part of the Generate step: Edit > Undo removes it with the view.
 
+The template also frames views created by hand: in the model tree, right-click the Views
+folder (or a folder or view in it) > **New** lists the diagram types after Archi's own
+entries. Each creates a view named after the type (its name edited in place, as Archi's
+New > ArchiMate View does), with its `diagramType` property and the type's view template
+drawn on it, in that folder. A type without a view template gives an empty view with the
+property. Edit > Undo removes the view and the elements its frame created.
+
 The sample *Technical frame* (diagram type Technical Architecture Diagram) draws a note and
 the Internet, DMZ and LAN networks, linked by associations.

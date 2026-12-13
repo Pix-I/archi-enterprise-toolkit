@@ -446,3 +446,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   a new element that fits the stack's matching rules (its type, asked when the stack fits several, and each rule as a
   property, a value picked for a rule listing several), named as asked, added to the model and drawn on the open view;
   the stack isn't drawn. The Patterns window only has Apply template.
+* New view of a diagram type (model): in the model tree, right-click the Views folder (or a folder or view in it) >
+  New lists the diagram types of `diagram-types.json` after Archi's own entries. Each creates a view named after the
+  type, with its `diagramType` property and the type's view template (patterns model, `template = view`) drawn on it,
+  selected with its name edited in place, in one undo step. Archi's own New > ArchiMate View stays.

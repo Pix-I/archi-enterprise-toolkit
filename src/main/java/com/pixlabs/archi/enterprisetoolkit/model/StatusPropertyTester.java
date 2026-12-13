@@ -16,6 +16,7 @@ public class StatusPropertyTester extends PropertyTester {
         return switch(property) {
             case "statusApplicable" -> StatusProperty.get().elementOf(receiver) != null;
             case "accessChannelApplicable" -> StatusProperty.accessChannel().elementOf(receiver) != null;
+            case "inViewsFolder" -> NewTypedView.viewsFolderOf(receiver) != null;
             default -> false;
         };
     }
