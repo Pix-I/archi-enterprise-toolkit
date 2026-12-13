@@ -132,7 +132,9 @@ public class GenerateHandler extends AbstractHandler {
             name = type.name();
         }
         // built before asking, so a missing required property stops it straight away
-        ViewGenerator.Generated generated = ViewGenerator.build(name, type.name(), generation == null ? null : context.source(), generation,
+        ViewGenerator.Generated generated;
+        try {
+        generated = ViewGenerator.build(name, type.name(), generation == null ? null : context.source(), generation,
                 context.selected(), new ViewGenerator.StackChooser() {
                     @Override
                     public Patterns.Stack choose(com.archimatetool.model.IArchimateElement element, List<Patterns.Stack> fitting) {
@@ -144,6 +146,10 @@ public class GenerateHandler extends AbstractHandler {
                         return GenerateHandler.choosePattern(shell, TITLE + " " + type.name(), relationship, fitting);
                     }
                 });
+        }
+        catch(java.util.concurrent.CancellationException ex) {
+            return null; // cancelled at a technology stack change: nothing generated
+        }
         if(!generated.complete()) {
             List<String> missing = generated.missing();
             String list = String.join("\n", missing.subList(0, Math.min(20, missing.size())))

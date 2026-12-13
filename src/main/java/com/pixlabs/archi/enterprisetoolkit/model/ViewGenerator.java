@@ -194,6 +194,9 @@ public final class ViewGenerator {
                         }
                     }
                 }
+                catch(java.util.concurrent.CancellationException ex) {
+                    throw ex;
+                }
                 catch(Exception ex) {
                     notes.add("The technology stacks could not be applied: " + ex.getMessage());
                 }
@@ -222,6 +225,9 @@ public final class ViewGenerator {
                             apply.applyPattern(relationship, pattern, Patterns.root(pattern));
                         }
                     }
+                }
+                catch(java.util.concurrent.CancellationException ex) {
+                    throw ex;
                 }
                 catch(Exception ex) {
                     notes.add("The patterns could not be applied: " + ex.getMessage());

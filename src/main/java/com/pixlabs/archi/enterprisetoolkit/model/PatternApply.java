@@ -111,6 +111,7 @@ public final class PatternApply {
             }
         }
         PatternApply planner = new PatternApply(pattern, patternView, model);
+        APPLYING.set("the pattern \"" + pattern.name() + "\"");
         planner.start();
         for(IArchimateRelationship relationship : relationships) {
             planner.apply(relationship);
@@ -120,6 +121,7 @@ public final class PatternApply {
                 planner.edits.add(colour);
             }
         }
+        APPLYING.remove();
         return new Planned(new EditsCommand("Apply pattern " + pattern.name(), planner.edits), planner.view,
                 List.copyOf(planner.done), List.copyOf(planner.skipped));
     }
@@ -332,6 +334,43 @@ public final class PatternApply {
     private record Added(IArchimateRelationship relationship, IArchimateConcept from, IArchimateConcept to) {
     }
 
+    /** What to do when applying a template would change an element's technology-stack. */
+    public enum StackChoice { APPLY, KEEP, CANCEL }
+
+    /** Decides on a technology-stack change; Cancel stops the whole apply (a CancellationException). */
+    public interface StackGuard {
+        StackChoice decide(IArchimateConcept element, String oldValue, String newValue, String template, String end);
+    }
+
+    /** Asks in a warning window when Archi's UI is there; applies the change otherwise (e.g. in tests). */
+    public static volatile StackGuard guard = PatternApply::ask;
+
+    /** The template being applied, e.g. the pattern "Postgres", for the warning (set by whoever applies one). */
+    static final ThreadLocal<String> APPLYING = new ThreadLocal<>();
+
+    /** Whether the property key is the technology stack (case, spaces, dashes and underscores ignored). */
+    static boolean isTechnologyStack(String key) {
+        return key != null && key.toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s_-]", "").equals("technologystack");
+    }
+
+    private static StackChoice ask(IArchimateConcept element, String oldValue, String newValue, String template, String end) {
+        org.eclipse.swt.widgets.Display display = org.eclipse.swt.widgets.Display.getCurrent();
+        if(display == null || display.getActiveShell() == null && display.getShells().length == 0) {
+            return StackChoice.APPLY;
+        }
+        org.eclipse.swt.widgets.Shell shell = display.getActiveShell() != null ? display.getActiveShell() : display.getShells()[0];
+        String what = template == null || template.isBlank() ? "the template" : template;
+        int answer = new org.eclipse.jface.dialogs.MessageDialog(shell, "Technology stack change", null,
+                "Applying " + what + " would change the technology stack of " + RuleFixes.label(element) + " ("
+                + RuleFixes.type(element.eClass()) + ")\n\n    from \"" + oldValue + "\"\n    to \"" + newValue + "\"\n\n"
+                + "The template's " + end + " carries technology-stack = " + newValue + ", and the properties of a template's "
+                + "{source} and {target} are copied onto the elements they stand for. If that value only describes the "
+                + "template, remove it from its " + end + " in the patterns model.\n\n"
+                + "Apply the change, keep \"" + oldValue + "\" (the template is still applied), or cancel (nothing is applied)?",
+                org.eclipse.jface.dialogs.MessageDialog.WARNING, 1, "Apply the change", "Keep \"" + oldValue + "\"", "Cancel").open();
+        return answer == 0 ? StackChoice.APPLY : answer == 1 ? StackChoice.KEEP : StackChoice.CANCEL;
+    }
+
     /**
      * Copies the template element's properties ({source}'s or {target}'s) onto the real
      * element, placeholders filled: added when missing, the value replaced when it differs.
@@ -347,7 +386,8 @@ public final class PatternApply {
             String value = ends.fill(property.getValue() == null ? "" : property.getValue());
             IProperty existing = null;
             for(IProperty p : into.getProperties()) {
-                if(key.equals(p.getKey() == null ? "" : p.getKey().strip())) {
+                // the technology stack is found however its key is written (Technology stack, technology-stack...)
+                if(key.equals(p.getKey() == null ? "" : p.getKey().strip()) || isTechnologyStack(key) && isTechnologyStack(p.getKey())) {
                     existing = p;
                     break;
                 }
@@ -358,6 +398,17 @@ public final class PatternApply {
                 set++;
             }
             else if(!value.equals(existing.getValue())) {
+                if(isTechnologyStack(key) && existing.getValue() != null && !existing.getValue().isBlank()
+                        && !existing.getValue().strip().equalsIgnoreCase(value.strip())) {
+                    StackChoice choice = guard.decide(into, existing.getValue(), value, APPLYING.get(), name(template));
+                    if(choice == StackChoice.CANCEL) {
+                        throw new java.util.concurrent.CancellationException("Cancelled: the technology stack of "
+                                + RuleFixes.label(into) + " was not to change.");
+                    }
+                    if(choice == StackChoice.KEEP) {
+                        continue;
+                    }
+                }
                 IProperty p = existing;
                 String old = p.getValue();
                 edits.add(new EditsCommand.Edit(() -> p.setValue(value), () -> p.setValue(old)));

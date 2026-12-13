@@ -95,6 +95,8 @@ final class TemplatePaste {
     /** Pastes the template (root: its view or grouping) onto the view; target is null for a technology stack. */
     static Planned plan(IDiagramModelContainer root, IArchimateDiagramModel view, IArchimateElement source, IArchimateElement target) {
         TemplatePaste paste = new TemplatePaste(view, source, target);
+        PatternApply.APPLYING.set((target == null ? "the technology stack \"" : "the pattern \"")
+                + (root instanceof com.archimatetool.model.INameable n ? n.getName() : "") + "\"");
         paste.addEnd(source);
         if(target != null) {
             paste.addEnd(target);

@@ -63,6 +63,9 @@ public class ApplyPatternHandler extends AbstractHandler {
         try {
             planned = PatternApply.plan(pattern, Patterns.root(pattern), relationships);
         }
+        catch(java.util.concurrent.CancellationException ex) {
+            return null; // the user cancelled at a technology stack change: nothing applied
+        }
         catch(Exception ex) {
             ILog.of(ApplyPatternHandler.class).error("Could not apply the pattern " + pattern.name(), ex);
             MessageDialog.openError(shell, TITLE, "Could not apply \"" + pattern.name() + "\":\n" + ex.getMessage());

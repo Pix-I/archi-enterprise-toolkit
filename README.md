@@ -508,3 +508,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Colour applied ends (model): when a pattern or technology stack is applied (Apply pattern, Apply template, Generate),
   the figures of the source turn dark green and those of the target red (white text), undone with the rest; a feature
   flag in Features (on by default, for testing) switches it off.
+* Technology stack change warning (model): when applying a pattern or technology stack (Apply pattern, Apply template,
+  Generate) would change an element's technology-stack to another value, a warning window explains why (the template's
+  {source} or {target} carries that value, and its properties are copied) and asks: Apply the change, Keep the current
+  value (the template is still applied) or Cancel (nothing is applied); the key is found however it is written
+  (Technology stack, technology-stack...).

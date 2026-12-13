@@ -100,6 +100,7 @@ final class StackApply {
 
     /** Applies the template to the element (drawn on the view). */
     void apply(IArchimateElement element, Stack stack, com.archimatetool.model.IDiagramModelContainer template) {
+        PatternApply.APPLYING.set("the technology stack \"" + stack.name() + "\"");
         if(paste(element, null, template, true)) {
             applied.add(stack.name() + " on \"" + name(element) + "\"");
         }
@@ -114,6 +115,7 @@ final class StackApply {
      * where they are).
      */
     void applyPattern(IArchimateRelationship relationship, Patterns.Pattern pattern, com.archimatetool.model.IDiagramModelContainer template) {
+        PatternApply.APPLYING.set("the pattern \"" + pattern.name() + "\"");
         if(relationship.getSource() instanceof IArchimateElement source && relationship.getTarget() instanceof IArchimateElement target
                 && paste(source, target, template, false)) {
             // the pattern goes another way (no connection drawn straight between {source} and

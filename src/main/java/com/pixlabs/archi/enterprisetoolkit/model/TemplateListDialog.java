@@ -293,6 +293,9 @@ final class TemplateListDialog extends Dialog {
                     + (planned.created().isEmpty() ? "" : "\n\nCreated in the model: " + String.join(", ", planned.created()) + ".")
                     + "\n\nEdit > Undo removes it.");
         }
+        catch(java.util.concurrent.CancellationException ex) {
+            // the user cancelled at a technology stack change: nothing pasted
+        }
         catch(RuntimeException ex) {
             ILog.of(TemplateListDialog.class).error("Could not paste " + row.cells()[0], ex);
             MessageDialog.openError(getShell(), kind.title, "Could not paste \"" + row.cells()[0] + "\":\n" + ex.getMessage());
