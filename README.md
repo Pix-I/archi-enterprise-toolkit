@@ -532,3 +532,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   nested instead: the part moves into the whole (below what it holds), the connection leaves the view (the
   relationship stays in the model) and the whole grows to fit, moving its neighbours aside; a part already inside its
   whole is left as it is. Also when Generate runs Prettify, same undo step.
+* Menu moves (model, connectors): Generate > (diagram type) now sits at the top level of the right-click menu, right
+  after Archi's own Generate View For... (on views and in the model tree), instead of inside Archi Toolbox; the
+  Backstage submenu (Load from Backstage, Open in Backstage) is also at the top level of the right-click menu.

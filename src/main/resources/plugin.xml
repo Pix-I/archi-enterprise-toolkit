@@ -693,6 +693,116 @@
 
       <!-- Right-click on a view: Archi Toolbox submenu. Applies to the selected
            elements, or to every element when the view background is clicked -->
+      <!-- Generate: at the top level of the right-click menu, next to Archi's Generate View For... -->
+      <menuContribution
+            locationURI="popup:ArchimateDiagramEditorContextMenuProvider?after=com.archimatetool.action.generateView">
+         <!-- Generate: a view of a diagram type connected to this view's diagramType -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.generate.diagram"
+               label="%generate.label">
+            <visibleWhen checkEnabled="false">
+               <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="generate" forcePluginActivation="true"/>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.generate.diagram.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.GenerateMenuItems"/>
+         </menu>
+      </menuContribution>
+      <menuContribution
+            locationURI="popup:com.archimatetool.editor.treeModelView?before=append_extensions">
+         <!-- Generate: a view of a diagram type, from the selected view or empty -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.generate.tree"
+               label="%generate.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="generate" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="or">
+                        <or>
+                           <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
+                           <instanceof value="com.archimatetool.model.IFolder"/>
+                           <instanceof value="com.archimatetool.model.IArchimateModel"/>
+                        </or>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.generate.tree.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.GenerateMenuItems"/>
+         </menu>
+      </menuContribution>
+      <!-- Backstage: at the top level of the right-click menu (views and model tree) -->
+      <menuContribution
+            locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=group_properties">
+         <!-- Backstage: Load from Backstage (components, interfaces, views, folders), Open in Backstage -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.backstage.diagram"
+               label="%backstage.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.backstageLoadable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.loadFromBackstage"
+                  label="%loadFromBackstage.label"
+                  style="push"/>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.openInBackstage"
+                  label="%openInBackstage.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.backstageElement" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </visibleWhen>
+            </command>
+         </menu>
+      </menuContribution>
+      <menuContribution
+            locationURI="popup:com.archimatetool.editor.treeModelView?after=additions">
+         <!-- Backstage: Load from Backstage (components, interfaces, views, folders), Open in Backstage -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.backstage.tree"
+               label="%backstage.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.backstageLoadable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.loadFromBackstage"
+                  label="%loadFromBackstage.label"
+                  style="push"/>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.openInBackstage"
+                  label="%openInBackstage.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.backstageElement" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </visibleWhen>
+            </command>
+         </menu>
+      </menuContribution>
       <menuContribution
             locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=group_properties">
          <menu
@@ -722,37 +832,6 @@
                   </and>
                </visibleWhen>
             </command>
-            <!-- Backstage: Load from Backstage (components, interfaces, views, folders), Open in Backstage -->
-            <menu
-                  id="com.pixlabs.archi.enterprisetoolkit.backstage.diagram"
-                  label="%backstage.label">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <iterate ifEmpty="false" operator="or">
-                           <test property="com.pixlabs.archi.enterprisetoolkit.backstageLoadable" forcePluginActivation="true"/>
-                        </iterate>
-                     </with>
-                  </and>
-               </visibleWhen>
-               <command
-                     commandId="com.pixlabs.archi.enterprisetoolkit.loadFromBackstage"
-                     label="%loadFromBackstage.label"
-                     style="push"/>
-               <command
-                     commandId="com.pixlabs.archi.enterprisetoolkit.openInBackstage"
-                     label="%openInBackstage.label"
-                     style="push">
-                  <visibleWhen checkEnabled="false">
-                     <with variable="activeMenuSelection">
-                        <iterate ifEmpty="false" operator="or">
-                           <test property="com.pixlabs.archi.enterprisetoolkit.backstageElement" forcePluginActivation="true"/>
-                        </iterate>
-                     </with>
-                  </visibleWhen>
-               </command>
-            </menu>
             <separator name="group1" visible="true"/>
             <!-- Validate: the view's connections against a diagram type in config/model/rules/ -->
             <menu
@@ -764,17 +843,6 @@
                <dynamic
                      id="com.pixlabs.archi.enterprisetoolkit.validate.diagram.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
-            </menu>
-            <!-- Generate: a view of a diagram type connected to this view's diagramType -->
-            <menu
-                  id="com.pixlabs.archi.enterprisetoolkit.generate.diagram"
-                  label="%generate.label">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="generate" forcePluginActivation="true"/>
-               </visibleWhen>
-               <dynamic
-                     id="com.pixlabs.archi.enterprisetoolkit.generate.diagram.items"
-                     class="com.pixlabs.archi.enterprisetoolkit.model.GenerateMenuItems"/>
             </menu>
             <!-- Check properties: incompatible property combinations (config/model/incompatible-properties.json) -->
             <command
@@ -954,37 +1022,6 @@
                   </and>
                </visibleWhen>
             </command>
-            <!-- Backstage: Load from Backstage (components, interfaces, views, folders), Open in Backstage -->
-            <menu
-                  id="com.pixlabs.archi.enterprisetoolkit.backstage.tree"
-                  label="%backstage.label">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <iterate ifEmpty="false" operator="or">
-                           <test property="com.pixlabs.archi.enterprisetoolkit.backstageLoadable" forcePluginActivation="true"/>
-                        </iterate>
-                     </with>
-                  </and>
-               </visibleWhen>
-               <command
-                     commandId="com.pixlabs.archi.enterprisetoolkit.loadFromBackstage"
-                     label="%loadFromBackstage.label"
-                     style="push"/>
-               <command
-                     commandId="com.pixlabs.archi.enterprisetoolkit.openInBackstage"
-                     label="%openInBackstage.label"
-                     style="push">
-                  <visibleWhen checkEnabled="false">
-                     <with variable="activeMenuSelection">
-                        <iterate ifEmpty="false" operator="or">
-                           <test property="com.pixlabs.archi.enterprisetoolkit.backstageElement" forcePluginActivation="true"/>
-                        </iterate>
-                     </with>
-                  </visibleWhen>
-               </command>
-            </menu>
             <separator name="group1" visible="true"/>
             <!-- Validate: ArchiMate views and folders of views, against a diagram type -->
             <menu
@@ -1006,29 +1043,6 @@
                <dynamic
                      id="com.pixlabs.archi.enterprisetoolkit.validate.tree.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
-            </menu>
-            <!-- Generate: a view of a diagram type, from the selected view or empty -->
-            <menu
-                  id="com.pixlabs.archi.enterprisetoolkit.generate.tree"
-                  label="%generate.label">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="generate" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <count value="1"/>
-                        <iterate ifEmpty="false" operator="or">
-                           <or>
-                              <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
-                              <instanceof value="com.archimatetool.model.IFolder"/>
-                              <instanceof value="com.archimatetool.model.IArchimateModel"/>
-                           </or>
-                        </iterate>
-                     </with>
-                  </and>
-               </visibleWhen>
-               <dynamic
-                     id="com.pixlabs.archi.enterprisetoolkit.generate.tree.items"
-                     class="com.pixlabs.archi.enterprisetoolkit.model.GenerateMenuItems"/>
             </menu>
             <!-- Check properties: incompatible property combinations (config/model/incompatible-properties.json) -->
             <command
