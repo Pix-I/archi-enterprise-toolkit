@@ -437,3 +437,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Lists in matching rules (model): a technology-stack rule or a generate `"when"` value can be a comma-separated list
   meaning any of them, e.g. `access-channel = customer, employee` fits an element with customer or employee (case
   ignored, access channel specifications per item). Connection rules keep their JSON arrays for this.
+* Import template and Apply template (model): the Patterns and Technology stacks windows have two buttons instead of
+  Import. Import template pastes the template around new elements: for a stack, a new `{source}` with the stack's
+  matching rules as properties (its name asked, its type when the stack fits several, and a value for each rule
+  listing several); for a pattern, a new `{source}` and `{target}`. Apply template (or double-click) does what Import
+  did: the template around elements picked in the model, or named.

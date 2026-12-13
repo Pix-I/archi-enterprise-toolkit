@@ -30,7 +30,7 @@ public final class Features {
         GENERATE("generate", "Generate", "Model", "Archi Toolbox > Generate > (diagram type): creates a view of that type, built from the selected view by config/model/generate/, or empty"),
         CHECK_PROPERTIES("checkProperties", "Check properties", "Model", "Archi Toolbox > Check properties (incompatible properties)"),
         FRAMEWORKS("frameworks", "Apply frameworks", "Model", "Archi Toolbox > Apply frameworks (zones from frameworks.json)"),
-        PATTERNS("patterns", "Apply pattern", "Model", "Archi Toolbox > Apply pattern > (pattern): draws the selected relationships' pattern on the technological view; menu bar > Patterns... / Technology stacks...: lists them, Import pastes one on the open view"),
+        PATTERNS("patterns", "Apply pattern", "Model", "Archi Toolbox > Apply pattern > (pattern): draws the selected relationships' pattern on the technological view; menu bar > Patterns... / Technology stacks...: lists them, Import template / Apply template paste one on the open view"),
         INIT_FOLDER("initFolder", "Init folder", "Model", "Archi Toolbox > Init folder on folders: creates the folders of init-folder.json"),
         PROPAGATE_PROPERTIES("propagateProperties", "Propagate properties", "Model", "Archi Toolbox > Propagate properties: passes properties down the chain of connected elements (property-propagation.json)"),
         DUPLICATE_NAMES("duplicateNames", "Duplicate names", "Model", "Merge offer after a rename, and Archi Toolbox > Find duplicates"),

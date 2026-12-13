@@ -24,6 +24,7 @@ import org.eclipse.swt.widgets.Text;
 
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IArchimatePackage;
 import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IDiagramModelContainer;
@@ -49,11 +50,19 @@ final class TemplateListDialog extends Dialog {
         }
     }
 
-    /** One row: what it shows, and what Import pastes. */
-    record Row(String[] cells, IDiagramModelContainer root, EClass sourceType, EClass targetType) {
+    /**
+     * One row: what it shows, and what it pastes; for a technology stack, the element types it
+     * fits and its matching rules (what Import template gives the new element).
+     */
+    record Row(String[] cells, IDiagramModelContainer root, EClass sourceType, EClass targetType, List<EClass> types, List<Patterns.Match> rules) {
+
+        Row(String[] cells, IDiagramModelContainer root, EClass sourceType, EClass targetType) {
+            this(cells, root, sourceType, targetType, sourceType == null ? List.of() : List.of(sourceType), List.of());
+        }
     }
 
     private static final int IMPORT = IDialogConstants.CLIENT_ID + 1;
+    private static final int APPLY = IDialogConstants.CLIENT_ID + 2;
 
     private final Kind kind;
     private final List<Row> rows;
@@ -82,13 +91,16 @@ final class TemplateListDialog extends Dialog {
         }
         else {
             for(Patterns.Stack s : Patterns.stacks()) {
-                List<String> types = new ArrayList<>();
+                List<EClass> types = new ArrayList<>();
                 for(String t : s.types()) {
-                    types.add(label(type(t)));
+                    if(type(t) != null) {
+                        types.add(type(t));
+                    }
                 }
-                types.sort(null);
-                result.add(new Row(new String[] {s.name(), String.join(", ", types), rule(s, "technology-stack"), rule(s, StatusProperty.accessChannel().propertyName())},
-                        Patterns.root(s), type(s.sourceType()), null));
+                types.sort((a, b) -> label(a).compareToIgnoreCase(label(b)));
+                List<String> labels = types.stream().map(TemplateListDialog::label).toList();
+                result.add(new Row(new String[] {s.name(), String.join(", ", labels), rule(s, "technology-stack"), rule(s, StatusProperty.accessChannel().propertyName())},
+                        Patterns.root(s), type(s.sourceType()), null, List.copyOf(types), s.match()));
             }
         }
         return result;
@@ -138,9 +150,9 @@ final class TemplateListDialog extends Dialog {
         area.setLayout(new GridLayout(1, false));
         Label note = new Label(area, SWT.WRAP);
         note.setText(view == null
-                ? "Open a view to import into: Import pastes the selected template onto the open view."
-                : "Import pastes the selected template onto \"" + view.getName() + "\", below what it holds, asking which elements are {source}"
-                        + (kind == Kind.PATTERNS ? " and {target}." : "."));
+                ? "Open a view to paste into: Import template and Apply template paste the selected template onto the open view."
+                : "Pasted onto \"" + view.getName() + "\", below what it holds. Import template: around new element(s)"
+                        + (kind == Kind.STACKS ? " matching the stack's rules" : "") + ". Apply template: around elements you pick (or name).");
         note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
         search = new Text(area, SWT.SEARCH | SWT.ICON_SEARCH | SWT.ICON_CANCEL);
         search.setMessage("Search");
@@ -160,7 +172,7 @@ final class TemplateListDialog extends Dialog {
             column.setWidth(widths[i]);
         }
         table.addListener(SWT.Selection, e -> update());
-        table.addListener(SWT.DefaultSelection, e -> importSelected());
+        table.addListener(SWT.DefaultSelection, e -> applySelected());
         fill();
         return area;
     }
@@ -181,14 +193,17 @@ final class TemplateListDialog extends Dialog {
     }
 
     private void update() {
-        if(getButton(IMPORT) != null) {
-            getButton(IMPORT).setEnabled(view != null && table.getSelectionIndex() >= 0);
+        for(int id : new int[] {IMPORT, APPLY}) {
+            if(getButton(id) != null) {
+                getButton(id).setEnabled(view != null && table.getSelectionIndex() >= 0);
+            }
         }
     }
 
     @Override
     protected void createButtonsForButtonBar(Composite parent) {
-        createButton(parent, IMPORT, "Import", false);
+        createButton(parent, IMPORT, "Import template", false);
+        createButton(parent, APPLY, "Apply template", false);
         createButton(parent, IDialogConstants.CLOSE_ID, IDialogConstants.CLOSE_LABEL, true);
         update();
     }
@@ -198,6 +213,9 @@ final class TemplateListDialog extends Dialog {
         if(buttonId == IMPORT) {
             importSelected();
         }
+        else if(buttonId == APPLY) {
+            applySelected();
+        }
         else if(buttonId == IDialogConstants.CLOSE_ID) {
             close();
         }
@@ -206,7 +224,30 @@ final class TemplateListDialog extends Dialog {
         }
     }
 
+    /** Import template: new element(s) for {source} (and {target}), a stack's with its rules, the template around them. */
     private void importSelected() {
+        int index = table.getSelectionIndex();
+        if(view == null || index < 0) {
+            return;
+        }
+        Row row = shown.get(index);
+        TemplateNewDialog dialog = new TemplateNewDialog(getShell(), row);
+        if(dialog.open() != OK) {
+            return;
+        }
+        IArchimateElement source = (IArchimateElement)IArchimateFactory.eINSTANCE.create(dialog.sourceType());
+        source.setName(dialog.sourceName());
+        dialog.properties().forEach((key, value) -> source.getProperties().add(IArchimateFactory.eINSTANCE.createProperty(key, value)));
+        IArchimateElement target = null;
+        if(row.targetType() != null) {
+            target = (IArchimateElement)IArchimateFactory.eINSTANCE.create(row.targetType());
+            target.setName(dialog.targetName());
+        }
+        paste(row, source, target);
+    }
+
+    /** Apply template: the template around elements picked in the model (or named, then created). */
+    private void applySelected() {
         int index = table.getSelectionIndex();
         if(view == null || index < 0) {
             return;
@@ -216,10 +257,14 @@ final class TemplateListDialog extends Dialog {
         if(ends.open() != OK) {
             return;
         }
+        IArchimateElement source = TemplatePaste.end(view.getArchimateModel(), row.sourceType(), ends.sourceName());
+        IArchimateElement target = row.targetType() == null ? null
+                : TemplatePaste.end(view.getArchimateModel(), row.targetType(), ends.targetName());
+        paste(row, source, target);
+    }
+
+    private void paste(Row row, IArchimateElement source, IArchimateElement target) {
         try {
-            IArchimateElement source = TemplatePaste.end(view.getArchimateModel(), row.sourceType(), ends.sourceName());
-            IArchimateElement target = row.targetType() == null ? null
-                    : TemplatePaste.end(view.getArchimateModel(), row.targetType(), ends.targetName());
             TemplatePaste.Planned planned = TemplatePaste.plan(row.root(), view, source, target);
             if(view.getArchimateModel().getAdapter(CommandStack.class) instanceof CommandStack stack) {
                 stack.execute(planned.command());
@@ -232,8 +277,8 @@ final class TemplateListDialog extends Dialog {
                     + "\n\nEdit > Undo removes it.");
         }
         catch(RuntimeException ex) {
-            ILog.of(TemplateListDialog.class).error("Could not import " + row.cells()[0], ex);
-            MessageDialog.openError(getShell(), kind.title, "Could not import \"" + row.cells()[0] + "\":\n" + ex.getMessage());
+            ILog.of(TemplateListDialog.class).error("Could not paste " + row.cells()[0], ex);
+            MessageDialog.openError(getShell(), kind.title, "Could not paste \"" + row.cells()[0] + "\":\n" + ex.getMessage());
         }
     }
 }
