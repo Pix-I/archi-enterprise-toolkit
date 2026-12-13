@@ -19,6 +19,7 @@ import com.archimatetool.model.IDiagramModelArchimateConnection;
 import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IDiagramModelConnection;
 import com.archimatetool.model.IDiagramModelContainer;
+import com.archimatetool.model.IDiagramModelNote;
 import com.archimatetool.model.IDiagramModelObject;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.ViewGeometry;
@@ -45,7 +46,7 @@ public final class ZoneRationalizer {
     static final int TOP = 40;
 
     /** What was done on the views (all zero when nothing was drawn twice). */
-    public record Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown) {
+    public record Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown, int notes) {
         public boolean changed() {
             return !edits.isEmpty();
         }
@@ -60,7 +61,7 @@ public final class ZoneRationalizer {
         for(IArchimateDiagramModel view : views) {
             planner.view(view);
         }
-        return new Result(planner.edits, planner.zones, planner.removed, planner.moved, planner.reattached, planner.dropped, planner.grown.size());
+        return new Result(planner.edits, planner.zones, planner.removed, planner.moved, planner.reattached, planner.dropped, planner.grown.size(), planner.notesPlaced);
     }
 
     private static final class Planner {
@@ -82,6 +83,10 @@ public final class ZoneRationalizer {
         final List<IDiagramModelConnection> connections = new ArrayList<>();
         final Map<IDiagramModelConnection, IConnectable[]> ends = new HashMap<>();
         final Set<IDiagramModelConnection> droppedConnections = new HashSet<>();
+        /** Status notes put back in their corner, moved to a kept figure or removed. */
+        int notesPlaced;
+        /** The figure kept for each element merged. */
+        final Map<EObject, IDiagramModelArchimateObject> keptFor = new HashMap<>();
 
         void view(IArchimateDiagramModel view) {
             // the figures of each element, in the order they are drawn (outer ones first)
@@ -115,6 +120,7 @@ public final class ZoneRationalizer {
                 }
                 fitAll(view);
             }
+            statusNotes(view);
         }
 
         /** Keeps the outermost, top-left figure of the element and folds the others into it. */
@@ -126,6 +132,7 @@ public final class ZoneRationalizer {
                     .orElseThrow();
             Set<IDiagramModelArchimateObject> others = new HashSet<>(figures);
             others.remove(kept);
+            keptFor.put(kept.getArchimateElement(), kept);
             zones++;
 
             // what the kept zone holds, then what the others hold (a duplicate nested in another
@@ -225,6 +232,81 @@ public final class ZoneRationalizer {
                 gone.add(figure);
                 removed++;
             }
+        }
+
+        /**
+         * Puts every status note of the view in its element's top-left corner, at its size and
+         * drawn above what the figure holds. A note on a figure merged away goes to the kept
+         * figure when that one has none; a second note on a figure, or a note not on its
+         * element's figure, is removed.
+         */
+        void statusNotes(IArchimateDiagramModel view) {
+            List<IDiagramModelNote> notes = new ArrayList<>();
+            for(var it = view.eAllContents(); it.hasNext();) {
+                if(it.next() instanceof IDiagramModelNote note && StatusNotes.isStatusNote(note)) {
+                    notes.add(note);
+                }
+            }
+            Set<IDiagramModelContainer> claimed = new HashSet<>();
+            List<IDiagramModelNote> homeless = new ArrayList<>();
+            // first the notes on their own figure, kept
+            for(IDiagramModelNote note : notes) {
+                IDiagramModelContainer parent = parent(note);
+                if(!removedEnd(note) && ownFigure(note, parent) && claimed.add(parent)) {
+                    if(corner(note, parent)) {
+                        notesPlaced++;
+                    }
+                }
+                else {
+                    homeless.add(note);
+                }
+            }
+            // then the others: to the kept figure of their element when it has none, else removed
+            for(IDiagramModelNote note : homeless) {
+                IDiagramModelArchimateObject kept = keptFor.get(elementOf(note));
+                if(kept != null && !gone.contains(kept) && claimed.add(kept)) {
+                    move(note, kept, StatusNotes.INSET, StatusNotes.INSET, StatusNotes.SIZE, StatusNotes.SIZE);
+                    notesPlaced++;
+                }
+                else if(!removedEnd(note)) {
+                    remove(note);
+                    gone.add(note);
+                    notesPlaced++;
+                }
+            }
+        }
+
+        /** The element the note is for: its statusNoteFor id, else the element of the figure it is on (as drawn). */
+        private EObject elementOf(IDiagramModelNote note) {
+            String id = StatusNotes.elementOf(note);
+            if(note.eContainer() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null
+                    && (id == null || id.equals(figure.getArchimateElement().getId()))) {
+                return figure.getArchimateElement();
+            }
+            for(EObject element : keptFor.keySet()) {
+                if(element instanceof com.archimatetool.model.IIdentifier i && i.getId().equals(id)) {
+                    return element;
+                }
+            }
+            return null;
+        }
+
+        private static boolean ownFigure(IDiagramModelNote note, IDiagramModelContainer parent) {
+            String id = StatusNotes.elementOf(note);
+            return parent instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null
+                    && (id == null || id.equals(figure.getArchimateElement().getId()));
+        }
+
+        /** In the top-left corner, at its size, last of the figure's children (drawn on top). */
+        private boolean corner(IDiagramModelNote note, IDiagramModelContainer parent) {
+            Rectangle b = rect(note);
+            List<IDiagramModelObject> held = children(parent);
+            boolean onTop = !held.isEmpty() && held.get(held.size() - 1) == note && parent.getChildren().get(parent.getChildren().size() - 1) == note;
+            if(b.x != StatusNotes.INSET || b.y != StatusNotes.INSET || b.width != StatusNotes.SIZE || b.height != StatusNotes.SIZE || !onTop) {
+                move(note, parent, StatusNotes.INSET, StatusNotes.INSET, StatusNotes.SIZE, StatusNotes.SIZE);
+                return true;
+            }
+            return false;
         }
 
         /** Every figure of the view holding figures grows to fit them, the deepest first. */

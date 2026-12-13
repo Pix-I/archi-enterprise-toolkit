@@ -62,7 +62,7 @@ public class RationalizeZonesHandler extends AbstractHandler {
         for(IArchimateDiagramModel view : views) {
             byModel.computeIfAbsent(view.getArchimateModel(), m -> new ArrayList<>()).add(view);
         }
-        int zones = 0, removed = 0, moved = 0, reattached = 0, dropped = 0, grown = 0;
+        int zones = 0, removed = 0, moved = 0, reattached = 0, dropped = 0, grown = 0, notes = 0;
         for(var entry : byModel.entrySet()) {
             ZoneRationalizer.Result result = ZoneRationalizer.plan(entry.getValue());
             if(!result.changed()) {
@@ -81,10 +81,13 @@ public class RationalizeZonesHandler extends AbstractHandler {
             reattached += result.reattached();
             dropped += result.dropped();
             grown += result.grown();
+            notes += result.notes();
         }
         String on = views.size() == 1 ? "this view" : "these views";
+        String notesLine = notes > 0 ? "- " + notes + " status note" + (notes == 1 ? "" : "s") + " put back in their element's top-left corner\n" : "";
         if(zones == 0) {
-            MessageDialog.openInformation(shell, TITLE, "Nothing to tidy on " + on + ": no element holding others is drawn more than once.");
+            MessageDialog.openInformation(shell, TITLE, notes == 0 ? "Nothing to tidy on " + on + ": no element holding others is drawn more than once."
+                    : "No element holding others is drawn more than once on " + on + ".\n\n" + notesLine + "\nEdit > Undo puts it back.");
             return;
         }
         MessageDialog.openInformation(shell, TITLE, (zones == 1 ? "1 element" : zones + " elements") + " holding others (networking zones, nodes, groupings...) drawn more than once on "
@@ -94,7 +97,8 @@ public class RationalizeZonesHandler extends AbstractHandler {
                 + "- " + reattached + " connection" + (reattached == 1 ? "" : "s") + " moved to the kept figure"
                 + (dropped > 0 ? ", " + dropped + " already there removed from the view" : "") + "\n"
                 + "- what the kept figures hold laid out in a grid"
-                + (grown > 0 ? ", " + grown + " figure" + (grown == 1 ? "" : "s") + " holding it enlarged to fit" : "") + "\n\n"
+                + (grown > 0 ? ", " + grown + " figure" + (grown == 1 ? "" : "s") + " holding it enlarged to fit" : "") + "\n"
+                + notesLine + "\n"
                 + "Only the view changed: no element or relationship was touched. Edit > Undo puts it back.");
     }
 }

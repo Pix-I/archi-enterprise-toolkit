@@ -481,3 +481,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   taken off goes too, a connection still reaching into a removed figure is taken off, and an element merged after the
   zone or grouping holding it works from the connections as the earlier merge left them, so the view never keeps a
   reference to something no longer on it.
+* Prettify diagram places status notes (visuals): every status note on the view goes back to its element's top-left
+  corner, at its size and drawn above what the figure holds; a note on a figure merged away moves to the kept figure
+  when that one has none, and a second note on a figure or one away from its element is removed. Also done on views
+  with nothing to merge; the summary counts them, and it is part of the same undo step.
