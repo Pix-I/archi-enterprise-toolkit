@@ -477,3 +477,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   what then refers to that), and missing ids leave connection and specialization lists; models saved with images are
   fixed inside the archive. The fixed copy is saved as "<name> (fixed).archimate", what was fixed is listed, and it
   opens in Archi; the original is never changed.
+* Prettify diagram keeps references whole (visuals): when merging figures, a connection drawn onto a connection that is
+  taken off goes too, a connection still reaching into a removed figure is taken off, and an element merged after the
+  zone or grouping holding it works from the connections as the earlier merge left them, so the view never keeps a
+  reference to something no longer on it.

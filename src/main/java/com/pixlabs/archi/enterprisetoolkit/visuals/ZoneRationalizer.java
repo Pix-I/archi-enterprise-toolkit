@@ -78,13 +78,21 @@ public final class ZoneRationalizer {
         final Map<IDiagramModelObject, IDiagramModelContainer> movedTo = new LinkedHashMap<>();
         final Set<IDiagramModelObject> gone = new HashSet<>();
         final Set<IDiagramModelConnection> straightened = new HashSet<>();
+        // the view's connections, with their ends as the edits will leave them, and those taken off
+        final List<IDiagramModelConnection> connections = new ArrayList<>();
+        final Map<IDiagramModelConnection, IConnectable[]> ends = new HashMap<>();
+        final Set<IDiagramModelConnection> droppedConnections = new HashSet<>();
 
         void view(IArchimateDiagramModel view) {
             // the figures of each element, in the order they are drawn (outer ones first)
             Map<EObject, List<IDiagramModelArchimateObject>> byElement = new LinkedHashMap<>();
             for(var it = view.eAllContents(); it.hasNext();) {
-                if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null) {
+                EObject next = it.next();
+                if(next instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null) {
                     byElement.computeIfAbsent(figure.getArchimateElement(), z -> new ArrayList<>()).add(figure);
+                }
+                if(next instanceof IDiagramModelConnection c) {
+                    connections.add(c);
                 }
             }
             boolean merged = false;
@@ -98,6 +106,13 @@ public final class ZoneRationalizer {
                 }
             }
             if(merged) {
+                // safety net: a connection still reaching into a removed figure goes too
+                for(IDiagramModelConnection c : new ArrayList<>(connections)) {
+                    if(!droppedConnections.contains(c) && (removedEnd(source(c)) || removedEnd(target(c)))) {
+                        disconnect(c);
+                        dropped++;
+                    }
+                }
                 fitAll(view);
             }
         }
@@ -177,37 +192,28 @@ public final class ZoneRationalizer {
                 makeRoom(kept, others, zone, width - zone.width, height - zone.height);
             }
 
-            // connections of the other figures go to the kept one
+            // connections of the other figures go to the kept one (their ends as earlier merges left them)
             Set<String> keptConnections = new HashSet<>();
-            for(IDiagramModelConnection c : kept.getSourceConnections()) {
-                keptConnections.add(key(c, kept, c.getTarget()));
+            for(IDiagramModelConnection c : connections) {
+                if(!droppedConnections.contains(c) && (source(c) == kept || target(c) == kept)) {
+                    keptConnections.add(key(c, source(c), target(c)));
+                }
             }
-            for(IDiagramModelConnection c : kept.getTargetConnections()) {
-                keptConnections.add(key(c, c.getSource(), kept));
-            }
-            Set<IDiagramModelConnection> seen = new HashSet<>();
-            for(IDiagramModelArchimateObject figure : figures) {
-                if(figure == kept) {
+            for(IDiagramModelConnection c : new ArrayList<>(connections)) {
+                if(droppedConnections.contains(c) || !others.contains(source(c)) && !others.contains(target(c))) {
                     continue;
                 }
-                List<IDiagramModelConnection> connections = new ArrayList<>(figure.getSourceConnections());
-                connections.addAll(figure.getTargetConnections());
-                for(IDiagramModelConnection c : connections) {
-                    if(!seen.add(c)) {
-                        continue;
-                    }
-                    IConnectable source = others.contains(c.getSource()) ? kept : c.getSource();
-                    IConnectable target = others.contains(c.getTarget()) ? kept : c.getTarget();
-                    // one between two figures of the zone would loop on the kept one: dropped
-                    if(source != target && keptConnections.add(key(c, source, target))) {
-                        reconnect(c, source, target);
-                        clearBendpoints(c);
-                        reattached++;
-                    }
-                    else {
-                        disconnect(c);
-                        dropped++;
-                    }
+                IConnectable source = others.contains(source(c)) ? kept : source(c);
+                IConnectable target = others.contains(target(c)) ? kept : target(c);
+                // one between two figures of the element would loop on the kept one: dropped
+                if(source != target && keptConnections.add(key(c, source, target))) {
+                    reconnect(c, source, target);
+                    clearBendpoints(c);
+                    reattached++;
+                }
+                else {
+                    disconnect(c);
+                    dropped++;
                 }
             }
 
@@ -341,6 +347,31 @@ public final class ZoneRationalizer {
             }
         }
 
+        IConnectable source(IDiagramModelConnection c) {
+            IConnectable[] e = ends.get(c);
+            return e != null ? e[0] : c.getSource();
+        }
+
+        IConnectable target(IDiagramModelConnection c) {
+            IConnectable[] e = ends.get(c);
+            return e != null ? e[1] : c.getTarget();
+        }
+
+        /** Whether the end is a figure removed, or inside one, or a connection taken off. */
+        boolean removedEnd(IConnectable end) {
+            if(end instanceof IDiagramModelConnection c) {
+                return droppedConnections.contains(c);
+            }
+            if(end instanceof IDiagramModelObject figure) {
+                for(IDiagramModelObject f = figure; f != null; f = parent(f) instanceof IDiagramModelObject p ? p : null) {
+                    if(gone.contains(f)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         /** Same relationship (or same kind of plain connection) between the same figures. */
         static String key(IDiagramModelConnection c, IConnectable source, IConnectable target) {
             Object what = c instanceof IDiagramModelArchimateConnection a ? a.getArchimateRelationship() : c.eClass();
@@ -398,6 +429,7 @@ public final class ZoneRationalizer {
         }
 
         void reconnect(IDiagramModelConnection c, IConnectable source, IConnectable target) {
+            ends.put(c, new IConnectable[] { source, target });
             IConnectable[] old = new IConnectable[2];
             edits.add(new EditsCommand.Edit(() -> {
                 old[0] = c.getSource();
@@ -418,8 +450,19 @@ public final class ZoneRationalizer {
             }, () -> c.getBendpoints().addAll(old)));
         }
 
-        /** Takes the connection off the view; it keeps its ends, so undo hooks it back on them. */
+        /**
+         * Takes the connection off the view, and the connections drawn to or from it before it;
+         * it keeps its ends, so undo hooks it back on them (in the reverse order).
+         */
         void disconnect(IDiagramModelConnection c) {
+            if(!droppedConnections.add(c)) {
+                return;
+            }
+            for(IDiagramModelConnection other : connections) {
+                if(!droppedConnections.contains(other) && (source(other) == c || target(other) == c)) {
+                    disconnect(other);
+                }
+            }
             edits.add(new EditsCommand.Edit(c::disconnect, c::reconnect));
         }
 
