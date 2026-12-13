@@ -34,6 +34,20 @@
                optional="true"/>
       </command>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.createTemplateView"
+            name="%createTemplateView.label">
+         <!-- pattern, technology-stack or view -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.createTemplateView.kind"
+               name="Kind"
+               optional="true"/>
+         <!-- For a view template: a name in config/model/diagram-types.json -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.createTemplateView.diagramType"
+               name="Diagram type"
+               optional="true"/>
+      </command>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.generate"
             name="%generate.label">
          <!-- The diagram type: a name in config/model/diagram-types.json -->
@@ -140,6 +154,13 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="statusApplicable,accessChannelApplicable"
             class="com.pixlabs.archi.enterprisetoolkit.model.StatusPropertyTester"/>
+      <!-- Model: "inTemplateProject" is true for what belongs to a model saved as patterns.archimate -->
+      <propertyTester
+            id="com.pixlabs.archi.enterprisetoolkit.templateProject"
+            type="java.lang.Object"
+            namespace="com.pixlabs.archi.enterprisetoolkit"
+            properties="inTemplateProject"
+            class="com.pixlabs.archi.enterprisetoolkit.model.TemplateViews"/>
       <!-- Model: "isView" is true for views (in the model tree, or a view's background), for Set diagram type -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.diagramTypeViews"
@@ -203,6 +224,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setDiagramType"
             class="com.pixlabs.archi.enterprisetoolkit.model.SetDiagramTypeHandler"/>
+      <!-- Model: Create new template view, in the template project (patterns.archimate) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.createTemplateView"
+            class="com.pixlabs.archi.enterprisetoolkit.model.CreateTemplateViewHandler"/>
       <!-- Model: Generate (config/model/diagram-types.json and config/model/generate/) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.generate"
@@ -718,6 +743,41 @@
       <!-- Right-click in the model tree: Archi Toolbox submenu, shown for elements, views and folders -->
       <menuContribution
             locationURI="popup:com.archimatetool.editor.treeModelView?after=additions">
+         <!-- Create new template view: only in the template project (a model saved as patterns.archimate) -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.createTemplateView.tree"
+               label="%createTemplateView.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="createTemplateView" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.inTemplateProject" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.createTemplateView"
+                  label="%createTemplateView.pattern"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.createTemplateView.kind" value="pattern"/>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.createTemplateView"
+                  label="%createTemplateView.stack"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.createTemplateView.kind" value="technology-stack"/>
+            </command>
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.createTemplateView.view"
+                  label="%createTemplateView.view">
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.createTemplateView.view.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.TemplateViewMenuItems"/>
+            </menu>
+         </menu>
          <!-- Export to HTML, just above the Archi Toolbox submenu: shown when views are selected -->
          <command
                commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"

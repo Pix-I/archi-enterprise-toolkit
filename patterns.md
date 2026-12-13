@@ -88,6 +88,29 @@ The build stops with a message when:
   `diagram-types.json`, a `{source}` or `{target}`, or shares its diagram type with
   another view template.
 
+## Creating a template view
+
+Open the patterns model in Archi (the template project: the menu shows only for a model
+saved as `patterns.archimate`) and right-click the model, the Views folder or anything in
+it in the Models tree: **Create new template view**.
+
+* **Pattern...**: asks the name, the `{source}` type, the `{target}` type and the
+  relationship between them (only the ones ArchiMate allows, Flow and Serving first). The
+  new view has `template = pattern`, `{source}` and `{target}` side by side and the
+  relationship: draw what goes between them.
+* **Technology stack...**: asks the name, the `{source}` type and the properties `{source}`
+  must have (`key = value`, one per line, at least one). The new view has
+  `template = technology-stack` and `{source}` (with those properties) inside a
+  `{source} server` node (which realizes it) inside a `Networking zone`: rename the zone
+  (e.g. DMZ) and the node, and add the rest of the stack.
+* **View template > (diagram type)**: asks the name (default "<type> frame"). The new view
+  has `template = view` and the `diagramType`, and is empty: draw the frame. A diagram type
+  that already has a view template offers to open it instead.
+
+Names must differ from the other templates (case ignored). The view goes in the selected
+views folder (else the Views folder), its documentation says what to do next, it opens,
+and it is one undo step. Save the model in `config/model/` and rebuild the plugin to use it.
+
 ## Applying a pattern
 
 1. On a view, select one or more relationships (e.g. `phone app` → `demo`).

@@ -25,6 +25,8 @@ public final class Features {
         SET_ACCESS_CHANNEL("setAccessChannel", "Set access channel", "Model", "Set access channel menu just under Set status (values from access-channel.json)"),
         SET_DIAGRAM_TYPE("setDiagramType", "Set diagram type", "Model", "Right-click views > Set diagram type: sets their diagramType from diagram-types.json"),
         CHECK_RULES("checkRules", "Validate", "Model", "Archi Toolbox > Validate > (diagram type): lists the broken connection rules, with fixes"),
+        CREATE_TEMPLATE_VIEW("createTemplateView", "Create new template view", "Model",
+                "Right-click in the template project (patterns.archimate) in the model tree: a new pattern, technology-stack or view template view"),
         GENERATE("generate", "Generate", "Model", "Archi Toolbox > Generate > (diagram type): creates a view of that type, built from the selected view by config/model/generate/, or empty"),
         CHECK_PROPERTIES("checkProperties", "Check properties", "Model", "Archi Toolbox > Check properties (incompatible properties)"),
         FRAMEWORKS("frameworks", "Apply frameworks", "Model", "Archi Toolbox > Apply frameworks (zones from frameworks.json)"),

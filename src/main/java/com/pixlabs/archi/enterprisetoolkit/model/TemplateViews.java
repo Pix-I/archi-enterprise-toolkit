@@ -1,0 +1,299 @@
+package com.pixlabs.archi.enterprisetoolkit.model;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import org.eclipse.core.expressions.PropertyTester;
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.gef.EditPart;
+
+import com.archimatetool.model.FolderType;
+import com.archimatetool.model.IArchimateDiagramModel;
+import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IArchimateFactory;
+import com.archimatetool.model.IArchimateModel;
+import com.archimatetool.model.IArchimateModelObject;
+import com.archimatetool.model.IArchimatePackage;
+import com.archimatetool.model.IArchimateRelationship;
+import com.archimatetool.model.IDiagramModelArchimateConnection;
+import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IDiagramModelComponent;
+import com.archimatetool.model.IDiagramModelContainer;
+import com.archimatetool.model.IFolder;
+import com.archimatetool.model.IGrouping;
+import com.archimatetool.model.IProperties;
+import com.archimatetool.model.IProperty;
+import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+
+/**
+ * Create new template view, in the template project (a model whose file is named
+ * patterns.archimate, i.e. the patterns model): a new pattern, technology-stack or view
+ * template view, with the "template" property and a starting content, built off-model and
+ * added as one undo step. As a property tester,
+ * {@code <test property="com.pixlabs.archi.enterprisetoolkit.inTemplateProject"/>} is true
+ * for what belongs to such a model in the model tree.
+ */
+public class TemplateViews extends PropertyTester {
+
+    /** The template project's file name. */
+    public static final String FILE_NAME = "patterns.archimate";
+    public static final String PATTERN = "pattern";
+    public static final String STACK = "technology-stack";
+    public static final String VIEW = "view";
+
+    private static final IArchimateFactory F = IArchimateFactory.eINSTANCE;
+
+    /** A property {source} must have for a technology stack to fit an element. */
+    public record Match(String key, String value) {
+    }
+
+    /** The new view and the edits adding it with its elements and relationships. */
+    public record Created(IArchimateDiagramModel view, List<EditsCommand.Edit> edits) {
+    }
+
+    @Override
+    public boolean test(Object receiver, String property, Object[] args, Object expectedValue) {
+        return "inTemplateProject".equals(property) && isTemplateProject(modelOf(receiver));
+    }
+
+    /** The model a selected item (in the model tree, or a figure) belongs to, or null. */
+    public static IArchimateModel modelOf(Object item) {
+        Object object = item instanceof EditPart part ? part.getModel() : item;
+        return object instanceof IArchimateModelObject modelObject ? modelObject.getArchimateModel() : null;
+    }
+
+    /** Whether the model is the template project: its file is named patterns.archimate. */
+    public static boolean isTemplateProject(IArchimateModel model) {
+        File file = model == null ? null : model.getFile();
+        return file != null && file.getName().equalsIgnoreCase(FILE_NAME);
+    }
+
+    /** Where a new view goes: the selected views folder, the selected view's folder, else the Views folder. */
+    public static IFolder folderFor(Object item, IArchimateModel model) {
+        Object object = item instanceof EditPart part ? part.getModel() : item;
+        EObject at = object instanceof IFolder folder ? folder
+                : object instanceof IArchimateDiagramModel view ? view.eContainer() : null;
+        if(at instanceof IFolder folder && isUnderViews(folder)) {
+            return folder;
+        }
+        return model.getFolder(FolderType.DIAGRAMS);
+    }
+
+    private static boolean isUnderViews(IFolder folder) {
+        EObject at = folder;
+        while(at instanceof IFolder f) {
+            if(f.getType() == FolderType.DIAGRAMS) {
+                return true;
+            }
+            at = f.eContainer();
+        }
+        return false;
+    }
+
+    /** The names of the model's templates (views and groupings with a "template" property), lower case. */
+    public static Set<String> templateNames(IArchimateModel model) {
+        Set<String> names = new LinkedHashSet<>();
+        for(var it = model.eAllContents(); it.hasNext();) {
+            EObject object = it.next();
+            if((object instanceof IArchimateDiagramModel || object instanceof IGrouping) && template((IProperties)object) != null) {
+                names.add(normalize(((com.archimatetool.model.INameable)object).getName()));
+            }
+        }
+        return names;
+    }
+
+    /** The view template of the diagram type already in the model, or null. */
+    public static IArchimateDiagramModel viewTemplateOf(IArchimateModel model, String diagramType) {
+        for(var it = model.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IArchimateDiagramModel view && VIEW.equalsIgnoreCase(String.valueOf(template(view)).strip())
+                    && diagramType.equalsIgnoreCase(String.valueOf(DiagramTypes.typeOf(view)).strip())) {
+                return view;
+            }
+        }
+        return null;
+    }
+
+    /** The value of the "template" property, or null. */
+    static String template(IProperties object) {
+        for(IProperty property : object.getProperties()) {
+            if("template".equalsIgnoreCase(String.valueOf(property.getKey()).strip())) {
+                return property.getValue();
+            }
+        }
+        return null;
+    }
+
+    static String normalize(String name) {
+        return name == null ? "" : name.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    /** The element types a {source} or {target} can have (no junction). */
+    public static List<EClass> elementTypes() {
+        List<EClass> types = new ArrayList<>();
+        for(EClass type : com.archimatetool.model.util.ArchimateModelUtils.getAllArchimateClasses()) {
+            if(type != IArchimatePackage.Literals.JUNCTION) {
+                types.add(type);
+            }
+        }
+        return types;
+    }
+
+    /** The relationships allowed from source to target, Serving and Flow first. */
+    public static List<EClass> relationships(EClass source, EClass target) {
+        List<EClass> allowed = new ArrayList<>();
+        for(EClass type : com.archimatetool.model.util.ArchimateModelUtils.getRelationsClasses()) {
+            if(com.archimatetool.model.util.ArchimateModelUtils.isValidRelationship(source, target, type)) {
+                allowed.add(type);
+            }
+        }
+        for(EClass first : List.of(IArchimatePackage.Literals.FLOW_RELATIONSHIP, IArchimatePackage.Literals.SERVING_RELATIONSHIP)) {
+            if(allowed.remove(first)) {
+                allowed.add(0, first);
+            }
+        }
+        return allowed;
+    }
+
+    /**
+     * A pattern: {source} and {target} side by side, linked by the relationship, to draw
+     * what goes between them.
+     */
+    public static Created pattern(IArchimateModel model, IFolder folder, String name, EClass source, EClass target, EClass relationship) {
+        Builder b = new Builder(model, folder, name, PATTERN);
+        b.view.setDocumentation("Pattern: Apply pattern adds what is drawn here between two linked elements, the {source} ("
+                + label(source) + ") and the {target} (" + label(target) + "). Draw what goes between them, "
+                + "keeping one {source} and one {target}; elements with fixed names are shared, a name holding {source} or "
+                + "{target} becomes one per pair (e.g. \"{source} gateway\").");
+        IArchimateElement s = b.element(source, "{source}");
+        IArchimateElement t = b.element(target, "{target}");
+        IDiagramModelArchimateObject fs = b.figure(b.view, s, 40, 40, 120, 55);
+        IDiagramModelArchimateObject ft = b.figure(b.view, t, 440, 40, 120, 55);
+        if(relationship != null) {
+            b.connect(b.relationship(relationship, s, t), fs, ft);
+        }
+        return b.done();
+    }
+
+    /**
+     * A technology stack: {source} (with the properties it must have to fit) inside a
+     * "{source} server" node inside a networking zone; the node realizes {source} when
+     * that is allowed (see {@link #nodeRealizes}).
+     */
+    public static Created stack(IArchimateModel model, IFolder folder, String name, EClass source, List<Match> match) {
+        return stack(model, folder, name, source, match, nodeRealizes(source));
+    }
+
+    /** Whether a node may realize an element of the type (Archi's relationship rules). */
+    public static boolean nodeRealizes(EClass source) {
+        return com.archimatetool.model.util.ArchimateModelUtils.isValidRelationship(IArchimatePackage.Literals.NODE, source,
+                IArchimatePackage.Literals.REALIZATION_RELATIONSHIP);
+    }
+
+    static Created stack(IArchimateModel model, IFolder folder, String name, EClass source, List<Match> match, boolean realize) {
+        Builder b = new Builder(model, folder, name, STACK);
+        StringBuilder fits = new StringBuilder();
+        for(Match m : match) {
+            fits.append(fits.length() == 0 ? "" : ", ").append(m.key()).append(" = ").append(m.value());
+        }
+        b.view.setDocumentation("Technology stack: when Generate builds a view (with applyTechnologyStacks), each "
+                + label(source) + " with " + fits + " (the properties of {source}) is drawn inside what is around {source} here. "
+                + "Rename the networking zone (e.g. DMZ: it is shared) and the node (a name holding {source} is one per element), "
+                + "and add what the stack is made of.");
+        IArchimateElement zone = b.element(IArchimatePackage.Literals.COMMUNICATION_NETWORK, "Networking zone");
+        IArchimateElement node = b.element(IArchimatePackage.Literals.NODE, "{source} server");
+        IArchimateElement s = b.element(source, "{source}");
+        for(Match m : match) {
+            s.getProperties().add(F.createProperty(m.key(), m.value()));
+        }
+        IDiagramModelArchimateObject fz = b.figure(b.view, zone, 40, 40, 400, 280);
+        IDiagramModelArchimateObject fn = b.figure(fz, node, 30, 50, 320, 190);
+        IDiagramModelArchimateObject fs = b.figure(fn, s, 100, 70, 120, 55);
+        if(realize) {
+            b.connect(b.relationship(IArchimatePackage.Literals.REALIZATION_RELATIONSHIP, node, s), fn, fs);
+        }
+        return b.done();
+    }
+
+    /** A view template of the diagram type: empty, to draw the frame of its generated views. */
+    public static Created view(IArchimateModel model, IFolder folder, String name, String diagramType) {
+        Builder b = new Builder(model, folder, name, VIEW);
+        b.view.getProperties().add(F.createProperty(DiagramTypes.PROPERTY, diagramType));
+        b.view.setDocumentation("View template of \"" + diagramType + "\": what is drawn here is the frame of every view "
+                + "Generate builds for this diagram type (e.g. networking zones, layer groups, a legend); the generated "
+                + "content goes below it. No {source} or {target} here.");
+        return b.done();
+    }
+
+    private static String label(EClass type) {
+        return RuleFixes.type(type);
+    }
+
+    /** Builds the view and its content off-model, recording the edits adding them. */
+    private static final class Builder {
+        final IArchimateModel model;
+        final IFolder folder;
+        final IArchimateDiagramModel view = F.createArchimateDiagramModel();
+        final List<IArchimateElement> elements = new ArrayList<>();
+        final List<IArchimateRelationship> relationships = new ArrayList<>();
+
+        Builder(IArchimateModel model, IFolder folder, String name, String template) {
+            this.model = model;
+            this.folder = folder;
+            view.setName(name.strip());
+            view.getProperties().add(F.createProperty("template", template));
+        }
+
+        IArchimateElement element(EClass type, String name) {
+            IArchimateElement element = (IArchimateElement)F.create(type);
+            element.setName(name);
+            elements.add(element);
+            return element;
+        }
+
+        IArchimateRelationship relationship(EClass type, IArchimateElement source, IArchimateElement target) {
+            IArchimateRelationship relationship = (IArchimateRelationship)F.create(type);
+            relationship.connect(source, target);
+            relationships.add(relationship);
+            return relationship;
+        }
+
+        IDiagramModelArchimateObject figure(IDiagramModelContainer in, IArchimateElement element, int x, int y, int width, int height) {
+            IDiagramModelArchimateObject figure = F.createDiagramModelArchimateObject();
+            figure.setArchimateElement(element);
+            figure.setBounds(x, y, width, height);
+            in.getChildren().add(figure);
+            return figure;
+        }
+
+        void connect(IArchimateRelationship relationship, IDiagramModelComponent from, IDiagramModelComponent to) {
+            IDiagramModelArchimateConnection connection = F.createDiagramModelArchimateConnection();
+            connection.setArchimateRelationship(relationship);
+            connection.connect((com.archimatetool.model.IConnectable)from, (com.archimatetool.model.IConnectable)to);
+        }
+
+        Created done() {
+            List<EditsCommand.Edit> edits = new ArrayList<>();
+            for(IArchimateElement element : elements) {
+                IFolder in = model.getDefaultFolderForObject(element);
+                edits.add(new EditsCommand.Edit(() -> in.getElements().add(element), () -> in.getElements().remove(element)));
+            }
+            for(IArchimateRelationship relationship : relationships) {
+                IFolder in = model.getDefaultFolderForObject(relationship);
+                edits.add(new EditsCommand.Edit(() -> {
+                    in.getElements().add(relationship);
+                    relationship.reconnect();
+                }, () -> {
+                    relationship.disconnect();
+                    in.getElements().remove(relationship);
+                }));
+            }
+            edits.add(new EditsCommand.Edit(() -> folder.getElements().add(view), () -> folder.getElements().remove(view)));
+            return new Created(view, edits);
+        }
+    }
+}
