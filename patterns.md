@@ -104,7 +104,9 @@ Only what is drawn on the view counts. Elements and relationships of the pattern
 that are on no pattern view are ignored.
 
 Keep the patterns model without images. Archi saves a model with images as an archive,
-which the build can't read.
+which the build can't read: it then prints a CONFIGURATION WARNING and builds the plugin
+without patterns, technology stacks and view templates. To fix it, open the patterns model
+in Archi, run Archi Toolbox > Remove images from project..., save it and build again.
 
 The build stops with a message when:
 

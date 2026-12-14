@@ -79,7 +79,8 @@
       <!-- a file that can't be read as XML: missing, or not plain XML (Archi saves a model holding
            images as a compressed archive). The folder's listing tells which, without parsing it. -->
       <xsl:variable name="path" select="replace(replace($url, '^file:/*', if (matches($url, '^file:/*[A-Za-z]:')) then '' else '/'), '%20', ' ')"/>
-      <xsl:if test="not(doc-available($url))">
+      <xsl:choose>
+      <xsl:when test="not(doc-available($url))">
          <xsl:variable name="folder" select="replace($url, '/[^/]*$', '/')"/>
          <xsl:variable name="name" select="replace(tokenize($url, '/')[last()], '%20', ' ')"/>
          <xsl:variable name="listed" as="xs:string*">
@@ -89,14 +90,29 @@
          </xsl:variable>
          <xsl:choose>
             <xsl:when test="$listed = $name">
-               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the file at <xsl:value-of select="$path"/> exists but is not a plain XML Archi model. Archi saves a model holding images as a compressed archive: remove the images from the patterns model, save it again and rebuild. Otherwise it may be locked by another program, or a OneDrive file kept online only.</xsl:with-param></xsl:call-template>
+               <!-- not an error: the plugin is built without patterns, technology stacks and view templates -->
+               <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the file at <xsl:value-of select="$path"/> exists but can't be read as a plain XML Archi model, so the plugin is built without patterns, technology stacks and view templates. Archi saves a model holding images as a compressed archive: open the patterns model in Archi, right-click it and run "Remove images from project..." from the Archi Toolbox menu, save it and build again. Otherwise it may be locked by another program, or a OneDrive file kept online only.</xsl:with-param></xsl:call-template>
+               <patterns/>
             </xsl:when>
             <xsl:otherwise>
                <xsl:variable name="near" select="$listed[starts-with(lower-case(.), lower-case(replace($name, '\.[^.]*$', '')))]"/>
                <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: there is no file at <xsl:value-of select="$path"/> (patterns.json's "archimate.model" is "<xsl:value-of select="$file"/>", relative to the folder of patterns.json).<xsl:if test="exists($near)"> That folder has <xsl:value-of select="for $n in $near return '&quot;' || $n || '&quot;'" separator=", "/>: Windows may hide the real extension; rename the file or change "archimate.model".</xsl:if></xsl:with-param></xsl:call-template>
             </xsl:otherwise>
          </xsl:choose>
-      </xsl:if>
+      </xsl:when>
+      <xsl:otherwise>
+         <xsl:call-template name="read-model">
+            <xsl:with-param name="url" select="$url"/>
+            <xsl:with-param name="label" select="$label"/>
+         </xsl:call-template>
+      </xsl:otherwise>
+      </xsl:choose>
+   </xsl:template>
+
+   <!-- The patterns model at $url (plain XML): patterns.xml's list, and the cleaned copy written to $out -->
+   <xsl:template name="read-model">
+      <xsl:param name="url" as="xs:string"/>
+      <xsl:param name="label" as="xs:string"/>
       <xsl:variable name="raw" as="document-node()?" select="doc($url)"/>
       <xsl:if test="not($raw/*:model)">
          <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the file is not an Archi model.</xsl:with-param></xsl:call-template>

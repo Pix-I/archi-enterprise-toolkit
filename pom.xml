@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.126.0</version>
+  <version>1.127.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -346,6 +346,8 @@
                 <makeurl file="${patterns.file}" property="patterns.url"/>
                 <makeurl file="${diagram.types.file}" property="diagram.types.url" validate="false"/>
                 <makeurl file="${project.build.outputDirectory}/patterns.archimate" property="patterns.model.url" validate="false"/>
+                <!-- an unreadable patterns model is only a warning: no copy from an earlier build may stay behind -->
+                <delete file="${project.build.outputDirectory}/patterns.archimate" quiet="true"/>
                 <xslt in="${project.basedir}/src/build/patterns.xsl"
                       out="${project.build.outputDirectory}/patterns.xml"
                       style="${project.basedir}/src/build/patterns.xsl"

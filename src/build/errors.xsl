@@ -61,6 +61,17 @@ Fix the configuration file named above (in config/), then build again.
       <xsl:sequence select="error(QName('urn:pixlabs:archi-enterprise-toolkit', 'ConfigurationError'), 'Configuration error: ' || $message)"/>
    </xsl:template>
 
+   <!-- A warning: a configuration problem the build works around (the plugin is still built, missing something). -->
+   <xsl:template name="config-warning">
+      <xsl:param name="text"/>
+      <xsl:message>
+================================================================================
+CONFIGURATION WARNING: the plugin is built, but something was left out.
+
+<xsl:value-of select="normalize-space(string-join($text, ''))"/>
+================================================================================</xsl:message>
+   </xsl:template>
+
    <!-- A note: something the build skipped or ignored, not an error. -->
    <xsl:template name="config-note">
       <xsl:param name="text"/>

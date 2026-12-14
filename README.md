@@ -539,6 +539,14 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   whole model's elements drawn on no view and, after you confirm, deletes them with their relationships (and those
   linked to them); relationships drawn on no view between elements that stay are kept. One undo step, own switch in
   Features.
+* Remove images from project (model): Archi Toolbox > Remove images from project... (on views and in the model tree)
+  looks through the whole model and, after you confirm, deletes every Image figure on its views (with its connections)
+  and clears the image set on any other figure (elements, groups, notes, including Set vital's heart marker) and on
+  specializations, so the saved model holds no images. One undo step, own switch in Features.
+* Unreadable patterns model is a warning (model): when the patterns model named in patterns.json exists but can't be
+  read as plain XML (Archi saves a model holding images as a compressed archive), the build no longer fails: it prints
+  a CONFIGURATION WARNING telling you to open that model in Archi, run Archi Toolbox > Remove images from project...,
+  save it and build again, and builds the plugin without patterns, technology stacks and view templates.
 * Prettify removes duplicate connections (visuals): Prettify diagram also takes off the view a relationship drawn more
   than once between the same two figures (either way), and a plain line drawn twice between them, keeping the first;
   different relationships between the same figures stay, nothing leaves the model. Same undo step, counted in the

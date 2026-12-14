@@ -273,7 +273,8 @@ public final class Patterns {
         if(model == null) {
             try(InputStream in = Patterns.class.getResourceAsStream(MODEL)) {
                 if(in == null) {
-                    throw new IllegalStateException("The patterns model is missing from the plugin: check config/model/patterns.json and rebuild.");
+                    throw new IllegalStateException("The patterns model is missing from the plugin: check config/model/patterns.json and rebuild."
+                            + " If the build warned that it can't read the patterns model, run Archi Toolbox > Remove images from project... on it, save it and rebuild.");
                 }
                 model = load(in);
             }

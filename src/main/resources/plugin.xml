@@ -19,6 +19,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.removeUnused"
             name="%removeUnused.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.removeImages"
+            name="%removeImages.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             name="%exportHtml.label"/>
       <command
@@ -235,6 +238,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.removeUnused"
             class="com.pixlabs.archi.enterprisetoolkit.model.RemoveUnusedHandler"/>
+      <!-- Model: Remove images from project (the whole model's Image figures and images) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.removeImages"
+            class="com.pixlabs.archi.enterprisetoolkit.model.RemoveImagesHandler"/>
       <!-- Model: Template properties... (a grouping of the template project) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.templateProperties"
@@ -932,6 +939,15 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeUnused" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Remove images from project: the whole model's Image figures and images, after asking -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.removeImages"
+                  label="%removeImages.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeImages" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Find duplicates: elements of the same type with the same name -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
@@ -1139,6 +1155,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeUnused" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Remove images from project: the whole model's Image figures and images, after asking -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.removeImages"
+                  label="%removeImages.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeImages" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Find duplicates: elements of the same type with the same name -->
