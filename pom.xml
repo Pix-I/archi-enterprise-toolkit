@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.127.0</version>
+  <version>1.128.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -89,6 +89,8 @@
         <includes>
           <include>META-INF/MANIFEST.MF</include>
           <include>plugin.properties</include>
+          <!-- The folder this build writes to, read by "Auto-update plugin" to find newer builds -->
+          <include>build-folder.txt</include>
         </includes>
       </resource>
       <resource>
@@ -97,6 +99,7 @@
         <excludes>
           <exclude>META-INF/MANIFEST.MF</exclude>
           <exclude>plugin.properties</exclude>
+          <exclude>build-folder.txt</exclude>
           <!-- plugin.xml is written by the useful-links step below -->
           <exclude>plugin.xml</exclude>
         </excludes>

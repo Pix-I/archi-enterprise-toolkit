@@ -107,6 +107,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.patternsList"
             name="%patternsList.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.autoUpdate"
+            name="%autoUpdate.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.repairModel"
             name="%repairModel.label"/>
       <command
@@ -344,6 +347,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.searchRepository"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.SearchRepositoryHandler"/>
+      <!-- Auto-update plugin (top menu): installs the newest build from the build folder and restarts -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.autoUpdate"
+            class="com.pixlabs.archi.enterprisetoolkit.AutoUpdateHandler"/>
       <!-- Features window (switches the Java features on and off) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.features"
@@ -397,6 +404,15 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.features"
                   label="%features.label"
                   style="push"/>
+            <!-- Installs the newest build from the folder the plugin was built in, then restarts Archi -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.autoUpdate"
+                  label="%autoUpdate.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="autoUpdate" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <separator name="tools" visible="true"/>
             <!-- Search repository: query the repository connector (config/connectors/repository-connector.json) -->
             <command

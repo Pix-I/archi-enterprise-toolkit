@@ -56,6 +56,8 @@ public final class Features {
         SWAGGER_IMPORT("swaggerImport", "Import Swagger", "Connectors", "Archi Toolbox > Import Swagger on application interfaces"),
         BACKSTAGE("backstage", "Backstage", "Connectors",
                 "Backstage catalog... in the top menu, and Archi Toolbox > Backstage > Load from Backstage / Open in Backstage (read only)"),
+        AUTO_UPDATE("autoUpdate", "Auto-update plugin", "Plugin",
+                "Menu bar > Auto-update plugin: installs the newest build from the folder the plugin was built in and restarts Archi"),
         REPAIR_MODEL("repairModel", "Help! My project won't load", "Model",
                 "Menu bar > Help! My project won't load: repairs a model Archi can't open (unresolved references, duplicate ids) into a fixed copy and opens it"),
         REMOVE_UNUSED("removeUnused", "Remove unused elements", "Model",

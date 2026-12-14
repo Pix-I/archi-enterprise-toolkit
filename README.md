@@ -573,3 +573,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Template documentation (model): in the Patterns and Technology stacks windows, a read-only Documentation box under
   the preview shows the documentation of the selected template's view in the patterns model (for a template held by a
   grouping, the view holding it).
+* Auto-update plugin: "Auto-update plugin" in the plugin's top menu installs the newest build found in the folder the
+  plugin was built in (its `target/` folder, written into the plugin when it is built) and restarts Archi, doing what
+  Help > Manage Plug-ins > Install... does without the file dialog, the install status and the restart question
+  (Archi still asks to save changed models). When no newer build is there, it says the plugin is up to date. It has
+  its own switch in Features...
