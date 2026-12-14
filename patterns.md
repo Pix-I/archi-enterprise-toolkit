@@ -226,14 +226,22 @@ each lists the patterns model's templates of that kind, with a search box.
 
 Select one, with a view open, and press:
 
-* **Import template** (Technology stacks only): a new element that fits the stack's
+* **Import source element** (Technology stacks only): a new element that fits the stack's
   matching rules, nothing else: its type (asked when the stack fits several) and each rule
   as a property (a rule listing several values, e.g. `access-channel = customer, employee`,
   gets the one picked, the first by default). A small window asks its name; it is added to
   the model and drawn on the open view, below what it holds, and selected.
-* **Apply template** (or double-click): a small window asks which element is `{source}`
-  (and `{target}`): one of the model's elements of that type (those on the view first), or
-  a typed name to create one.
+* **Import template** (Technology stacks only): the template pasted onto the open view as
+  it is drawn, below what the view holds, with nothing filled: `{source}`, and every element
+  whose name holds a placeholder, is a new element named as in the template (rename it
+  afterwards); the other elements are the model's elements of the same type and name, or
+  new ones.
+* **Apply template** (or double-click): for a technology stack, a small window lists the
+  elements drawn on the open view of a type the stack fits and asks which one the stack is
+  applied to (it is `{source}`); with none, it says so. For a pattern, a small window asks
+  which element is `{source}` and `{target}`: one of the model's elements of that type
+  (those on the view first), or a typed name to create one.
+* **Close** closes the window.
 
 Apply template then pastes the template onto the open view as it is drawn, below what
 the view holds:
@@ -285,7 +293,7 @@ one element named `{source}` and none named `{target}`:
   any of them: `access-channel = customer, employee` fits an element with customer or
   employee. `default` in the list fits an element that doesn't have the property (missing
   or empty): `technology-stack = java, default` fits Java elements and those with no
-  technology stack, so the stack is applied by default; Import template never sets
+  technology stack, so the stack is applied by default; Import source element never sets
   `default` (a rule that is only `default` sets nothing). The element's other properties
   don't matter. At least
   one rule is needed. The rules are only the view's or grouping's properties:

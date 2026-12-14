@@ -71,7 +71,7 @@ final class TemplateListDialog extends Dialog {
 
     /**
      * One row: what it shows, and what it pastes; for a technology stack, the element types it
-     * fits and its matching rules (what Import template gives the new element).
+     * fits and its matching rules (what Import source element gives the new element).
      */
     record Row(String[] cells, IDiagramModelContainer root, EClass sourceType, EClass targetType, List<EClass> types, List<Patterns.Match> rules) {
 
@@ -82,6 +82,7 @@ final class TemplateListDialog extends Dialog {
 
     private static final int IMPORT = IDialogConstants.CLIENT_ID + 1;
     private static final int APPLY = IDialogConstants.CLIENT_ID + 2;
+    private static final int IMPORT_AS_IS = IDialogConstants.CLIENT_ID + 3;
 
     private final Kind kind;
     private final List<Row> rows;
@@ -174,11 +175,19 @@ final class TemplateListDialog extends Dialog {
         Composite area = (Composite)super.createDialogArea(parent);
         area.setLayout(new GridLayout(1, false));
         Label note = new Label(area, SWT.WRAP);
-        note.setText(view == null
-                ? "Open a view to work on: " + (kind == Kind.STACKS ? "Import template creates an element on it, " : "")
-                        + "Apply template pastes the selected template onto it."
-                : (kind == Kind.STACKS ? "Import template: a new element fitting the stack's matching rules, on \"" + view.getName() + "\".\n" : "")
-                        + "Apply template: the template pasted onto \"" + view.getName() + "\", below what it holds, around elements you pick (or name).");
+        if(kind == Kind.STACKS) {
+            note.setText(view == null
+                    ? "Open a view to work on: the buttons below add the selected technology stack to it."
+                    : "On \"" + view.getName() + "\":\n"
+                            + "Import source element: a new element fitting the stack (its type, and its matching rules as properties).\n"
+                            + "Import template: the template pasted as it is drawn, below what the view holds.\n"
+                            + "Apply template: the template pasted around an element of the view you pick.");
+        }
+        else {
+            note.setText(view == null
+                    ? "Open a view to work on: Apply template pastes the selected template onto it."
+                    : "Apply template: the template pasted onto \"" + view.getName() + "\", below what it holds, around elements you pick (or name).");
+        }
         note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
         search = new Text(area, SWT.SEARCH | SWT.ICON_SEARCH | SWT.ICON_CANCEL);
         search.setMessage("Search");
@@ -245,7 +254,7 @@ final class TemplateListDialog extends Dialog {
     }
 
     private void update() {
-        for(int id : new int[] {IMPORT, APPLY}) {
+        for(int id : new int[] {IMPORT, IMPORT_AS_IS, APPLY}) {
             if(getButton(id) != null) {
                 getButton(id).setEnabled(view != null && table.getSelectionIndex() >= 0);
             }
@@ -347,7 +356,8 @@ final class TemplateListDialog extends Dialog {
     @Override
     protected void createButtonsForButtonBar(Composite parent) {
         if(kind == Kind.STACKS) {
-            createButton(parent, IMPORT, "Import template", false);
+            createButton(parent, IMPORT, "Import source element", false);
+            createButton(parent, IMPORT_AS_IS, "Import template", false);
         }
         createButton(parent, APPLY, "Apply template", false);
         createButton(parent, IDialogConstants.CLOSE_ID, IDialogConstants.CLOSE_LABEL, true);
@@ -358,6 +368,9 @@ final class TemplateListDialog extends Dialog {
     protected void buttonPressed(int buttonId) {
         if(buttonId == IMPORT) {
             importSelected();
+        }
+        else if(buttonId == IMPORT_AS_IS) {
+            importAsIs();
         }
         else if(buttonId == APPLY) {
             applySelected();
@@ -370,8 +383,24 @@ final class TemplateListDialog extends Dialog {
         }
     }
 
+    /** Import template (technology stacks): the template pasted onto the open view as it is drawn, nothing filled. */
+    private void importAsIs() {
+        int index = table.getSelectionIndex();
+        if(view == null || index < 0) {
+            return;
+        }
+        Row row = shown.get(index);
+        try {
+            run(TemplatePaste.planAsIs(row.root(), view), row);
+        }
+        catch(RuntimeException ex) {
+            ILog.of(TemplateListDialog.class).error("Could not paste " + row.cells()[0], ex);
+            MessageDialog.openError(getShell(), kind.title, "Could not paste \"" + row.cells()[0] + "\":\n" + ex.getMessage());
+        }
+    }
+
     /**
-     * Import template (technology stacks): a new element that fits the stack's matching rules
+     * Import source element (technology stacks): a new element that fits the stack's matching rules
      * (its type, and each rule as a property), added to the model and drawn on the open view.
      * The stack itself is not drawn.
      */
@@ -413,6 +442,22 @@ final class TemplateListDialog extends Dialog {
             return;
         }
         Row row = shown.get(index);
+        if(kind == Kind.STACKS) {
+            // the stack goes on an element already drawn on the view
+            List<EClass> types = row.types().isEmpty() && row.sourceType() != null ? List.of(row.sourceType()) : row.types();
+            List<IArchimateElement> candidates = TemplateComponentDialog.candidates(view, types);
+            if(candidates.isEmpty()) {
+                MessageDialog.openInformation(getShell(), kind.title, "\"" + view.getName() + "\" has no element that \"" + row.cells()[0]
+                        + "\" can be applied to (" + String.join(", ", types.stream().map(TemplateListDialog::label).toList())
+                        + ").\n\nImport source element creates one.");
+                return;
+            }
+            IArchimateElement component = TemplateComponentDialog.ask(getShell(), row.cells()[0], candidates);
+            if(component != null) {
+                paste(row, component, null);
+            }
+            return;
+        }
         TemplateEndsDialog ends = new TemplateEndsDialog(getShell(), row.cells()[0], view, row.sourceType(), row.targetType());
         if(ends.open() != OK) {
             return;
@@ -423,18 +468,22 @@ final class TemplateListDialog extends Dialog {
         paste(row, source, target);
     }
 
+    /** Runs the paste as one undo step and says what it did. */
+    private void run(TemplatePaste.Planned planned, Row row) {
+        if(view.getArchimateModel().getAdapter(CommandStack.class) instanceof CommandStack stack) {
+            stack.execute(planned.command());
+        }
+        else {
+            planned.command().execute();
+        }
+        MessageDialog.openInformation(getShell(), kind.title, "\"" + row.cells()[0] + "\" was pasted onto \"" + view.getName() + "\"."
+                + (planned.created().isEmpty() ? "" : "\n\nCreated in the model: " + String.join(", ", planned.created()) + ".")
+                + "\n\nEdit > Undo removes it.");
+    }
+
     private void paste(Row row, IArchimateElement source, IArchimateElement target) {
         try {
-            TemplatePaste.Planned planned = TemplatePaste.plan(row.root(), view, source, target);
-            if(view.getArchimateModel().getAdapter(CommandStack.class) instanceof CommandStack stack) {
-                stack.execute(planned.command());
-            }
-            else {
-                planned.command().execute();
-            }
-            MessageDialog.openInformation(getShell(), kind.title, "\"" + row.cells()[0] + "\" was pasted onto \"" + view.getName() + "\"."
-                    + (planned.created().isEmpty() ? "" : "\n\nCreated in the model: " + String.join(", ", planned.created()) + ".")
-                    + "\n\nEdit > Undo removes it.");
+            run(TemplatePaste.plan(row.root(), view, source, target), row);
         }
         catch(java.util.concurrent.CancellationException ex) {
             // the user cancelled at a technology stack change: nothing pasted

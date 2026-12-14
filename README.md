@@ -578,3 +578,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   Help > Manage Plug-ins > Install... does without the file dialog, the install status and the restart question
   (Archi still asks to save changed models). When no newer build is there, it says the plugin is up to date. It has
   its own switch in Features...
+* Technology stacks window buttons (model): the Technology stacks window has four buttons. Import source element
+  (was Import template) creates a new element fitting the selected stack, asking its type when the stack fits
+  several. Import template pastes the template onto the open view as it is drawn, nothing filled (`{source}` and
+  elements named with a placeholder are new copies named as in the template). Apply template asks which element
+  drawn on the view, of a type the stack fits, it is applied to. Close closes the window. The Patterns window is
+  unchanged

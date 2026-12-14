@@ -19,7 +19,7 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
 /**
- * Import template (technology stacks): the new element that fits the stack. Asks its name,
+ * Import source element (technology stacks): the new element that fits the stack. Asks its name,
  * its type when the stack fits several, and the value of each matching rule listing several
  * (the first by default). The element gets every matching rule as a property.
  */
@@ -67,7 +67,7 @@ final class TemplateNewDialog extends Dialog {
     @Override
     protected void configureShell(Shell shell) {
         super.configureShell(shell);
-        shell.setText("Import template " + row.cells()[0]);
+        shell.setText("Import source element " + row.cells()[0]);
     }
 
     @Override

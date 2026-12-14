@@ -61,13 +61,18 @@ final class TemplatePaste {
     private final Map<IArchimateElement, IArchimateElement> mapped = new HashMap<>();
     private final IArchimateElement source;
     private final IArchimateElement target;
+    /** Import template as is: nothing filled, {source} and {target} drawn as new copies. */
+    private final boolean asIs;
 
-    private TemplatePaste(IArchimateDiagramModel view, IArchimateElement source, IArchimateElement target) {
+    private TemplatePaste(IArchimateDiagramModel view, IArchimateElement source, IArchimateElement target, boolean asIs) {
         this.view = view;
         this.model = view.getArchimateModel();
         this.source = source;
         this.target = target;
-        this.ends = new PatternApply.Ends(name(source), target == null ? "" : name(target), source, target);
+        this.asIs = asIs;
+        // as is, every placeholder is unknown, so left as written
+        this.ends = asIs ? new PatternApply.Ends(null, null, null, null)
+                : new PatternApply.Ends(name(source), target == null ? "" : name(target), source, target);
         for(var it = model.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IArchimateElement element) {
                 elements.putIfAbsent(key(element.eClass(), element.getName()), element);
@@ -94,7 +99,7 @@ final class TemplatePaste {
 
     /** Pastes the template (root: its view or grouping) onto the view; target is null for a technology stack. */
     static Planned plan(IDiagramModelContainer root, IArchimateDiagramModel view, IArchimateElement source, IArchimateElement target) {
-        TemplatePaste paste = new TemplatePaste(view, source, target);
+        TemplatePaste paste = new TemplatePaste(view, source, target, false);
         PatternApply.APPLYING.set((target == null ? "the technology stack \"" : "the pattern \"")
                 + (root instanceof com.archimatetool.model.INameable n ? n.getName() : "") + "\"");
         paste.addEnd(source);
@@ -112,7 +117,21 @@ final class TemplatePaste {
     }
 
     /**
-     * Import template: a new element (with its properties set) added to the model and drawn on
+     * Import template (technology stacks): the template pasted as drawn, below what the view
+     * holds, with nothing filled: {source}, {target} and the elements whose name holds a
+     * placeholder are new copies named as in the template; the other elements are the model's
+     * element of the same type and name, or a new one.
+     */
+    static Planned planAsIs(IDiagramModelContainer root, IArchimateDiagramModel view) {
+        TemplatePaste paste = new TemplatePaste(view, null, null, true);
+        paste.copy(root);
+        List<EditsCommand.Edit> all = new ArrayList<>(paste.edits);
+        all.addAll(paste.viewEdits);
+        return new Planned(new EditsCommand("Import template", all), List.copyOf(paste.created));
+    }
+
+    /**
+     * Import source element: a new element (with its properties set) added to the model and drawn on
      * the view, below what it holds. Returns the command and the figure drawn.
      */
     record NewElement(EditsCommand command, IDiagramModelArchimateObject figure) {
@@ -222,7 +241,14 @@ final class TemplatePaste {
         }
         String name = templateElement.getName() == null ? "" : templateElement.getName().strip();
         IArchimateElement result;
-        if(name.equals("{source}") || name.equals("{target}")) {
+        if(asIs && name.contains("{")) {
+            result = (IArchimateElement)PatternApply.copyLook(templateElement, ends);
+            IArchimateElement add = result;
+            IFolder folder = model.getDefaultFolderForObject(add);
+            edits.add(new EditsCommand.Edit(() -> folder.getElements().add(add), () -> folder.getElements().remove(add)));
+            created.add(add.getName());
+        }
+        else if(name.equals("{source}") || name.equals("{target}")) {
             result = name.equals("{source}") ? source : target;
             if(result == null) {
                 result = source;
