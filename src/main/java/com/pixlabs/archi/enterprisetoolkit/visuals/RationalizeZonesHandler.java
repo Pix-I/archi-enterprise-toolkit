@@ -62,7 +62,7 @@ public class RationalizeZonesHandler extends AbstractHandler {
         for(IArchimateDiagramModel view : views) {
             byModel.computeIfAbsent(view.getArchimateModel(), m -> new ArrayList<>()).add(view);
         }
-        int zones = 0, removed = 0, moved = 0, reattached = 0, dropped = 0, grown = 0, notes = 0, nested = 0, duplicates = 0;
+        int zones = 0, removed = 0, moved = 0, reattached = 0, dropped = 0, grown = 0, notes = 0, nested = 0, duplicates = 0, placed = 0, routed = 0;
         for(var entry : byModel.entrySet()) {
             ZoneRationalizer.Result result = ZoneRationalizer.plan(entry.getValue());
             if(!result.changed()) {
@@ -84,31 +84,42 @@ public class RationalizeZonesHandler extends AbstractHandler {
             notes += result.notes();
             nested += result.nested();
             duplicates += result.duplicates();
+            placed += result.placed();
+            routed += result.routed();
         }
         String on = views.size() == 1 ? "this view" : "these views";
-        String notesLine = notes > 0 ? "- " + notes + " status note" + (notes == 1 ? "" : "s") + " put back in their element's top-left corner\n" : "";
-        notesLine += nested > 0 ? "- " + nested + " part" + (nested == 1 ? "" : "s") + " of a composition or aggregation drawn inside "
-                + (nested == 1 ? "its" : "their") + " whole (the connection taken off the view, the relationship kept)\n" : "";
-        notesLine += duplicates > 0 ? "- " + duplicates + " connection" + (duplicates == 1 ? "" : "s") + " drawn twice between the same two figures taken off the view\n" : "";
-        if(zones == 0 && (nested > 0 || duplicates > 0)) {
-            MessageDialog.openInformation(shell, TITLE, "Tidied " + on + ".\n\n" + notesLine
-                    + "\nOnly the view changed: no element or relationship was touched. Edit > Undo puts it back.");
+        StringBuilder done = new StringBuilder();
+        if(zones > 0) {
+            done.append("- ").append(zones == 1 ? "1 element" : zones + " elements")
+                    .append(" holding others (networking zones, nodes, groupings...) drawn more than once now drawn once: ")
+                    .append(count(removed, "duplicate figure")).append(" removed, ").append(count(moved, "figure")).append(" moved into the kept figure, ")
+                    .append(count(reattached, "connection")).append(" moved to it")
+                    .append(dropped > 0 ? ", " + dropped + " already there removed from the view" : "").append("\n");
+        }
+        if(nested > 0) {
+            done.append("- ").append(count(nested, "part")).append(" of a composition or aggregation drawn inside ").append(nested == 1 ? "its" : "their")
+                    .append(" whole (the connection taken off the view, the relationship kept)\n");
+        }
+        if(duplicates > 0) {
+            done.append("- ").append(count(duplicates, "connection")).append(" drawn twice between the same two figures taken off the view\n");
+        }
+        if(placed > 0 || grown > 0) {
+            done.append("- laid out: ").append(count(placed, "figure")).append(" moved so linked figures are close by, with few crossing connections")
+                    .append(grown > 0 ? ", " + count(grown, "figure") + " holding others sized to fit" : "")
+                    .append(routed > 0 ? ", " + count(routed, "connection") + " bent around the figures between their ends" : "").append("\n");
+        }
+        if(notes > 0) {
+            done.append("- ").append(count(notes, "status note")).append(" put back in their element's top-left corner\n");
+        }
+        if(done.length() == 0) {
+            MessageDialog.openInformation(shell, TITLE, "Nothing to tidy on " + on + ": it is already laid out.");
             return;
         }
-        if(zones == 0) {
-            MessageDialog.openInformation(shell, TITLE, notes == 0 ? "Nothing to tidy on " + on + ": no element holding others is drawn more than once."
-                    : "No element holding others is drawn more than once on " + on + ".\n\n" + notesLine + "\nEdit > Undo puts it back.");
-            return;
-        }
-        MessageDialog.openInformation(shell, TITLE, (zones == 1 ? "1 element" : zones + " elements") + " holding others (networking zones, nodes, groupings...) drawn more than once on "
-                + on + ": now drawn once.\n\n"
-                + "- " + removed + " duplicate figure" + (removed == 1 ? "" : "s") + " removed\n"
-                + "- " + moved + " figure" + (moved == 1 ? "" : "s") + " moved into the kept figure\n"
-                + "- " + reattached + " connection" + (reattached == 1 ? "" : "s") + " moved to the kept figure"
-                + (dropped > 0 ? ", " + dropped + " already there removed from the view" : "") + "\n"
-                + "- what the kept figures hold laid out in a grid"
-                + (grown > 0 ? ", " + grown + " figure" + (grown == 1 ? "" : "s") + " holding it enlarged to fit" : "") + "\n"
-                + notesLine + "\n"
-                + "Only the view changed: no element or relationship was touched. Edit > Undo puts it back.");
+        MessageDialog.openInformation(shell, TITLE, "Tidied " + on + ".\n\n" + done
+                + "\nOnly the view changed: no element or relationship was touched. Edit > Undo puts it back.");
+    }
+
+    private static String count(int n, String what) {
+        return n + " " + what + (n == 1 ? "" : "s");
     }
 }

@@ -176,7 +176,8 @@ The technology stack templates of the patterns model (views with `template` =
 each element is drawn inside its stack (e.g. its server, in the DMZ), and what the stack adds
 is created in the model, or reused by type and name. When several stacks fit an element,
 Generate asks which one to apply. Once the stacks and patterns are applied, Generate runs Prettify diagram on the new view
-(its own undo step), so a zone drawn by several stacks becomes one figure. Leave it out (or
+(its own undo step), so a zone drawn by several stacks becomes one figure and the whole view
+is laid out (linked figures close by, few crossing connections). Leave it out (or
 `false`) to apply none.
 
 ### Patterns

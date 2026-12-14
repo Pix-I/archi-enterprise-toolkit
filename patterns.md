@@ -335,9 +335,9 @@ the new view they fit (see `generate.md`):
   **Prettify diagram** (Archi Toolbox > Prettify diagram on any view) on the new view. Any
   element holding others that is drawn more than once (a networking zone, a node, a
   grouping...) becomes one figure holding everything; elements drawn twice with nothing
-  inside are left alone. What each kept figure holds is laid out in a grid with room around
-  each figure, and every figure too small to show all it holds (the zone's grouping, a node)
-  grows to fit, moving what is beside or below it out of the way.
+  inside are left alone. Then the whole view is laid out: linked figures close by, in rows
+  following the ArchiMate layers, with as few crossing connections as it can, and every
+  figure holding others (the zone's grouping, a node) sized to fit what it holds.
 
 What the stacks add to the model is part of the Generate step: Edit > Undo removes it with
 the view. Prettify diagram is a step of its own.

@@ -25,16 +25,21 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.ViewGeometry;
 
 /**
- * Prettify diagram (formerly Rationalize networking zones): when a view draws the same
+ * Prettify diagram (formerly Rationalize networking zones). First it tidies the view: when a view draws the same
  * element more than once and one of its figures holds others (a networking zone, a node, a
  * grouping...), keeps one figure of it (the outermost, top-left) and moves everything nested
  * in the others into it. All the kept figure then holds (what it had, then what came in,
  * each in reading order) is laid out in a grid with room around each figure, and it is sized
- * to fit. Elements drawn twice with nothing inside are left alone. Then every figure of the
- * view holding figures that don't fit in it grows to fit, the deepest first, and the figures
- * beside or below a figure that grew move out of its way. Connections to the other figures go
+ * to fit. Elements drawn twice with nothing inside are left alone. Connections to the other figures go
  * to the kept one (dropped when it already has the same one), the other figures are removed,
  * and the bendpoints of connections whose figures moved are cleared.
+ * <p>
+ * Then it lays the whole view out ({@link LayeredLayout}): linked figures close by, in rows
+ * that follow the ArchiMate layers and the connections' direction, with as few crossing
+ * connections as it can, everything packed into a block shaped like a screen. Each figure
+ * holding others is laid out inside first, then sized to fit what it holds. A connection
+ * crossing rows bends in a lane kept for it. The view's layout starts at its top-left corner;
+ * notes with no connection (titles, legends) go in a row above the rest.
  * <p>
  * Only the view changes: no element or relationship is added, changed or removed.
  */
@@ -44,13 +49,18 @@ public final class ZoneRationalizer {
     static final int GAP = 30;
     /** Room for the zone's name above what it holds. */
     static final int TOP = 40;
+    /** Where the layout starts on the view (its top-left corner). */
+    static final int VIEW_MARGIN = 20;
+    /** The smallest a figure holding others is made (Archi's default size). */
+    static final int MIN_WIDTH = 120;
+    static final int MIN_HEIGHT = 55;
 
-    /** What was done on the views (all zero when nothing was drawn twice). */
+    /** What was done on the views (all zero when nothing was drawn twice); placed: the figures the layout moved. */
     public record Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown, int notes,
-            int nested, int duplicates) {
+            int nested, int duplicates, int placed, int routed) {
 
         public Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown, int notes) {
-            this(edits, zones, removed, moved, reattached, dropped, grown, notes, 0, 0);
+            this(edits, zones, removed, moved, reattached, dropped, grown, notes, 0, 0, 0, 0);
         }
 
         public boolean changed() {
@@ -68,7 +78,7 @@ public final class ZoneRationalizer {
             planner.view(view);
         }
         return new Result(planner.edits, planner.zones, planner.removed, planner.moved, planner.reattached, planner.dropped, planner.grown.size(),
-                planner.notesPlaced, planner.nested, planner.duplicates);
+                planner.notesPlaced, planner.nested, planner.duplicates, planner.placed.size(), planner.routes.size());
     }
 
     private static final class Planner {
@@ -130,12 +140,306 @@ public final class ZoneRationalizer {
                     }
                 }
             }
-            boolean nestedAny = nest();
-            if(merged || nestedAny) {
-                fitAll(view);
-            }
+            nest();
             duplicateConnections();
+            layout(view);
             statusNotes(view);
+        }
+
+        // ------------------------------------------------------------ layout
+
+        /** The figures the layout moved, the containers it resized, and the connections it routed (their points, absolute). */
+        final Set<IDiagramModelObject> placed = new HashSet<>();
+        final Map<IDiagramModelConnection, List<int[]>> routes = new LinkedHashMap<>();
+        /** The routes as the layout gives them: in the content of their container, made absolute once all is placed. */
+        private final Map<IDiagramModelConnection, Object[]> localRoutes = new LinkedHashMap<>();
+
+        /**
+         * Lays out the whole view with {@link LayeredLayout}: the figures each figure holds first
+         * (it is then sized to fit them, with room for its name), then the view's own figures,
+         * from the top-left corner of where they were. Connections crossing rows bend in the lane
+         * kept for them; the others are drawn straight.
+         */
+        void layout(IArchimateDiagramModel view) {
+            localRoutes.clear(); // the planner may lay out several views
+            arrange(view);
+            Map<IDiagramModelConnection, List<int[]>> viewRoutes = new LinkedHashMap<>();
+            for(Map.Entry<IDiagramModelConnection, Object[]> entry : localRoutes.entrySet()) {
+                IDiagramModelContainer container = (IDiagramModelContainer)entry.getValue()[0];
+                Rectangle origin = container instanceof IDiagramModelObject o ? absolute(o) : new Rectangle(0, 0, 0, 0);
+                List<int[]> points = new ArrayList<>();
+                for(int[] point : (int[][])entry.getValue()[1]) {
+                    points.add(new int[] {origin.x + point[0], origin.y + point[1]});
+                }
+                viewRoutes.put(entry.getKey(), points);
+            }
+            for(Map.Entry<IDiagramModelConnection, List<int[]>> entry : viewRoutes.entrySet()) {
+                bend(entry.getKey(), entry.getValue());
+            }
+            routes.putAll(viewRoutes);
+        }
+
+        /** Lays out what the container holds (status notes stay in their corner); for a figure, sizes it to fit. */
+        private void arrange(IDiagramModelContainer container) {
+            List<IDiagramModelObject> items = new ArrayList<>(children(container));
+            items.removeIf(StatusNotes::isStatusNote);
+            for(IDiagramModelObject item : items) {
+                if(item instanceof IDiagramModelContainer inner && children(inner).stream().anyMatch(c -> !StatusNotes.isStatusNote(c))) {
+                    arrange(inner);
+                }
+            }
+            if(items.isEmpty()) {
+                return;
+            }
+            items.sort(READING); // the first order: as they were read
+            // notes with no connection (titles, legends...) go in a row above the rest, in reading order
+            List<IDiagramModelObject> header = new ArrayList<>();
+            for(IDiagramModelObject item : items) {
+                if(item instanceof IDiagramModelNote && !linked(item)) {
+                    header.add(item);
+                }
+            }
+            if(!header.isEmpty() && header.size() < items.size()) {
+                items.removeAll(header);
+            }
+            else {
+                header.clear(); // only notes: laid out as the rest
+            }
+            List<LayeredLayout.Node> nodes = new ArrayList<>();
+            for(IDiagramModelObject item : items) {
+                Rectangle b = rect(item);
+                nodes.add(new LayeredLayout.Node(b.width, b.height, b.x + b.width / 2.0, b.y + b.height / 2.0));
+            }
+            // the connections between two of them, or between figures they hold
+            List<LayeredLayout.Edge> edges = new ArrayList<>();
+            List<IDiagramModelConnection> edgeConnections = new ArrayList<>();
+            List<Boolean> turned = new ArrayList<>();
+            for(IDiagramModelConnection c : connections) {
+                if(droppedConnections.contains(c) || !(source(c) instanceof IDiagramModelObject s) || !(target(c) instanceof IDiagramModelObject t)
+                        || removedEnd(s) || removedEnd(t)) {
+                    continue;
+                }
+                int a = items.indexOf(lift(s, container));
+                int b = items.indexOf(lift(t, container));
+                if(a < 0 || b < 0 || a == b) {
+                    continue;
+                }
+                boolean row;
+                boolean down;
+                if(undirected(c, items.get(a), items.get(b))) {
+                    // as it was drawn: side by side when mostly across, else the upper one above
+                    Rectangle from = absolute(items.get(a));
+                    Rectangle to = absolute(items.get(b));
+                    int dx = to.getCenter().x - from.getCenter().x;
+                    int dy = to.getCenter().y - from.getCenter().y;
+                    row = Math.abs(dx) > Math.abs(dy);
+                    down = row ? dx >= 0 : dy >= 0;
+                }
+                else {
+                    row = sameRow(c, items.get(a), items.get(b));
+                    down = row || downwards(c, items.get(a), items.get(b));
+                }
+                edges.add(down ? new LayeredLayout.Edge(a, b, row) : new LayeredLayout.Edge(b, a, row));
+                edgeConnections.add(c);
+                turned.add(!down);
+            }
+            LayeredLayout.Placement p = LayeredLayout.layout(nodes, edges);
+
+            int ox;
+            int oy;
+            if(container instanceof IDiagramModelObject) {
+                ox = GAP;
+                oy = TOP;
+            }
+            else {
+                // the view: from its top-left corner, so it all shows on the screen
+                ox = VIEW_MARGIN;
+                oy = VIEW_MARGIN;
+            }
+            // the header row, wrapped at the width of the rest
+            int hx = 0;
+            int hy = 0;
+            int rowHeight = 0;
+            int headerWidth = 0;
+            for(IDiagramModelObject note : header) {
+                Rectangle b = rect(note);
+                if(hx > 0 && hx + b.width > Math.max(p.width(), b.width)) {
+                    hx = 0;
+                    hy += rowHeight + GAP;
+                    rowHeight = 0;
+                }
+                if(b.x != ox + hx || b.y != oy + hy) {
+                    resize(note, ox + hx, oy + hy, b.width, b.height);
+                    straighten(note);
+                    placed.add(note);
+                }
+                headerWidth = Math.max(headerWidth, hx + b.width);
+                rowHeight = Math.max(rowHeight, b.height);
+                hx += b.width + GAP;
+            }
+            int headerHeight = header.isEmpty() ? 0 : hy + rowHeight + GAP;
+            oy += headerHeight;
+            for(int i = 0; i < items.size(); i++) {
+                IDiagramModelObject item = items.get(i);
+                Rectangle b = rect(item);
+                if(b.x != ox + p.x()[i] || b.y != oy + p.y()[i]) {
+                    resize(item, ox + p.x()[i], oy + p.y()[i], b.width, b.height);
+                    straighten(item);
+                    placed.add(item);
+                }
+            }
+            for(int k = 0; k < edges.size(); k++) {
+                int[][] points = p.bends()[k];
+                if(points.length == 0) {
+                    continue;
+                }
+                int[][] local = new int[points.length][];
+                for(int j = 0; j < points.length; j++) {
+                    int[] point = points[turned.get(k) ? points.length - 1 - j : j]; // from the connection's source
+                    local[j] = new int[] {ox + point[0], oy + point[1]};
+                }
+                localRoutes.put(edgeConnections.get(k), new Object[] {container, local});
+            }
+            if(container instanceof IDiagramModelObject figure) {
+                Rectangle b = rect(figure);
+                int width = Math.max(MIN_WIDTH, GAP + Math.max(p.width(), headerWidth) + GAP);
+                int height = Math.max(MIN_HEIGHT, TOP + headerHeight + p.height() + GAP);
+                if(width != b.width || height != b.height) {
+                    resize(figure, b.x, b.y, width, height);
+                    straighten(figure);
+                    grown.add(figure);
+                }
+            }
+        }
+
+        /** Whether a connection of the view (still on it) starts or ends on the figure. */
+        private boolean linked(IDiagramModelObject figure) {
+            for(IDiagramModelConnection c : connections) {
+                if(!droppedConnections.contains(c) && (source(c) == figure || target(c) == figure)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** The figure holding it that is one of the container's own figures (itself when it is one); null when outside. */
+        private IDiagramModelObject lift(IDiagramModelObject figure, IDiagramModelContainer container) {
+            for(IDiagramModelObject f = figure; f != null; f = parent(f) instanceof IDiagramModelObject o ? o : null) {
+                if(parent(f) == container) {
+                    return f;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Whether the connection is drawn from its source down to its target. Between two ArchiMate
+         * layers, the upper layer is above (motivation, strategy, business, application, technology,
+         * implementation); in one layer, what serves, realizes or specializes is below what it
+         * serves, realizes or specializes; anything else (triggering, flow, composition...) goes down.
+         */
+        private boolean downwards(IDiagramModelConnection c, IDiagramModelObject source, IDiagramModelObject target) {
+            int from = rank(source);
+            int to = rank(target);
+            if(from >= 0 && to >= 0 && from != to) {
+                return from < to;
+            }
+            if(c instanceof IDiagramModelArchimateConnection a) {
+                var relationship = a.getArchimateRelationship();
+                return !(relationship instanceof com.archimatetool.model.IServingRelationship
+                        || relationship instanceof com.archimatetool.model.IRealizationRelationship
+                        || relationship instanceof com.archimatetool.model.ISpecializationRelationship);
+            }
+            return true;
+        }
+
+        /** An association (or a plain line) in one ArchiMate layer, or with an element outside the layers: it says nothing of which goes where. */
+        private static boolean undirected(IDiagramModelConnection c, IDiagramModelObject source, IDiagramModelObject target) {
+            boolean association = c instanceof IDiagramModelArchimateConnection a
+                    ? a.getArchimateRelationship() instanceof com.archimatetool.model.IAssociationRelationship : true;
+            int from = rank(source);
+            int to = rank(target);
+            return association && (from == to || from < 0 || to < 0);
+        }
+
+        /**
+         * Whether the connection is a flow or triggering in one ArchiMate layer (or with a
+         * junction or other element outside the layers): drawn left to right in one row, as a
+         * process flow is.
+         */
+        private static boolean sameRow(IDiagramModelConnection c, IDiagramModelObject source, IDiagramModelObject target) {
+            if(!(c instanceof IDiagramModelArchimateConnection a) || !(a.getArchimateRelationship() instanceof com.archimatetool.model.IFlowRelationship
+                    || a.getArchimateRelationship() instanceof com.archimatetool.model.ITriggeringRelationship)) {
+                return false;
+            }
+            int from = rank(source);
+            int to = rank(target);
+            return from == to || from < 0 || to < 0;
+        }
+
+        /** The ArchiMate layer of the figure's element, from the top; -1 for other figures and elements (location, grouping, junction). */
+        private static int rank(IDiagramModelObject figure) {
+            if(!(figure instanceof IDiagramModelArchimateObject f) || f.getArchimateElement() == null) {
+                return -1;
+            }
+            EObject e = f.getArchimateElement();
+            if(e instanceof com.archimatetool.model.IMotivationElement) {
+                return 0;
+            }
+            if(e instanceof com.archimatetool.model.IStrategyElement) {
+                return 1;
+            }
+            if(e instanceof com.archimatetool.model.IBusinessElement) {
+                return 2;
+            }
+            if(e instanceof com.archimatetool.model.IApplicationElement) {
+                return 3;
+            }
+            if(e instanceof com.archimatetool.model.ITechnologyElement || e instanceof com.archimatetool.model.IPhysicalElement) {
+                return 4;
+            }
+            if(e instanceof com.archimatetool.model.IImplementationMigrationElement) {
+                return 5;
+            }
+            return -1;
+        }
+
+        /** Where the figure will be on the view (its planned bounds, through the figures holding it). */
+        private Rectangle absolute(IDiagramModelObject figure) {
+            Rectangle result = rect(figure);
+            for(IDiagramModelContainer p = parent(figure); p instanceof IDiagramModelObject o; p = parent(o)) {
+                Rectangle b = rect(o);
+                result.translate(b.x, b.y);
+            }
+            return result;
+        }
+
+        /** Gives the connection bendpoints at the points (absolute), replacing those it has. */
+        private void bend(IDiagramModelConnection c, List<int[]> points) {
+            if(!(source(c) instanceof IDiagramModelObject s) || !(target(c) instanceof IDiagramModelObject t)) {
+                return;
+            }
+            org.eclipse.draw2d.geometry.Point from = absolute(s).getCenter();
+            org.eclipse.draw2d.geometry.Point to = absolute(t).getCenter();
+            List<com.archimatetool.model.IDiagramModelBendpoint> wanted = new ArrayList<>();
+            for(int[] point : points) {
+                com.archimatetool.model.IDiagramModelBendpoint bendpoint = com.archimatetool.model.IArchimateFactory.eINSTANCE.createDiagramModelBendpoint();
+                bendpoint.setStartX(point[0] - from.x);
+                bendpoint.setStartY(point[1] - from.y);
+                bendpoint.setEndX(point[0] - to.x);
+                bendpoint.setEndY(point[1] - to.y);
+                wanted.add(bendpoint);
+            }
+            List<com.archimatetool.model.IDiagramModelBendpoint> old = new ArrayList<>();
+            edits.add(new EditsCommand.Edit(() -> {
+                old.clear();
+                old.addAll(c.getBendpoints());
+                c.getBendpoints().clear();
+                c.getBendpoints().addAll(wanted);
+            }, () -> {
+                c.getBendpoints().clear();
+                c.getBendpoints().addAll(old);
+            }));
         }
 
         /**
@@ -397,47 +701,6 @@ public final class ZoneRationalizer {
                 return true;
             }
             return false;
-        }
-
-        /** Every figure of the view holding figures grows to fit them, the deepest first. */
-        void fitAll(IArchimateDiagramModel view) {
-            List<IDiagramModelObject> containers = new ArrayList<>();
-            collect(view, containers);
-            containers.sort(Comparator.comparingInt(this::plannedDepth).reversed());
-            for(IDiagramModelObject container : containers) {
-                fit(container);
-            }
-        }
-
-        private void collect(IDiagramModelContainer container, List<IDiagramModelObject> into) {
-            for(IDiagramModelObject child : children(container)) {
-                if(child instanceof IDiagramModelContainer inner && !children(inner).isEmpty()) {
-                    into.add(child);
-                    collect(inner, into);
-                }
-            }
-        }
-
-        /** Grows the figure to hold all it holds, with room around them, moving its neighbours out of the way. */
-        void fit(IDiagramModelObject figure) {
-            if(!(figure instanceof IDiagramModelContainer container)) {
-                return;
-            }
-            Rectangle b = rect(figure);
-            int right = 0;
-            int bottom = 0;
-            for(IDiagramModelObject child : children(container)) {
-                Rectangle c = rect(child);
-                right = Math.max(right, c.right());
-                bottom = Math.max(bottom, c.bottom());
-            }
-            int width = Math.max(b.width, right + GAP);
-            int height = Math.max(b.height, bottom + GAP);
-            if(width != b.width || height != b.height) {
-                resize(figure, b.x, b.y, width, height);
-                makeRoom(figure, Set.of(), b, width - b.width, height - b.height);
-                grown.add(figure);
-            }
         }
 
         /**

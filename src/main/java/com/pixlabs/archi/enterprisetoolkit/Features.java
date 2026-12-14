@@ -45,7 +45,7 @@ public final class Features {
         MARKDOWN_EDITOR("markdownEditor", "Markdown editor", "Model", "Right-click > Edit as Markdown... (documentation, export to .md)"),
         STATUS_NOTES("statusNotes", "Status notes", "Visuals", "Archi Toolbox > Status notes"),
         RATIONALIZE_ZONES("rationalizeZones", "Prettify diagram", "Visuals",
-                "Archi Toolbox > Prettify diagram: an element holding others (zone, node, grouping...) drawn more than once on a view becomes one figure holding everything, laid out, with what holds it grown to fit"),
+                "Archi Toolbox > Prettify diagram: lays the view out (linked figures close by, few crossing connections, all on one screen), after merging an element holding others drawn more than once into one figure"),
         EXPORT_HTML("exportHtml", "Export to HTML", "Visuals", "File > Export > Export to HTML, and right-click on views in the model tree"),
         SYNC("sync", "Sync", "Connectors", "Archi Toolbox > Sync with the repository"),
         SEARCH_REPOSITORY("searchRepository", "Search repository", "Connectors", "Search repository... in the plugin's top menu"),

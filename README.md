@@ -593,3 +593,15 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   restarts with `-clean`, so it drops what it cached of the plugin. On Windows, Archi keeps the running jar locked,
   so a same-version build can't be reloaded there (it says so and changes nothing). A build older than the
   running plugin is still left alone
+* Prettify lays out the view (visuals): after its tidying (merging figures drawn twice, nesting parts, removing
+  duplicate connections), Prettify diagram now lays the whole view out, so it all shows on the screen with linked
+  figures close by and as few crossing connections as it can. Figures go in rows following the ArchiMate layers
+  (motivation, strategy, business, application, technology, implementation) and the connections' direction (what
+  serves or realizes below what it serves or realizes); a flow or triggering in one layer keeps its figures side by
+  side in one row, in the flow's order; an association in one layer stays side by side or one above the other as it
+  was drawn. The order in each row is chosen for the fewest crossings, each figure is pulled close to what it is
+  linked to, and a connection crossing rows bends around the figures between its ends. What a figure (zone, node,
+  grouping) holds is laid out the same way inside it, and the figure is sized to fit. Separate groups of linked
+  figures, then figures linked to nothing, are packed into a block shaped like a screen, from the view's top-left
+  corner; notes linked to nothing (titles, legends) go in a row on top. Running it again on a laid-out view changes
+  nothing. Also when Generate runs Prettify. Only the view changes; Edit > Undo puts it back
