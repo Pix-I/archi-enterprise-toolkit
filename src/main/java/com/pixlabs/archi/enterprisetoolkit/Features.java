@@ -42,7 +42,7 @@ public final class Features {
         DUPLICATE_NAMES("duplicateNames", "Duplicate names", "Model", "Merge offer after a rename, and Archi Toolbox > Find duplicates"),
         IMPORT_INTO_MODEL("importIntoModel", "Import into other model", "Model", "Archi Toolbox > Import into other model (views, merging duplicates)"),
         FIND_PROPERTIES("findProperties", "Find my properties", "Model", "Menu bar > Archi Toolbox > Find my properties... on elements and relationships (questions in find-my-properties.json)"),
-        TECHNOLOGY_STACK_MENU("technologyStackMenu", "Technology stack (right-click)", "Model", "Right-click an element > Technology stack > (stack): the technology stacks that fit it (type and access-channel), drawn on a new view with the element"),
+        TECHNOLOGY_STACK_MENU("technologyStackMenu", "Technology stack (right-click)", "Model", "Right-click an element > Technology stack > (value): the technology-stack values of the technology stack templates that fit it (type and access-channel), set on the element"),
         MARKDOWN_EDITOR("markdownEditor", "Markdown editor", "Model", "Archi Toolbox > Edit as Markdown... (documentation, export to .md)"),
         STATUS_NOTES("statusNotes", "Status notes", "Visuals", "Archi Toolbox > Status notes"),
         RATIONALIZE_ZONES("rationalizeZones", "Prettify diagram", "Visuals",

@@ -10,7 +10,9 @@ import java.util.Set;
 import org.eclipse.jface.dialogs.Dialog;
 import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.jface.resource.JFaceResources;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.custom.SashForm;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
@@ -35,11 +37,14 @@ import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Ref;
  * kind, system and owner), lists them with a check box each, and imports the ticked ones
  * into the model of the open view (or of the selection in the model tree). Options: bring
  * in the linked APIs and components, import the APIs' endpoints, draw on the open view.
+ * The pane on the right of the list previews the clicked entity (kind, type, lifecycle,
+ * system, owner, description, links, Backstage page), behind a draggable divider.
  * Read only: nothing is sent to Backstage.
  */
 public class BackstageCatalogDialog extends Dialog {
 
     static final String TITLE = "Backstage catalog";
+    private static final String NOTHING_SELECTED = "Click a result to preview it here.";
     private static final int IMPORT = IDialogConstants.CLIENT_ID + 1;
     /** The Search button: the dialog's default button. */
     private Button go;
@@ -53,6 +58,7 @@ public class BackstageCatalogDialog extends Dialog {
     private Text system;
     private Text owner;
     private Table table;
+    private Text preview;
     private Label status;
     private Button more;
     private Button linked;
@@ -121,13 +127,19 @@ public class BackstageCatalogDialog extends Dialog {
             field.addListener(SWT.DefaultSelection, e -> search());
         }
 
-        table = new Table(area, SWT.CHECK | SWT.BORDER | SWT.FULL_SELECTION | SWT.MULTI | SWT.V_SCROLL);
+        // The results on the left, the clicked one previewed on the right
+        SashForm results = new SashForm(area, SWT.HORIZONTAL);
+        GridData resultsData = new GridData(SWT.FILL, SWT.FILL, true, true);
+        resultsData.widthHint = 1250;
+        resultsData.heightHint = 360;
+        results.setLayoutData(resultsData);
+        table = new Table(results, SWT.CHECK | SWT.BORDER | SWT.FULL_SELECTION | SWT.MULTI | SWT.V_SCROLL);
         table.setHeaderVisible(true);
         table.setLinesVisible(true);
-        GridData tableData = new GridData(SWT.FILL, SWT.FILL, true, true);
-        tableData.widthHint = 900;
-        tableData.heightHint = 360;
-        table.setLayoutData(tableData);
+        preview = new Text(results, SWT.MULTI | SWT.READ_ONLY | SWT.BORDER | SWT.WRAP | SWT.V_SCROLL);
+        preview.setFont(JFaceResources.getTextFont());
+        preview.setText(NOTHING_SELECTED);
+        results.setWeights(new int[] {72, 28});
         String[] headers = {"Name", "Kind", "Type", "System", "Owner", "Lifecycle", "In the model as"};
         int[] widths = {220, 90, 90, 130, 130, 90, 160};
         for(int i = 0; i < headers.length; i++) {
@@ -136,6 +148,9 @@ public class BackstageCatalogDialog extends Dialog {
             column.setWidth(widths[i]);
         }
         table.addListener(SWT.Selection, e -> {
+            if(e.item instanceof TableItem item && item.getData() instanceof Entity entity) {
+                showPreview(entity);
+            }
             if(e.detail == SWT.CHECK && e.item instanceof TableItem item && item.getData() instanceof Entity entity) {
                 if(item.getChecked()) {
                     ticked.add(entity.ref());
@@ -207,6 +222,7 @@ public class BackstageCatalogDialog extends Dialog {
         query = new Backstage.Query(k == 1 ? "component" : k == 2 ? "api" : null, text.getText(), system.getText(), owner.getText());
         shown.clear();
         table.removeAll();
+        preview.setText(NOTHING_SELECTED);
         load(null);
     }
 
@@ -228,8 +244,7 @@ public class BackstageCatalogDialog extends Dialog {
             shown.add(entity);
             TableItem item = new TableItem(table, SWT.NONE);
             item.setData(entity);
-            String there = inModel.getOrDefault(entity.ref().toString(),
-                    inModel.getOrDefault(entity.ref().kind() + "#" + norm(entity.displayName()), inModel.get(entity.ref().kind() + "#" + norm(entity.name()))));
+            String there = inModelAs(entity);
             item.setText(new String[] {entity.displayName(), entity.isApi() ? "API" : "Component", nz(entity.type()), nz(entity.system()),
                     nz(entity.owner()), nz(entity.lifecycle()), nz(there)});
             item.setChecked(ticked.contains(entity.ref()));
@@ -237,6 +252,62 @@ public class BackstageCatalogDialog extends Dialog {
         nextCursor = page.nextCursor();
         total = Math.max(page.total(), shown.size());
         update();
+    }
+
+    /** The name of the model's element for the entity (by reference, else by name); null if none. */
+    private String inModelAs(Entity entity) {
+        return inModel.getOrDefault(entity.ref().toString(),
+                inModel.getOrDefault(entity.ref().kind() + "#" + norm(entity.displayName()), inModel.get(entity.ref().kind() + "#" + norm(entity.name()))));
+    }
+
+    private void showPreview(Entity entity) {
+        preview.setText(preview(entity, inModelAs(entity), backstage.webPage(entity.ref())));
+        preview.setTopIndex(0);
+    }
+
+    /** The preview pane's text for an entity: what the import would use of it. */
+    static String preview(Entity entity, String inModelAs, String webPage) {
+        StringBuilder out = new StringBuilder();
+        out.append(entity.displayName()).append("\n");
+        out.append(entity.ref()).append("\n\n");
+        line(out, "Kind", entity.isApi() ? "API" : "Component");
+        line(out, "Type", entity.type());
+        line(out, "Lifecycle", entity.lifecycle());
+        line(out, "System", entity.system());
+        line(out, "Owner", entity.owner());
+        line(out, "Tribe", entity.tribe());
+        line(out, "Tags", entity.tags() == null || entity.tags().isEmpty() ? null : String.join(", ", entity.tags()));
+        line(out, "In the model as", inModelAs == null ? "(not in the model)" : inModelAs);
+        if(entity.description() != null && !entity.description().isBlank()) {
+            out.append("\nDescription:\n").append(entity.description().strip()).append("\n");
+        }
+        refs(out, "Provides APIs", entity.providesApis());
+        refs(out, "Consumes APIs", entity.consumesApis());
+        refs(out, "Depends on", entity.dependsOn());
+        refs(out, "Provided by", entity.providedBy());
+        if(entity.isApi()) {
+            out.append("\nDefinition: ").append(entity.definition() == null ? "none"
+                    : entity.definition() instanceof String text ? text.lines().count() + " lines" : "yes").append("\n");
+        }
+        if(webPage != null) {
+            out.append("\nBackstage page:\n").append(webPage).append("\n");
+        }
+        return out.toString();
+    }
+
+    private static void line(StringBuilder out, String label, String value) {
+        if(value != null && !value.isBlank()) {
+            out.append(label).append(": ").append(value.strip()).append("\n");
+        }
+    }
+
+    private static void refs(StringBuilder out, String label, List<Ref> refs) {
+        if(refs != null && !refs.isEmpty()) {
+            out.append("\n").append(label).append(":\n");
+            for(Ref ref : refs) {
+                out.append("  ").append(ref).append("\n");
+            }
+        }
     }
 
     private void tick(boolean on) {

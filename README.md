@@ -625,10 +625,15 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   row: each ArchiMate layer gets rows of its own (applications above technology), a row too long is split into a
   new row below, and connections between figures nested in different networks or nodes no longer line those
   containers up in one long row, so a network holding many nodes lays them out as a grid; still stable when run again
-* Technology stack on right-click (model): right-click an element (on a view or in the model tree) > Technology stack >
-  (stack) lists the technology stacks that fit it (its element type and matching rules, access-channel included) and
-  draws the element on a new view with the stack applied to it, as Generate does, one undo step. Find my properties
-  is no longer on the right-click menus (it stays in the Archi Toolbox menu). See `patterns.md`.
+* Technology stack on right-click (model): right-click an element (on a view or in the model tree) > Technology stack
+  lists the `technology-stack` values of the technology stack templates of the patterns model that fit it: the
+  templates of its type whose access-channel matches the element's (all of them when the element has no
+  access-channel). Choosing a value sets the element's `technology-stack` property, Clear removes it; one undo step.
+  Find my properties is no longer on the right-click menus (it stays in the Archi Toolbox menu). See `patterns.md`.
 * Generate requires access-channel (model): the Application to technical rule stops, listing the elements, when an
   application service it would copy has no access-channel, so the technology stacks (which match on it) are always
   applied. Fill it in (Set access channel) and generate again. See `generate.md`.
+* Backstage catalog preview (connectors): the Backstage catalog window has a pane on the right of the results that
+  previews the clicked Component or API (kind, type, lifecycle, system, owner, tribe, tags, the element it is in the
+  model as, description, the APIs and components it links to, whether an API has a definition, its Backstage page),
+  with a draggable divider.

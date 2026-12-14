@@ -78,12 +78,12 @@
                optional="true"/>
       </command>
       <command
-            id="com.pixlabs.archi.enterprisetoolkit.technologyStack"
+            id="com.pixlabs.archi.enterprisetoolkit.setTechnologyStack"
             name="%technologyStack.label">
-         <!-- The technology stack: a view name in the patterns model (config/model/patterns.json) -->
+         <!-- The technology-stack value (from the technology stack templates of the patterns model); absent means clear -->
          <commandParameter
-               id="com.pixlabs.archi.enterprisetoolkit.technologyStack.stack"
-               name="Technology stack"
+               id="com.pixlabs.archi.enterprisetoolkit.setTechnologyStack.value"
+               name="Value"
                optional="true"/>
       </command>
       <command
@@ -294,10 +294,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.applyPattern"
             class="com.pixlabs.archi.enterprisetoolkit.model.ApplyPatternHandler"/>
-      <!-- Model: Technology stack on an element, on a new view (config/model/patterns.json) -->
+      <!-- Model: Technology stack on an element: its technology-stack property (config/model/patterns.json templates) -->
       <handler
-            commandId="com.pixlabs.archi.enterprisetoolkit.technologyStack"
-            class="com.pixlabs.archi.enterprisetoolkit.model.ApplyTechnologyStackHandler"/>
+            commandId="com.pixlabs.archi.enterprisetoolkit.setTechnologyStack"
+            class="com.pixlabs.archi.enterprisetoolkit.model.SetTechnologyStackHandler"/>
       <!-- Model: Init folder (config/model/init-folder.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.initFolder"
