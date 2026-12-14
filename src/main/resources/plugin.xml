@@ -78,6 +78,15 @@
                optional="true"/>
       </command>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.technologyStack"
+            name="%technologyStack.label">
+         <!-- The technology stack: a view name in the patterns model (config/model/patterns.json) -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.technologyStack.stack"
+               name="Technology stack"
+               optional="true"/>
+      </command>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.initFolder"
             name="%initFolder.label"/>
       <command
@@ -285,6 +294,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.applyPattern"
             class="com.pixlabs.archi.enterprisetoolkit.model.ApplyPatternHandler"/>
+      <!-- Model: Technology stack on an element, on a new view (config/model/patterns.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.technologyStack"
+            class="com.pixlabs.archi.enterprisetoolkit.model.ApplyTechnologyStackHandler"/>
       <!-- Model: Init folder (config/model/init-folder.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.initFolder"
@@ -590,21 +603,25 @@
                   class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
          </menu>
          <!-- Find my properties: questions whose answers set properties (config/model/find-my-properties.json) -->
-         <command
-               commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
-               label="%findProperties.label"
-               style="push">
+         <!-- Technology stack: the stacks that fit the selected element (config/model/patterns.json, access-channel included) -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.technologyStack.tree"
+               label="%technologyStack.label">
             <visibleWhen checkEnabled="false">
                <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="findProperties" forcePluginActivation="true"/>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="technologyStackMenu" forcePluginActivation="true"/>
                   <with variable="activeMenuSelection">
+                     <count value="1"/>
                      <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.hasQuestions" forcePluginActivation="true"/>
+                        <instanceof value="com.archimatetool.model.IArchimateElement"/>
                      </iterate>
                   </with>
                </and>
             </visibleWhen>
-         </command>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.technologyStack.tree.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.TechnologyStackMenuItems"/>
+         </menu>
       </menuContribution>
       <!-- Set status and Set vital, next to Archi's "Set Concept Type" (just before Rename): a view -->
       <menuContribution
@@ -698,21 +715,25 @@
                   class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
          </menu>
          <!-- Find my properties: questions whose answers set properties (config/model/find-my-properties.json) -->
-         <command
-               commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
-               label="%findProperties.label"
-               style="push">
+         <!-- Technology stack: the stacks that fit the selected element (config/model/patterns.json, access-channel included) -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.technologyStack.view"
+               label="%technologyStack.label">
             <visibleWhen checkEnabled="false">
                <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="findProperties" forcePluginActivation="true"/>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="technologyStackMenu" forcePluginActivation="true"/>
                   <with variable="activeMenuSelection">
+                     <count value="1"/>
                      <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.hasQuestions" forcePluginActivation="true"/>
+                        <instanceof value="com.archimatetool.editor.diagram.editparts.ArchimateElementEditPart"/>
                      </iterate>
                   </with>
                </and>
             </visibleWhen>
-         </command>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.technologyStack.view.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.TechnologyStackMenuItems"/>
+         </menu>
       </menuContribution>
 
       <!-- Model tree, right-click > New (Archi's submenu), in the Views folder: Init folder structure (init-folder.json) -->

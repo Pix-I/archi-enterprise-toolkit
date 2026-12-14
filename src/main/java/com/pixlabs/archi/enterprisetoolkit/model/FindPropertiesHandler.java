@@ -21,8 +21,7 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.model.FindMyProperties.Questionnaire;
 
 /**
- * Right-click > Find my properties... on elements and relationships (on a view or in the
- * model tree): asks the questions of config/model/find-my-properties.json one at a time
+ * Archi Toolbox > Find my properties... on elements and relationships (from the menu bar): asks the questions of config/model/find-my-properties.json one at a time
  * (see {@link FindPropertiesDialog}), then sets the properties the answers give, as one step
  * that Edit > Undo reverts.
  */

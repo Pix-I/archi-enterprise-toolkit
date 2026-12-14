@@ -3,6 +3,9 @@
     "diagramType": ["Technical Architecture Diagram"],
     "from": ["Application Architecture Diagram"],
     "removeElements": ["$BusinessElements$"],
+    "requiredProperties": [
+      { "elementType": "application-service", "properties": ["access-channel"] }
+    ],
     "skipWithoutProperties": [
       { "elementType": ["application-component", "data-object"], "properties": ["technology-stack"] }
     ],

@@ -415,7 +415,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   a build error: a stack's matching rules stay on its grouping (or its view, for a stack that is a whole view).
 * Find my properties and Edit as Markdown in the menu bar (model): both are also in the plugin's "Archi Toolbox" menu
   of Archi's menu bar, acting on the current selection (model tree or view); greyed out when it doesn't apply (Find my
-  properties: something with questions selected; Edit as Markdown: one object selected). Find my properties keeps its right-click entries; Edit as Markdown is menu bar only.
+  properties: something with questions selected; Edit as Markdown: one object selected). Neither is on the right-click menus any more: Technology stack takes Find my properties' place.
 * Access channel specifications (model): an access channel value can carry a specification after a ".", e.g.
   `customer.app` and `customer.web` are the channel `customer`. The specification only counts when it is asked for:
   a rule (connection rules, generate "when", technology-stack rules) asking for `customer` matches `customer`,
@@ -625,3 +625,10 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   row: each ArchiMate layer gets rows of its own (applications above technology), a row too long is split into a
   new row below, and connections between figures nested in different networks or nodes no longer line those
   containers up in one long row, so a network holding many nodes lays them out as a grid; still stable when run again
+* Technology stack on right-click (model): right-click an element (on a view or in the model tree) > Technology stack >
+  (stack) lists the technology stacks that fit it (its element type and matching rules, access-channel included) and
+  draws the element on a new view with the stack applied to it, as Generate does, one undo step. Find my properties
+  is no longer on the right-click menus (it stays in the Archi Toolbox menu). See `patterns.md`.
+* Generate requires access-channel (model): the Application to technical rule stops, listing the elements, when an
+  application service it would copy has no access-channel, so the technology stacks (which match on it) are always
+  applied. Fill it in (Set access channel) and generate again. See `generate.md`.
