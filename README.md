@@ -553,3 +553,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Import into other model: new folder (model): the Import into other model window has a "Put the views in a new folder
   named:" option; it creates that folder in the Views folder of the chosen model and imports the views into it instead of
   the folders they came from (one view: its own name is offered, several: "Imported views"). One undo step.
+* Template preview (model): the Patterns and Technology stacks windows have a pane on the right of the list that shows
+  the selected template as it is drawn in the patterns model (its whole view, or the part its grouping covers), shrunk
+  to fit the pane; the divider between the list and the preview can be dragged.
