@@ -21,6 +21,7 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
+import org.eclipse.swt.widgets.Text;
 
 import com.archimatetool.editor.ui.ArchiLabelProvider;
 import com.archimatetool.model.IArchimateElement;
@@ -33,13 +34,21 @@ import com.archimatetool.model.IDiagramModel;
  */
 public class ImportIntoModelDialog extends Dialog {
 
-    /** The model chosen and the merges: element of the views -> element of the chosen model. */
-    public record Choice(IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges) {
+    /**
+     * The model chosen, the merges (element of the views -> element of the chosen model)
+     * and the name of the new folder for the views (null when they keep their folders).
+     */
+    public record Choice(IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges, String newFolder) {
     }
+
+    /** The folder name offered for several views (one view: its own name). */
+    static final String DEFAULT_FOLDER = "Imported views";
 
     private final List<? extends IDiagramModel> views;
     private final List<IArchimateModel> targets;
     private Combo modelCombo;
+    private Button newFolderButton;
+    private Text folderName;
     private Label summary;
     private Table table;
     private Composite selectButtons;
@@ -88,6 +97,15 @@ public class ImportIntoModelDialog extends Dialog {
         }
         modelCombo.select(0);
         modelCombo.addListener(SWT.Selection, e -> refresh());
+
+        newFolderButton = new Button(area, SWT.CHECK);
+        newFolderButton.setText("Put the views in a new folder named:");
+        String ownName = views.size() == 1 ? views.get(0).getName() : null;
+        folderName = new Text(area, SWT.BORDER);
+        folderName.setText(ownName == null || ownName.isBlank() ? DEFAULT_FOLDER : ownName);
+        folderName.setEnabled(false);
+        folderName.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        newFolderButton.addListener(SWT.Selection, e -> folderName.setEnabled(newFolderButton.getSelection()));
 
         summary = new Label(area, SWT.WRAP);
         GridData summaryData = new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1);
@@ -224,7 +242,14 @@ public class ImportIntoModelDialog extends Dialog {
                 merges.put(matches.get(i).element(), matches.get(i).candidates().get(chosen[i]));
             }
         }
-        choice = new Choice(target(), merges);
+        String folder = null;
+        if(newFolderButton.getSelection()) {
+            folder = folderName.getText().trim();
+            if(folder.isEmpty()) {
+                folder = DEFAULT_FOLDER;
+            }
+        }
+        choice = new Choice(target(), merges, folder);
         super.okPressed();
     }
 }

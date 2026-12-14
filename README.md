@@ -550,3 +550,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Generate skips the view template (model): Generate no longer draws the diagram type's view template (template = view
   in the patterns model) on the views it creates; technology stacks and patterns are still applied when the rule asks.
   New > (diagram type) in the Views folder still starts from the view template.
+* Import into other model: new folder (model): the Import into other model window has a "Put the views in a new folder
+  named:" option; it creates that folder in the Views folder of the chosen model and imports the views into it instead of
+  the folders they came from (one view: its own name is offered, several: "Imported views"). One undo step.

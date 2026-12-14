@@ -57,7 +57,7 @@ public class ImportIntoModelHandler extends AbstractHandler {
         IArchimateModel target = choice.target();
         ImportIntoModel.Plan plan;
         try {
-            plan = ImportIntoModel.plan(views, target, choice.merges());
+            plan = ImportIntoModel.plan(views, target, choice.merges(), choice.newFolder());
             CommandStack stack = (CommandStack)target.getAdapter(CommandStack.class);
             if(stack != null) {
                 stack.execute(plan.command());

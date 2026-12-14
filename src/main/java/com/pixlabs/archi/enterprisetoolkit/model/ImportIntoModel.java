@@ -147,10 +147,12 @@ public final class ImportIntoModel {
 
     /**
      * Plans the import of the views into target. merges maps an element of the views to
-     * the element of target it is merged into; the other elements are copied.
+     * the element of target it is merged into; the other elements are copied. When
+     * newFolder is not null, a new folder of that name is created in the Views folder of
+     * target and the views go into it (instead of the folders they came from).
      */
-    public static Plan plan(List<? extends IDiagramModel> views, IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges) {
-        return new Planner(views, target, merges).plan();
+    public static Plan plan(List<? extends IDiagramModel> views, IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges, String newFolder) {
+        return new Planner(views, target, merges, newFolder).plan();
     }
 
     /** "Application / Sales" for an object in the Sales folder under Application. */
@@ -170,6 +172,7 @@ public final class ImportIntoModel {
         private final List<String> notes = new ArrayList<>();
         private final Map<IArchimateConcept, IArchimateConcept> mapped = new HashMap<>();
         private final Map<IProfile, IProfile> profiles = new HashMap<>();
+        private final String newFolder;
         private final Map<String, IFolder> newFolders = new HashMap<>();
         private final Set<String> ids = new HashSet<>();
         private final Map<String, String> images = new HashMap<>();
@@ -179,10 +182,11 @@ public final class ImportIntoModel {
         private final RelationshipMigration.Log migrations = new RelationshipMigration.Log();
         private int elementsCreated, elementsMerged, relationshipsCreated, relationshipsReused;
 
-        Planner(List<? extends IDiagramModel> views, IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges) {
+        Planner(List<? extends IDiagramModel> views, IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges, String newFolder) {
             this.views = views;
             this.target = target;
             this.merges = merges;
+            this.newFolder = newFolder;
             IArchimateModel source = views.get(0).getArchimateModel();
             this.sourceArchive = source == null ? null : (IArchiveManager)source.getAdapter(IArchiveManager.class);
             this.sourceVersion = source == null ? null : source.getVersion();
@@ -208,6 +212,7 @@ public final class ImportIntoModel {
                 copies.put(view, copy);
                 objects.putAll(copier);
             }
+            IFolder viewFolder = newFolder == null ? null : createFolder(target.getDefaultFolderForObject(views.get(0)), newFolder);
             for(Map.Entry<IDiagramModel, IDiagramModel> entry : copies.entrySet()) {
                 IDiagramModel copy = entry.getValue();
                 fixView(entry.getKey(), copy, objects, copies);
@@ -215,7 +220,7 @@ public final class ImportIntoModel {
                 if(!sameName.isEmpty()) {
                     notes.add("\"" + target.getName() + "\" already had a view named \"" + copy.getName() + "\": both are kept.");
                 }
-                add(folderFor(entry.getKey()), copy);
+                add(viewFolder != null ? viewFolder : folderFor(entry.getKey()), copy);
             }
             if(!migrations.isEmpty()) {
                 notes.add(migrations.report(RelationshipMigration.isArchi3(sourceVersion)));
@@ -509,17 +514,21 @@ public final class ImportIntoModel {
                             .findFirst().orElse(null);
                 }
                 if(next == null) {
-                    IFolder created = IArchimateFactory.eINSTANCE.createFolder();
-                    created.setName(name);
-                    newId(created);
-                    IFolder parent = current;
-                    edits.add(new EditsCommand.Edit(() -> parent.getFolders().add(created), () -> parent.getFolders().remove(created)));
-                    next = created;
+                    next = createFolder(current, name);
                 }
                 newFolders.put(key, next);
                 current = next;
             }
             return current;
+        }
+
+        /** A new folder named name in parent, added by the import's command (undone with it). */
+        private IFolder createFolder(IFolder parent, String name) {
+            IFolder created = IArchimateFactory.eINSTANCE.createFolder();
+            created.setName(name);
+            newId(created);
+            edits.add(new EditsCommand.Edit(() -> parent.getFolders().add(created), () -> parent.getFolders().remove(created)));
+            return created;
         }
 
         private void add(IFolder folder, EObject object) {
