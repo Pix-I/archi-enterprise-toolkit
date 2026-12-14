@@ -3,8 +3,11 @@
     "diagramType": ["Technical Architecture Diagram"],
     "from": ["Application Architecture Diagram"],
     "removeElements": ["$BusinessElements$"],
+    "skipWithoutProperties": [
+      { "elementType": ["application-component", "data-object"], "properties": ["technology-stack"] }
+    ],
     "applyTechnologyStacks": true,
     "applyPatterns": true,
-    "description": "Starts the technical view from the application one: every business element is left out, the technology stack templates of the patterns model are applied to the elements they fit, then the patterns with matching rules to the relationships they fit."
+    "description": "Starts the technical view from the application one: every business element and the components and data objects without a technology-stack are left out, the technology stack templates of the patterns model are applied to the elements they fit, then the patterns with matching rules to the relationships they fit."
   }
 ]

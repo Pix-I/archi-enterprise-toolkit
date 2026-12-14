@@ -47,6 +47,11 @@
           "connectionType": ["flow", "triggering", "serving"], "otherElementType": "application-component",
           "properties": ["access-channel", "Protocol"] } ]
   written <requiredConnection types relationships otherTypes key/> per property.
+  "skipWithoutProperties" (optional): the elements of these types that miss one of these
+  properties (or have it empty) are left out of the new view, with their connections, as
+  removeElements does (checked before requiredProperties):
+      "skipWithoutProperties": [ { "elementType": "application-component", "properties": ["technology-stack"] } ]
+  written <skip types key/> per property.
   "specialize" (optional): the elements of these types copied from the source view get this
   Archi specialization (created when the model doesn't have it):
       "specialize": [ { "elementType": "application-service", "name": "Business support service" } ]
@@ -169,8 +174,8 @@
                <xsl:if test="not(. instance of map(*))">
                   <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> must be an object.</xsl:with-param></xsl:call-template>
                </xsl:if>
-               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'specialize', 'addElements', 'setOnLinked', 'applyTechnologyStacks', 'applyPatterns', 'directConnections', 'description'))]">
-                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "specialize", "addElements", "setOnLinked", "applyTechnologyStacks", "applyPatterns", "directConnections" and "description".</xsl:with-param></xsl:call-template>
+               <xsl:for-each select="map:keys(.)[not(. = ('diagramType', 'from', 'removeElements', 'keepElements', 'connect', 'requiredProperties', 'requiredConnectionProperties', 'skipWithoutProperties', 'specialize', 'addElements', 'setOnLinked', 'applyTechnologyStacks', 'applyPatterns', 'directConnections', 'description'))]">
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> has an unknown field "<xsl:value-of select="."/>": use "diagramType", "from", "removeElements", "keepElements", "connect", "requiredProperties", "requiredConnectionProperties", "skipWithoutProperties", "specialize", "addElements", "setOnLinked", "applyTechnologyStacks", "applyPatterns", "directConnections" and "description".</xsl:with-param></xsl:call-template>
                </xsl:for-each>
                <xsl:if test="exists(.?description) and not(.?description instance of xs:string)">
                   <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> "description" must be text.</xsl:with-param></xsl:call-template>
@@ -235,6 +240,20 @@
                      <xsl:variable name="types" select="f:elementTypes(.?elementType, $rwhere || ' elementType')"/>
                      <xsl:for-each select=".?properties?*">
                         <required types="{$types}" key="{normalize-space(.)}"/>
+                     </xsl:for-each>
+                  </xsl:for-each>
+               </xsl:variable>
+               <xsl:variable name="skip" as="element()*">
+                  <xsl:for-each select="f:list(.?skipWithoutProperties, $where || ' skipWithoutProperties', '{ &quot;elementType&quot;: ..., &quot;properties&quot;: [...] }')">
+                     <xsl:variable name="rwhere" select="$where || ' skipWithoutProperties ' || position()"/>
+                     <xsl:sequence select="f:keys(., ('elementType', 'properties'), $rwhere)"/>
+                     <xsl:if test="not(.?properties instance of array(*)) or array:size(.?properties) = 0
+                                   or (some $p in .?properties?* satisfies not($p instance of xs:string) or normalize-space($p) = '')">
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$rwhere"/> "properties" must be a non-empty array of property names, e.g. ["technology-stack"].</xsl:with-param></xsl:call-template>
+                     </xsl:if>
+                     <xsl:variable name="types" select="f:elementTypes(.?elementType, $rwhere || ' elementType')"/>
+                     <xsl:for-each select=".?properties?*">
+                        <skip types="{$types}" key="{normalize-space(.)}"/>
                      </xsl:for-each>
                   </xsl:for-each>
                </xsl:variable>
@@ -339,7 +358,7 @@
                         <xsl:if test="$patterns">
                            <xsl:attribute name="patterns" select="'true'"/>
                         </xsl:if>
-                        <xsl:sequence select="$connect, $required, $requiredConnections, $specialize, $add, $setOnLinked, $direct"/>
+                        <xsl:sequence select="$connect, $required, $requiredConnections, $skip, $specialize, $add, $setOnLinked, $direct"/>
                      </generation>
                   </xsl:for-each>
                </xsl:for-each>

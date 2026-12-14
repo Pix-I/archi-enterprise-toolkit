@@ -55,7 +55,9 @@ import com.pixlabs.archi.enterprisetoolkit.model.Patterns.Pattern;
  * </ul>
  * The new objects are drawn below what is already on the view, laid out as on the
  * pattern view. An element already on the view is not drawn again. The relationship the
- * pattern is applied to stays as it is.
+ * pattern is applied to stays as it is, except that when the pattern draws a connection
+ * between {source} and {target}, its properties are copied onto the real relationship it
+ * stands for (added or replaced, as for elements).
  */
 public final class PatternApply {
 
@@ -240,6 +242,10 @@ public final class PatternApply {
                     found = add;
                     created.add(RuleFixes.label(from) + " " + RuleFixes.type(add.eClass()) + " " + RuleFixes.label(to));
                 }
+                else if(from == source && to == target) {
+                    // the pattern's connection between {source} and {target}: its properties go on the real one
+                    copyProperties(patternRelationship, found, ends, edits);
+                }
                 concepts.put(patternRelationship, found);
             }
         }
@@ -371,11 +377,11 @@ public final class PatternApply {
     }
 
     /**
-     * Copies the template element's properties ({source}'s or {target}'s) onto the real
-     * element, placeholders filled: added when missing, the value replaced when it differs.
-     * Returns the number of properties set.
+     * Copies the template's properties (a {source} or {target} element's, or a pattern's
+     * connection between them) onto the real element or relationship, placeholders filled:
+     * added when missing, the value replaced when it differs. Returns the number of properties set.
      */
-    static int copyProperties(IArchimateElement template, IArchimateConcept into, Ends ends, List<EditsCommand.Edit> edits) {
+    static int copyProperties(IArchimateConcept template, IArchimateConcept into, Ends ends, List<EditsCommand.Edit> edits) {
         int set = 0;
         for(IProperty property : template.getProperties()) {
             String key = property.getKey() == null ? "" : property.getKey().strip();
@@ -399,7 +405,8 @@ public final class PatternApply {
             else if(!value.equals(existing.getValue())) {
                 if(isTechnologyStack(key) && existing.getValue() != null && !existing.getValue().isBlank()
                         && !existing.getValue().strip().equalsIgnoreCase(value.strip())) {
-                    StackChoice choice = guard.decide(into, existing.getValue(), value, APPLYING.get(), name(template));
+                    StackChoice choice = guard.decide(into, existing.getValue(), value, APPLYING.get(),
+                            template instanceof IArchimateRelationship ? "connection" : name(template));
                     if(choice == StackChoice.CANCEL) {
                         throw new java.util.concurrent.CancellationException("Cancelled: the technology stack of "
                                 + RuleFixes.label(into) + " was not to change.");

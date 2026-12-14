@@ -13,6 +13,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 import com.archimatetool.model.IArchimateConcept;
+import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.IProperties;
 import com.archimatetool.model.IProperty;
@@ -47,7 +48,13 @@ public final class DiagramTypes {
 
     public record Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
             List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add,
-            List<Prop> setOnLinked, boolean stacks, List<Direct> direct, boolean patterns) {
+            List<Prop> setOnLinked, boolean stacks, List<Direct> direct, boolean patterns, List<Required> skip) {
+
+        public Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
+                List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add,
+                List<Prop> setOnLinked, boolean stacks, List<Direct> direct, boolean patterns) {
+            this(name, from, to, remove, keep, connects, required, requiredConnections, specialize, add, setOnLinked, stacks, direct, patterns, List.of());
+        }
 
         public Generation(String name, String from, String to, Set<String> remove, Set<String> keep, List<Connect> connects,
                 List<Required> required, List<RequiredConnection> requiredConnections, List<Specialize> specialize, List<Add> add,
@@ -93,6 +100,23 @@ public final class DiagramTypes {
         /** Whether an element of this type (an EClass name, e.g. BusinessActor) is left out. */
         public boolean removes(String type) {
             return remove.contains(type) && !keep.contains(type);
+        }
+
+        /** Whether the element is left out: of a type removeElements names, or missing (or empty) a skipWithoutProperties property. */
+        public boolean leavesOut(IArchimateElement element) {
+            return removes(element.eClass().getName()) || skipped(element) != null;
+        }
+
+        /** The skipWithoutProperties property the element misses (null: none, or not of its types). */
+        public String skipped(IArchimateElement element) {
+            for(Required r : skip == null ? List.<Required>of() : skip) {
+                if(r.types().contains(element.eClass().getName()) && element.getProperties().stream()
+                        .noneMatch(p -> r.key().equalsIgnoreCase(p.getKey() == null ? "" : p.getKey().strip())
+                                && p.getValue() != null && !p.getValue().isBlank())) {
+                    return r.key();
+                }
+            }
+            return null;
         }
     }
 
@@ -361,7 +385,8 @@ public final class DiagramTypes {
                         "true".equals(g.getAttribute("stacks")),
                         children(g, "direct").stream().map(d -> new Direct(words(d.getAttribute("types")), words(d.getAttribute("through")),
                                 d.getAttribute("relationship"))).toList(),
-                        "true".equals(g.getAttribute("patterns"))));
+                        "true".equals(g.getAttribute("patterns")),
+                        children(g, "skip").stream().map(r -> new Required(words(r.getAttribute("types")), r.getAttribute("key"))).toList()));
             }
         }
         return result;

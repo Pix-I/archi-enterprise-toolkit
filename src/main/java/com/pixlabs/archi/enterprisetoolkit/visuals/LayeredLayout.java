@@ -32,25 +32,37 @@ import java.util.List;
 public final class LayeredLayout {
 
     /**
-     * A figure: its size, and where its middle is now (NaN when it has no place yet): the
-     * rows start in that order, so a view laid out already stays as it is.
+     * A figure: its size, where its middle is now (NaN when it has no place yet: the rows start
+     * in that order, so a view laid out already stays as it is), and its band (its ArchiMate
+     * layer from the top, -1 for none): every figure of a band is in rows above those of the
+     * bands below it, e.g. all the applications above all the technology.
      */
-    public record Node(int width, int height, double x, double y) {
+    public record Node(int width, int height, double x, double y, int band) {
 
         public Node(int width, int height) {
-            this(width, height, Double.NaN, Double.NaN);
+            this(width, height, Double.NaN, Double.NaN, -1);
+        }
+
+        public Node(int width, int height, double x, double y) {
+            this(width, height, x, y, -1);
         }
     }
 
     /**
      * A connection, pointing down: from is drawn above to (when it can be). A same-row
      * connection (a flow or triggering in one ArchiMate layer) keeps its two figures side by
-     * side in one row, from on the left.
+     * side in one row, from on the left. A weak one (between figures nested in two figures of
+     * one layer, e.g. software in two servers) only keeps its figures close: it sets no rows,
+     * so such figures wrap into a grid rather than a long chain.
      */
-    public record Edge(int from, int to, boolean sameRow) {
+    public record Edge(int from, int to, boolean sameRow, boolean weak) {
 
         public Edge(int from, int to) {
-            this(from, to, false);
+            this(from, to, false, false);
+        }
+
+        public Edge(int from, int to, boolean sameRow) {
+            this(from, to, sameRow, false);
         }
     }
 
@@ -63,7 +75,7 @@ public final class LayeredLayout {
     }
 
     /** A screen's width for its height: the shape the layout aims at. */
-    static final double ASPECT = 1.6;
+    static final double ASPECT = 1.2;
     /** Space between figures in a row. */
     static final int GAP = 30;
     /** Space between rows (room for the connections between them). */
@@ -78,6 +90,25 @@ public final class LayeredLayout {
     }
 
     public static Placement layout(List<Node> nodes, List<Edge> edges) {
+        // laid out again from where the last round put the figures, until it stays: what running
+        // it again on the result would give, so a laid-out view stays as it is
+        Placement last = once(nodes, edges);
+        for(int round = 0; round < 6; round++) {
+            List<Node> settled = new ArrayList<>();
+            for(int i = 0; i < nodes.size(); i++) {
+                Node node = nodes.get(i);
+                settled.add(new Node(node.width(), node.height(), last.x()[i] + node.width() / 2.0, last.y()[i] + node.height() / 2.0, node.band()));
+            }
+            Placement next = once(settled, edges);
+            if(Arrays.equals(next.x(), last.x()) && Arrays.equals(next.y(), last.y())) {
+                return next;
+            }
+            last = next;
+        }
+        return last;
+    }
+
+    private static Placement once(List<Node> nodes, List<Edge> edges) {
         int n = nodes.size();
         int[] x = new int[n];
         int[] y = new int[n];
@@ -129,7 +160,7 @@ public final class LayeredLayout {
             for(int k = 0; k < edges.size(); k++) {
                 Edge e = edges.get(k);
                 if(e.from() != e.to() && e.from() >= 0 && e.to() >= 0 && e.from() < n && e.to() < n && group[e.from()] == group[members.get(0)]) {
-                    inside.add(new Edge(members.indexOf(e.from()), members.indexOf(e.to()), e.sameRow()));
+                    inside.add(new Edge(members.indexOf(e.from()), members.indexOf(e.to()), e.sameRow(), e.weak()));
                     given.add(k);
                 }
             }
@@ -199,7 +230,7 @@ public final class LayeredLayout {
         // ArchiMate reads top to bottom (business above application above technology): kept unless much worse
         double downScore = Math.abs(Math.log((double)Math.max(1, down.width()) / Math.max(1, down.height()) / ASPECT));
         double acrossScore = Math.abs(Math.log((double)Math.max(1, across.width()) / Math.max(1, across.height()) / ASPECT));
-        return acrossScore + 0.7 < downScore ? across : down;
+        return acrossScore + 0.3 < downScore ? across : down;
     }
 
     /**
@@ -209,12 +240,21 @@ public final class LayeredLayout {
      */
     static Placement layered(List<Node> nodes, List<Edge> edges, boolean across) {
         int n = nodes.size();
+        // the longest a row may be: what keeps the whole about the screen's shape
+        double area = 0;
+        int longest = 0;
+        for(Node node : nodes) {
+            area += (double)(node.width() + GAP) * (node.height() + ROW_GAP);
+            longest = Math.max(longest, across ? node.height() : node.width());
+        }
+        // with some room: rows are rarely full
+        double rowLimit = Math.max(longest, 1.15 * (across ? Math.sqrt(area / ASPECT) : Math.sqrt(area * ASPECT)));
         int[] root = new int[n];
         for(int i = 0; i < n; i++) {
             root[i] = i;
         }
         for(Edge e : edges) {
-            if(e.sameRow()) {
+            if(e.sameRow() && !e.weak()) {
                 root[find(root, e.from())] = find(root, e.to());
             }
         }
@@ -281,7 +321,8 @@ public final class LayeredLayout {
             }
             double hx = block.stream().mapToDouble(v -> nodes.get(v).x()).average().orElse(Double.NaN);
             double hy = block.stream().mapToDouble(v -> nodes.get(v).y()).average().orElse(Double.NaN);
-            blockNodes.add(across ? new Node(thick, along, hx, hy) : new Node(along, thick, hx, hy));
+            int band = block.stream().mapToInt(v -> nodes.get(v).band()).filter(b -> b >= 0).min().orElse(-1);
+            blockNodes.add(across ? new Node(thick, along, hx, hy, band) : new Node(along, thick, hx, hy, band));
         }
         // where each figure sits along its block, from the block's middle: a connection's port
         double[] port = new double[n];
@@ -302,11 +343,30 @@ public final class LayeredLayout {
             edgeOf[k] = -1;
             if(!e.sameRow() && blockOf[e.from()] != blockOf[e.to()]) {
                 edgeOf[k] = blockEdges.size();
-                blockEdges.add(new Edge(blockOf[e.from()], blockOf[e.to()]));
+                blockEdges.add(new Edge(blockOf[e.from()], blockOf[e.to()], false, e.weak()));
                 ports.add(new double[] {port[e.from()], port[e.to()]});
             }
         }
-        Placement p = core(blockNodes, blockEdges, ports, across);
+        // a block longer than a row may be: its figures are laid out as the others (its flow goes down)
+        List<Edge> loosened = null;
+        for(int b = 0; b < blocks.size(); b++) {
+            Node block = blockNodes.get(b);
+            if(blocks.get(b).size() > 1 && (across ? block.height() : block.width()) > rowLimit) {
+                if(loosened == null) {
+                    loosened = new ArrayList<>(edges);
+                }
+                for(int k = 0; k < loosened.size(); k++) {
+                    Edge e = loosened.get(k);
+                    if(e.sameRow() && blockOf[e.from()] == b) {
+                        loosened.set(k, new Edge(e.from(), e.to(), false, e.weak()));
+                    }
+                }
+            }
+        }
+        if(loosened != null) {
+            return layered(nodes, loosened, across);
+        }
+        Placement p = core(blockNodes, blockEdges, ports, across, rowLimit);
         int[] x = new int[n];
         int[] y = new int[n];
         for(int b = 0; b < blocks.size(); b++) {
@@ -404,7 +464,7 @@ public final class LayeredLayout {
      * The layered layout itself, on figures with no same-row connections; ports: for each
      * edge, where it is attached along its from and its to (from their middles).
      */
-    private static Placement core(List<Node> nodes, List<Edge> edges, List<double[]> ports, boolean across) {
+    private static Placement core(List<Node> nodes, List<Edge> edges, List<double[]> ports, boolean across, double rowLimit) {
         int n = nodes.size();
         // sizes as seen by the layout: across, a row's "width" is the figures' heights
         int[] w = new int[n];
@@ -414,7 +474,18 @@ public final class LayeredLayout {
             h[i] = across ? nodes.get(i).width() : nodes.get(i).height();
         }
         List<int[]> links = acyclic(n, edges);
-        int[] layer = layers(n, links);
+        int[] band = new int[n];
+        for(int i = 0; i < n; i++) {
+            band[i] = nodes.get(i).band();
+        }
+        int[] layer = banded(n, links, band);
+        double[] current = new double[n];
+        double[] depth = new double[n];
+        for(int i = 0; i < n; i++) {
+            current[i] = across ? nodes.get(i).y() : nodes.get(i).x();
+            depth[i] = across ? nodes.get(i).x() : nodes.get(i).y();
+        }
+        wrap(layer, links, w, rowLimit, current, depth);
 
         // a point in each row a connection crosses
         List<Integer> layerOf = new ArrayList<>();
@@ -638,6 +709,88 @@ public final class LayeredLayout {
     }
 
     /**
+     * Rows longer than the limit (of 4 figures or more) wrap: a new row is made just below,
+     * the rows below moving down one, and figures move into it (those pointing to nothing
+     * first, then the lowest and rightmost where they are now) until both are about as long.
+     */
+    private static void wrap(int[] layer, List<int[]> links, int[] w, double limit, double[] along, double[] depth) {
+        int n = layer.length;
+        List<List<Integer>> out = new ArrayList<>();
+        for(int i = 0; i < n; i++) {
+            out.add(new ArrayList<>());
+        }
+        for(int[] l : links) {
+            out.get(l[0]).add(l[1]);
+        }
+        for(int l = 0; ; l++) {
+            int max = -1;
+            for(int v : layer) {
+                max = Math.max(max, v);
+            }
+            if(l > max) {
+                return;
+            }
+            List<Integer> row = new ArrayList<>();
+            double total = -GAP;
+            for(int v = 0; v < n; v++) {
+                if(layer[v] == l) {
+                    row.add(v);
+                    total += w[v] + GAP;
+                }
+            }
+            if(total <= limit || row.size() < 4) {
+                continue;
+            }
+            // as many rows as it takes, each about as long: this one keeps its share, the rest go below
+            double rows = Math.ceil(total / limit);
+            double keep = total / rows + GAP;
+            row.sort(Comparator.<Integer>comparingInt(v -> out.get(v).size())
+                    .thenComparing(Comparator.<Integer>comparingDouble(v -> Double.isNaN(depth[v]) ? 0 : Math.round(depth[v] / 10.0)).reversed())
+                    .thenComparing(Comparator.<Integer>comparingDouble(v -> Double.isNaN(along[v]) ? v : along[v]).reversed()));
+            List<Integer> moving = new ArrayList<>();
+            int kept = row.size();
+            for(int v : row) {
+                if(total <= keep || kept <= 1) {
+                    break;
+                }
+                moving.add(v);
+                total -= w[v] + GAP;
+                kept--;
+            }
+            if(moving.isEmpty()) {
+                continue;
+            }
+            for(int v = 0; v < n; v++) {
+                if(layer[v] > l) {
+                    layer[v]++;
+                }
+            }
+            for(int v : moving) {
+                layer[v] = l + 1;
+            }
+            // what a moved figure points to stays below it
+            for(int v : moving) {
+                push(v, l + 1, layer, out);
+            }
+        }
+    }
+
+    /** Moves the figure down to the row, and what it points to below it. */
+    private static void push(int v, int to, int[] layer, List<List<Integer>> out) {
+        Deque<Integer> todo = new ArrayDeque<>(List.of(v));
+        layer[v] = Math.max(layer[v], to);
+        while(!todo.isEmpty()) {
+            int at = todo.pop();
+            for(int next : out.get(at)) {
+                if(layer[next] <= layer[at]) {
+                    layer[next] = layer[at] + 1;
+                    todo.push(next);
+                }
+            }
+        }
+    }
+
+    /**
      * Places the row's figures as near their wanted centres as they can be, in their order,
      * never closer than GAP: the classic way of merging blocks that push against each other.
      */
@@ -697,7 +850,7 @@ public final class LayeredLayout {
         }
         for(int k = 0; k < edges.size(); k++) {
             Edge e = edges.get(k);
-            if(e.from() != e.to() && out.get(e.from()).stream().noneMatch(o -> o[0] == e.to())) {
+            if(e.from() != e.to() && !e.weak() && out.get(e.from()).stream().noneMatch(o -> o[0] == e.to())) {
                 out.get(e.from()).add(new int[] {e.to(), k});
             }
         }
@@ -706,7 +859,7 @@ public final class LayeredLayout {
         List<int[]> result = new ArrayList<>();
         boolean[] pointedTo = new boolean[n];
         for(Edge e : edges) {
-            if(e.from() != e.to()) {
+            if(e.from() != e.to() && !e.weak()) {
                 pointedTo[e.to()] = true;
             }
         }
@@ -752,6 +905,127 @@ public final class LayeredLayout {
             }
         }
         return result;
+    }
+
+    /**
+     * Each figure's row, band by band: each band's figures get rows of their own (laid out with
+     * the links inside the band), below the bands above. Figures with no band go below what
+     * points to them (or just above what they point to); a figure below one pointing to it
+     * after all is moved down.
+     */
+    private static int[] banded(int n, List<int[]> links, int[] band) {
+        java.util.TreeSet<Integer> bands = new java.util.TreeSet<>();
+        for(int b : band) {
+            if(b >= 0) {
+                bands.add(b);
+            }
+        }
+        if(bands.size() < 2) {
+            return layers(n, links);
+        }
+        int[] layer = new int[n];
+        int offset = 0;
+        for(int b : bands) {
+            List<Integer> members = new ArrayList<>();
+            for(int i = 0; i < n; i++) {
+                if(band[i] == b) {
+                    members.add(i);
+                }
+            }
+            List<int[]> inside = new ArrayList<>();
+            for(int[] l : links) {
+                if(band[l[0]] == b && band[l[1]] == b) {
+                    inside.add(new int[] {members.indexOf(l[0]), members.indexOf(l[1])});
+                }
+            }
+            int[] local = layers(members.size(), inside);
+            int rows = 0;
+            for(int i = 0; i < members.size(); i++) {
+                layer[members.get(i)] = offset + local[i];
+                rows = Math.max(rows, local[i] + 1);
+            }
+            offset += rows;
+        }
+        // the others, in the links' order; anything above what points to it moves down
+        List<List<Integer>> in = new ArrayList<>();
+        List<List<Integer>> out = new ArrayList<>();
+        for(int i = 0; i < n; i++) {
+            in.add(new ArrayList<>());
+            out.add(new ArrayList<>());
+        }
+        for(int[] l : links) {
+            out.get(l[0]).add(l[1]);
+            in.get(l[1]).add(l[0]);
+        }
+        List<Integer> order = topological(n, in, out);
+        for(int v : order) {
+            int lowest = 0;
+            for(int from : in.get(v)) {
+                lowest = Math.max(lowest, layer[from] + 1);
+            }
+            layer[v] = band[v] < 0 ? lowest : Math.max(layer[v], lowest);
+        }
+        for(int k = order.size() - 1; k >= 0; k--) {
+            int v = order.get(k);
+            if(band[v] < 0 && in.get(v).isEmpty() && !out.get(v).isEmpty()) {
+                int highest = Integer.MAX_VALUE;
+                for(int to : out.get(v)) {
+                    highest = Math.min(highest, layer[to]);
+                }
+                layer[v] = Math.max(layer[v], highest - 1);
+            }
+        }
+        compact(layer);
+        return layer;
+    }
+
+    /** The figures in the links' order (each after all pointing to it). */
+    private static List<Integer> topological(int n, List<List<Integer>> in, List<List<Integer>> out) {
+        int[] waiting = new int[n];
+        Deque<Integer> ready = new ArrayDeque<>();
+        for(int i = 0; i < n; i++) {
+            waiting[i] = in.get(i).size();
+            if(waiting[i] == 0) {
+                ready.add(i);
+            }
+        }
+        List<Integer> order = new ArrayList<>();
+        while(!ready.isEmpty()) {
+            int v = ready.poll();
+            order.add(v);
+            for(int to : out.get(v)) {
+                if(--waiting[to] == 0) {
+                    ready.add(to);
+                }
+            }
+        }
+        return order;
+    }
+
+    /** Closes up the rows left empty. */
+    private static void compact(int[] layer) {
+        if(layer.length == 0) {
+            return;
+        }
+        int max = 0;
+        for(int l : layer) {
+            max = Math.max(max, l);
+        }
+        int[] shift = new int[max + 1];
+        boolean[] used = new boolean[max + 1];
+        for(int l : layer) {
+            used[l] = true;
+        }
+        int gaps = 0;
+        for(int l = 0; l <= max; l++) {
+            if(!used[l]) {
+                gaps++;
+            }
+            shift[l] = gaps;
+        }
+        for(int i = 0; i < layer.length; i++) {
+            layer[i] -= shift[layer[i]];
+        }
     }
 
     /**

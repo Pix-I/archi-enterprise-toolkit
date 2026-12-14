@@ -198,7 +198,14 @@ final class TemplatePaste {
                     IArchimateConcept s = ((IDiagramModelArchimateObject)from).getArchimateElement();
                     IArchimateConcept t = ((IDiagramModelArchimateObject)to).getArchimateElement();
                     IArchimateRelationship relationship = existing(a.getArchimateRelationship(), s, t);
-                    c.setArchimateRelationship(relationship == null ? add(a.getArchimateRelationship(), s, t) : relationship);
+                    if(relationship == null) {
+                        relationship = add(a.getArchimateRelationship(), s, t);
+                    }
+                    else if(target != null && s == source && t == target) {
+                        // the pattern's connection between {source} and {target}: its properties go on the real one
+                        PatternApply.copyProperties(a.getArchimateRelationship(), relationship, ends, edits);
+                    }
+                    c.setArchimateRelationship(relationship);
                 }
                 viewEdits.add(EditsCommand.connect(copy, from, to));
             }

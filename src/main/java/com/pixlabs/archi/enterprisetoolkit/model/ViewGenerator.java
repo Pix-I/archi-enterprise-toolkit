@@ -148,6 +148,18 @@ public final class ViewGenerator {
             }
             // links through nested elements the rule leaves out, found before they go
             List<DirectLink> directLinks = directLinks(view, generation);
+            // the elements skipWithoutProperties leaves out, named in the report
+            Set<String> skipped = new LinkedHashSet<>();
+            for(var it = view.eAllContents(); it.hasNext();) {
+                if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null
+                        && (selected.isEmpty() || selected.contains(figure))
+                        && !generation.removes(figure.getArchimateElement().eClass().getName())) {
+                    String key = generation.skipped(figure.getArchimateElement());
+                    if(key != null) {
+                        skipped.add("\"" + name(figure) + "\" (no " + key + ")");
+                    }
+                }
+            }
             removed = filter(view, generation, selected);
             IArchimateModel model = source.getArchimateModel();
             // the elements copied from the source view (before connect adds others)
@@ -165,6 +177,9 @@ public final class ViewGenerator {
             }
             List<EditsCommand.Edit> edits = new ArrayList<>();
             List<String> notes = new ArrayList<>();
+            if(!skipped.isEmpty()) {
+                notes.add("Left out, missing a property the generate rule needs: " + String.join(", ", skipped) + ".");
+            }
             List<String> specialized = new ArrayList<>();
             if(model != null) {
                 specialize(model, copied, generation.specialize(), edits, specialized, notes);
@@ -970,8 +985,8 @@ public final class ViewGenerator {
                 IDiagramModelArchimateObject from = holder(s, direct, generation);
                 IDiagramModelArchimateObject to = holder(t, direct, generation);
                 if(from == null || to == null || from.getArchimateElement() == to.getArchimateElement() || from == s && to == t
-                        || generation.removes(from.getArchimateElement().eClass().getName())
-                        || generation.removes(to.getArchimateElement().eClass().getName())) {
+                        || generation.leavesOut(from.getArchimateElement())
+                        || generation.leavesOut(to.getArchimateElement())) {
                     continue;
                 }
                 if(!seen.add(from.getArchimateElement().getId() + ">" + to.getArchimateElement().getId() + ":" + direct.relationship())) {
@@ -1021,7 +1036,7 @@ public final class ViewGenerator {
                 removed += filter(inner, generation, selected);
             }
             boolean ruled = child instanceof IDiagramModelArchimateObject o && o.getArchimateElement() != null
-                    && generation.removes(o.getArchimateElement().eClass().getName());
+                    && generation.leavesOut(o.getArchimateElement());
             if(ruled || !selected.isEmpty() && !selected.contains(child)) {
                 IDiagramModelObject object = child;
                 dropConnections(object);

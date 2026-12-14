@@ -164,7 +164,10 @@ For each relationship:
   one per application.
 * Each relationship of the pattern is added, unless the model already has one of the
   same type between the same elements.
-* The relationship you selected stays as it is, in the model and on its view.
+* The relationship you selected stays as it is, in the model and on its view. Except when
+  the pattern draws a connection between `{source}` and `{target}`: its properties are copied
+  onto the relationship between the two elements (added when missing, the value replaced when
+  it differs).
 
 Everything is drawn on the view **technological view**, found by name (case ignored) or
 created in the Views folder when the model has none. Each pattern is laid out as on its
@@ -338,7 +341,12 @@ the new view they fit (see `generate.md`):
   inside are left alone. Then the whole view is laid out: linked figures close by, in rows
   following the ArchiMate layers, with as few crossing connections as it can, each element
   sized to show its name (never below Archi's default size), and every figure holding others
-  (the zone's grouping, a node) sized to fit what it holds.
+  (the zone's grouping, a node) sized to fit what it holds. The layout is kept about the
+  screen's shape: each ArchiMate layer gets rows of its own (all the applications above all
+  the technology), a row too long for that shape is split into a new row below, and figures
+  nested in different networks or nodes (software talking to software in another server)
+  are kept close without making a long chain of their containers, so a network holding many
+  nodes lays them out as a grid.
 
 What the stacks add to the model is part of the Generate step: Edit > Undo removes it with
 the view. Prettify diagram is a step of its own.

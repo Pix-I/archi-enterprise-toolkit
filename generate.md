@@ -56,6 +56,7 @@ file is an array of rules:
 | `removeElements` | yes | The element types left out of the new view, written as in the rules: a type (`business-role` or `BusinessRole`), a group such as `$BusinessElements$`, `"any"`, or a list of them. |
 | `keepElements` | no | Element types kept even though `removeElements` names them. |
 | `connect` | no | Links elements of the new view to elements of another type, e.g. each application service to its application component (see below). |
+| `skipWithoutProperties` | no | Elements of a type that miss one of these properties are left out of the new view (see below). |
 | `requiredProperties` | no | Properties the copied elements must have before the view can be generated (see below). |
 | `requiredConnectionProperties` | no | Properties the copied relationships between two element types must have (see below). |
 | `specialize` | no | An Archi specialization given to the copied elements of a type (see below). |
@@ -224,6 +225,20 @@ one is created in the model, with the property `derived` = `true` and the path i
 in its documentation, and the Generate report lists it. A pair ArchiMate doesn't allow the
 type between is reported and skipped. Several entries are allowed (e.g. one for components,
 one for nodes). Edit > Undo removes the new relationships with the view.
+
+### Elements skipped without a property
+
+```json
+"skipWithoutProperties": [
+  { "elementType": ["application-component", "data-object"], "properties": ["technology-stack"] }
+]
+```
+
+An element of `elementType` that misses one of the properties (or has it empty; upper and
+lower case of the name are ignored) is left out of the new view, with its connections, as
+`removeElements` does: no technology stack or pattern is applied to it. Generate's report
+names the elements left out this way. They are left out before `requiredProperties` is
+checked, so `requiredProperties` never stops the view for them.
 
 ### Required properties
 

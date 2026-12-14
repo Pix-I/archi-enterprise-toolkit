@@ -614,3 +614,14 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   and notes keep their size
 * Patterns on a stack's relationships (model): Generate now applies the patterns to the relationships, and matches the
   properties, that the technology stacks add on the same run (they used to show up only on a second generation)
+* Skip elements without a property (model): a generate rule's `skipWithoutProperties` leaves out of the new view the
+  elements of a type that miss a property (or have it empty), with their connections, and the report names them; the
+  technical view's rule now leaves out components and data objects without a `technology-stack` (it used to refuse
+  to generate). See `generate.md`
+* Pattern connection properties (model): when a pattern draws a connection between `{source}` and `{target}`, applying
+  it copies that connection's properties onto the real relationship between the two elements (added when missing, the
+  value replaced when it differs), in the same undo step. See `patterns.md`
+* Squarer Prettify layout (visuals): Prettify diagram keeps the view about the screen's shape instead of one long
+  row: each ArchiMate layer gets rows of its own (applications above technology), a row too long is split into a
+  new row below, and connections between figures nested in different networks or nodes no longer line those
+  containers up in one long row, so a network holding many nodes lays them out as a grid; still stable when run again

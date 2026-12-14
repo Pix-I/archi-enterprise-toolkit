@@ -290,7 +290,7 @@ public final class ZoneRationalizer {
             List<LayeredLayout.Node> nodes = new ArrayList<>();
             for(IDiagramModelObject item : items) {
                 Rectangle b = rect(item);
-                nodes.add(new LayeredLayout.Node(b.width, b.height, b.x + b.width / 2.0, b.y + b.height / 2.0));
+                nodes.add(new LayeredLayout.Node(b.width, b.height, b.x + b.width / 2.0, b.y + b.height / 2.0, rank(item)));
             }
             // the connections between two of them, or between figures they hold
             List<LayeredLayout.Edge> edges = new ArrayList<>();
@@ -308,7 +308,10 @@ public final class ZoneRationalizer {
                 }
                 boolean row;
                 boolean down;
-                if(undirected(c, items.get(a), items.get(b))) {
+                // side by side only between the connection's own ends: one between figures they hold
+                // (e.g. software in two servers) would put all the servers in one long row
+                boolean own = items.get(a) == s && items.get(b) == t;
+                if(own && undirected(c, items.get(a), items.get(b))) {
                     // as it was drawn: side by side when mostly across, else the upper one above
                     Rectangle from = absolute(items.get(a));
                     Rectangle to = absolute(items.get(b));
@@ -318,10 +321,15 @@ public final class ZoneRationalizer {
                     down = row ? dx >= 0 : dy >= 0;
                 }
                 else {
-                    row = sameRow(c, items.get(a), items.get(b));
+                    row = own && sameRow(c, items.get(a), items.get(b));
                     down = row || downwards(c, items.get(a), items.get(b));
                 }
-                edges.add(down ? new LayeredLayout.Edge(a, b, row) : new LayeredLayout.Edge(b, a, row));
+                // between figures nested in two figures of one layer (software in two servers): keeps
+                // those two close, sets no rows (else such figures make a long chain)
+                int ra = rank(items.get(a));
+                int rb = rank(items.get(b));
+                boolean weak = !own && (ra == rb || ra < 0 || rb < 0);
+                edges.add(down ? new LayeredLayout.Edge(a, b, row, weak) : new LayeredLayout.Edge(b, a, row, weak));
                 edgeConnections.add(c);
                 turned.add(!down);
             }
