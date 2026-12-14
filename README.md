@@ -643,3 +643,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Status note on loaded components (connectors): components and APIs drawn on the view by an import from Backstage
   (catalog or Load from Backstage) whose status is one with a note, such as Status New, get their status note in the
   top-left corner, as Set status draws it, in the same undo step (when the Status notes feature is on).
+* Status note on new elements (model): an element created on a view (e.g. a new application component from the
+  palette) gets its status note right after its default properties are added, so a new application element with
+  Status New shows its "N" note at once (when the Default properties and Status notes features are on).

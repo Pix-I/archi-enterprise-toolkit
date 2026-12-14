@@ -180,6 +180,22 @@ public final class StatusNotes {
         return wanted == null ? null : createNote(wanted, element.getId());
     }
 
+    /**
+     * Puts the note for the element's current status in the figure's top-left corner, right
+     * away (not as a command: used while Archi's own command runs, e.g. a new element getting
+     * its default properties). Does nothing when the figure already has a status note or the
+     * status has none.
+     */
+    public void addNoteNow(IDiagramModelArchimateObject figure) {
+        if(!existingNotes(figure).isEmpty()) {
+            return;
+        }
+        IDiagramModelNote note = newNoteFor(figure.getArchimateConcept());
+        if(note != null) {
+            figure.getChildren().add(0, note);
+        }
+    }
+
     /** Marks a connection whose line colour Set status gave it (the status), so Clear only resets those. */
     static final String LINE_FEATURE = "enterprisetoolkit.statusLine";
 

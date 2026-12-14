@@ -4,15 +4,19 @@ import java.beans.PropertyChangeEvent;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.eclipse.core.runtime.ILog;
 import org.eclipse.emf.common.notify.Notification;
+import org.eclipse.swt.widgets.Display;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
@@ -20,9 +24,11 @@ import com.archimatetool.editor.model.IEditorModelManager;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IArchimateModel;
+import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IProperty;
 import com.archimatetool.model.util.IModelContentListener;
 import com.pixlabs.archi.enterprisetoolkit.Features;
+import com.pixlabs.archi.enterprisetoolkit.visuals.StatusNotes;
 
 /**
  * Adds default properties to new elements.
@@ -31,7 +37,8 @@ import com.pixlabs.archi.enterprisetoolkit.Features;
  * turns into /default-properties.xml inside this bundle. Whenever an element is
  * added to an open model (drawn on a view, created in the model tree, pasted or
  * imported), each configured property it does not already have is added with its
- * default value. Existing values are never changed.
+ * default value. Existing values are never changed. When the new element is drawn on a
+ * view, its figure then gets the status note of its status (e.g. N for Status New).
  */
 public final class DefaultProperties {
 
@@ -79,10 +86,10 @@ public final class DefaultProperties {
             return; // switched off in the Features window
         }
         switch(notification.getEventType()) {
-            case Notification.ADD -> apply(notification.getNewValue());
+            case Notification.ADD -> added(notification.getNewValue());
             case Notification.ADD_MANY -> {
                 if(notification.getNewValue() instanceof Collection<?> added) {
-                    added.forEach(DefaultProperties::apply);
+                    added.forEach(DefaultProperties::added);
                 }
             }
             default -> {
@@ -90,22 +97,66 @@ public final class DefaultProperties {
         }
     }
 
-    /** Adds the configured properties that the element does not have yet. */
-    static void apply(Object object) {
+    /**
+     * New elements that just got default properties, while the command creating them runs:
+     * their figure gets its status note when it is added to the view after them.
+     */
+    private static final Set<IArchimateElement> FRESH = Collections.newSetFromMap(new WeakHashMap<>());
+
+    /** An element or a figure added to the model. */
+    private static void added(Object object) {
+        if(object instanceof IArchimateElement element) {
+            if(apply(element)) {
+                FRESH.add(element);
+                // removed once the command creating it is done: only its first figure gets the note here
+                Display display = Display.getCurrent();
+                if(display != null) {
+                    display.asyncExec(() -> FRESH.remove(element));
+                }
+                // its figure may be on the view already (Archi adds the figure first)
+                for(var component : element.getReferencingDiagramComponents()) {
+                    if(component instanceof IDiagramModelArchimateObject figure) {
+                        statusNote(figure);
+                    }
+                }
+            }
+        }
+        else if(object instanceof IDiagramModelArchimateObject figure && FRESH.contains(figure.getArchimateElement())) {
+            statusNote(figure);
+        }
+    }
+
+    /** The status note (e.g. N for Status New) on a new element's figure, once its default properties are set. */
+    private static void statusNote(IDiagramModelArchimateObject figure) {
+        if(Features.isEnabled(Features.Feature.STATUS_NOTES)) {
+            if(statusNotes == null) {
+                statusNotes = StatusNotes.load();
+            }
+            statusNotes.addNoteNow(figure);
+        }
+    }
+
+    private static StatusNotes statusNotes;
+
+    /** Adds the configured properties that the element does not have yet; whether it added any. */
+    static boolean apply(Object object) {
         if(!(object instanceof IArchimateElement element)) {
-            return;
+            return false;
         }
         List<IProperty> wanted = defaults.get(element.eClass().getName());
         if(wanted == null) {
-            return;
+            return false;
         }
+        boolean any = false;
         for(IProperty property : wanted) {
             boolean present = element.getProperties().stream()
                     .anyMatch(existing -> property.getKey().equals(existing.getKey()));
             if(!present) {
                 element.getProperties().add(IArchimateFactory.eINSTANCE.createProperty(property.getKey(), property.getValue()));
+                any = true;
             }
         }
+        return any;
     }
 
     private static Map<String, List<IProperty>> load() {

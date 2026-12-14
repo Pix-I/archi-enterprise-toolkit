@@ -514,7 +514,9 @@ public final class BackstageImport {
             edits.add(new EditsCommand.Edit(() -> {
                 if(!decided[0]) {
                     decided[0] = true;
-                    note[0] = statusNotes.newNoteFor(drawn.getArchimateElement());
+                    // none when the figure has one already (a new element's default Status adds it)
+                    note[0] = drawn.getChildren().stream().anyMatch(com.pixlabs.archi.enterprisetoolkit.visuals.StatusNotes::isStatusNote)
+                            ? null : statusNotes.newNoteFor(drawn.getArchimateElement());
                 }
                 if(note[0] != null) {
                     drawn.getChildren().add(0, note[0]);
