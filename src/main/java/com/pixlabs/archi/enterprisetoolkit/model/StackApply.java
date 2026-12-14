@@ -156,7 +156,11 @@ final class StackApply {
         return found.size();
     }
 
-    private static void drop(IDiagramModelConnection connection) {
+    /** The connections the patterns took off the view (some may be hooked up by a stack's edit when the command runs). */
+    final List<IDiagramModelConnection> dropped = new ArrayList<>();
+
+    private void drop(IDiagramModelConnection connection) {
+        dropped.add(connection);
         for(IDiagramModelConnection on : new ArrayList<>(connection.getSourceConnections())) {
             drop(on);
         }

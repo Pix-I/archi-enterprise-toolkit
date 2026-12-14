@@ -62,7 +62,7 @@ public class RationalizeZonesHandler extends AbstractHandler {
         for(IArchimateDiagramModel view : views) {
             byModel.computeIfAbsent(view.getArchimateModel(), m -> new ArrayList<>()).add(view);
         }
-        int zones = 0, removed = 0, moved = 0, reattached = 0, dropped = 0, grown = 0, notes = 0, nested = 0, duplicates = 0, placed = 0, routed = 0;
+        int zones = 0, removed = 0, moved = 0, reattached = 0, dropped = 0, grown = 0, notes = 0, nested = 0, duplicates = 0, placed = 0, routed = 0, fitted = 0;
         for(var entry : byModel.entrySet()) {
             ZoneRationalizer.Result result = ZoneRationalizer.plan(entry.getValue());
             if(!result.changed()) {
@@ -86,6 +86,7 @@ public class RationalizeZonesHandler extends AbstractHandler {
             duplicates += result.duplicates();
             placed += result.placed();
             routed += result.routed();
+            fitted += result.fitted();
         }
         String on = views.size() == 1 ? "this view" : "these views";
         StringBuilder done = new StringBuilder();
@@ -103,10 +104,14 @@ public class RationalizeZonesHandler extends AbstractHandler {
         if(duplicates > 0) {
             done.append("- ").append(count(duplicates, "connection")).append(" drawn twice between the same two figures taken off the view\n");
         }
-        if(placed > 0 || grown > 0) {
+        if(placed > 0 || grown > 0 || fitted > 0) {
             done.append("- laid out: ").append(count(placed, "figure")).append(" moved so linked figures are close by, with few crossing connections")
                     .append(grown > 0 ? ", " + count(grown, "figure") + " holding others sized to fit" : "")
                     .append(routed > 0 ? ", " + count(routed, "connection") + " bent around the figures between their ends" : "").append("\n");
+        }
+        if(fitted > 0) {
+            done.append("- ").append(count(fitted, "element")).append(" resized to show ").append(fitted == 1 ? "its name" : "their names")
+                    .append(" (never below Archi's default size)\n");
         }
         if(notes > 0) {
             done.append("- ").append(count(notes, "status note")).append(" put back in their element's top-left corner\n");

@@ -605,3 +605,12 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   figures, then figures linked to nothing, are packed into a block shaped like a screen, from the view's top-left
   corner; notes linked to nothing (titles, legends) go in a row on top. Running it again on a laid-out view changes
   nothing. Also when Generate runs Prettify. Only the view changes; Edit > Undo puts it back
+* Prettify fits elements to their names (visuals): before laying the view out, Prettify diagram sizes each element
+  holding nothing to show its name, measured in the font Archi draws it with: the smallest width, from Archi's
+  default size up to twice its width, at which the name fits (wrapped on words, clear of the type icon) in the
+  default height; a longer name keeps that width and makes the element taller. Never smaller than Archi's default
+  size, so an element larger than its name needs shrinks back to a healthy size, except an empty grouping or location
+  (often an area left to fill), which only grows. A figure holding others is made wide enough for its name. Junctions
+  and notes keep their size
+* Patterns on a stack's relationships (model): Generate now applies the patterns to the relationships, and matches the
+  properties, that the technology stacks add on the same run (they used to show up only on a second generation)

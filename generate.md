@@ -188,7 +188,7 @@ is laid out (linked figures close by, few crossing connections). Leave it out (o
 
 After the technology stacks, the patterns of the patterns model that have matching rules
 (`connectionType`, the properties of the pattern's `{source}` and `{target}`, `source.<property>`, `target.<property>`, and properties of the
-relationship itself such as `protocol`, on the pattern's view or grouping, see `patterns.md`) are applied to the relationships of the new view they fit: the
+relationship itself such as `protocol`, on the pattern's view or grouping, see `patterns.md`) are applied to the relationships of the new view they fit, those the technology stacks just added (and the properties they set) included: the
 pattern's elements are drawn and linked to the relationship's two ends, which stay where
 they are. When the pattern has no connection straight between `{source}` and `{target}`,
 the relationship's own connection is taken off the new view (not the model). When several

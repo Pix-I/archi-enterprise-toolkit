@@ -36,18 +36,24 @@ public final class ViewGeometry {
         int width = bounds.getWidth();
         int height = bounds.getHeight();
         if(width <= 0 || height <= 0) {
-            Dimension size = new Dimension(120, 55);
-            try {
-                if(ObjectUIFactory.INSTANCE.getProvider(object) instanceof IGraphicalObjectUIProvider provider && provider.getDefaultSize() != null) {
-                    size = provider.getDefaultSize();
-                }
-            }
-            catch(RuntimeException | LinkageError ex) {
-                // Archi's UI factory is not available (outside Archi): use the usual default size
-            }
+            Dimension size = defaultSize(object);
             width = width > 0 ? width : size.width;
             height = height > 0 ? height : size.height;
         }
         return new Dimension(width, height);
+    }
+
+    /** Archi's default size for the figure's type (as set in Archi's preferences); 120 x 55 outside Archi. */
+    public static Dimension defaultSize(IDiagramModelObject object) {
+        Dimension size = new Dimension(120, 55);
+        try {
+            if(ObjectUIFactory.INSTANCE.getProvider(object) instanceof IGraphicalObjectUIProvider provider && provider.getDefaultSize() != null) {
+                size = provider.getDefaultSize().getCopy();
+            }
+        }
+        catch(RuntimeException | LinkageError ex) {
+            // Archi's UI factory is not available (outside Archi): use the usual default size
+        }
+        return size;
     }
 }

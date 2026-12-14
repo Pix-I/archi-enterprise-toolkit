@@ -214,7 +214,16 @@ public final class ViewGenerator {
             if(generation.patterns() && model != null) {
                 int before = apply.edits.size();
                 int notesBefore = apply.notes.size();
+                // the edits so far (specializations, connections, technology stacks) only run with the
+                // generation's command: run them while the patterns are matched, so the relationships and
+                // properties a stack adds are seen on this run, then revert them (the command runs them again)
+                List<EditsCommand.Edit> pending = List.copyOf(edits);
+                int ran = 0;
                 try {
+                    for(EditsCommand.Edit edit : pending) {
+                        edit.apply().run();
+                        ran++;
+                    }
                     List<Patterns.Pattern> ruled = Patterns.get().stream().filter(p -> p.rules() > 0).toList();
                     Set<IArchimateRelationship> seen = new LinkedHashSet<>();
                     for(var it = view.eAllContents(); it.hasNext();) {
@@ -236,7 +245,17 @@ public final class ViewGenerator {
                 catch(Exception ex) {
                     notes.add("The patterns could not be applied: " + ex.getMessage());
                 }
+                finally {
+                    for(int i = ran - 1; i >= 0; i--) {
+                        pending.get(i).revert().run();
+                    }
+                }
                 edits.addAll(apply.edits.subList(before, apply.edits.size()));
+                // a connection a pattern took off may be hooked up by an earlier edit: take it off again after
+                // (undone with the rest: the earlier edit's revert unhooks it)
+                for(IDiagramModelConnection c : apply.dropped) {
+                    edits.add(new EditsCommand.Edit(c::disconnect, () -> {}));
+                }
                 notes.addAll(apply.notes.subList(notesBefore, apply.notes.size()));
                 created = new ArrayList<>(created);
                 for(String made : apply.created) {

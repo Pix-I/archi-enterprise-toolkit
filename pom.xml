@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.132.0</version>
+  <version>1.134.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 

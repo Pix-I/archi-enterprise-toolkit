@@ -38,7 +38,10 @@ import com.pixlabs.archi.enterprisetoolkit.ViewGeometry;
  * that follow the ArchiMate layers and the connections' direction, with as few crossing
  * connections as it can, everything packed into a block shaped like a screen. Each figure
  * holding others is laid out inside first, then sized to fit what it holds. A connection
- * crossing rows bends in a lane kept for it. The view's layout starts at its top-left corner;
+ * crossing rows bends in a lane kept for it. Before that, each element holding nothing is
+ * sized to show its name ({@link TextFit}), never below Archi's default size (an empty
+ * grouping or location is only grown: it may be an area left to fill); a figure holding
+ * others is wide enough for its name. The view's layout starts at its top-left corner;
  * notes with no connection (titles, legends) go in a row above the rest.
  * <p>
  * Only the view changes: no element or relationship is added, changed or removed.
@@ -51,16 +54,16 @@ public final class ZoneRationalizer {
     static final int TOP = 40;
     /** Where the layout starts on the view (its top-left corner). */
     static final int VIEW_MARGIN = 20;
-    /** The smallest a figure holding others is made (Archi's default size). */
-    static final int MIN_WIDTH = 120;
-    static final int MIN_HEIGHT = 55;
 
-    /** What was done on the views (all zero when nothing was drawn twice); placed: the figures the layout moved. */
+    /**
+     * What was done on the views (all zero when nothing was drawn twice); placed: the figures
+     * the layout moved; fitted: the elements resized to fit their name.
+     */
     public record Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown, int notes,
-            int nested, int duplicates, int placed, int routed) {
+            int nested, int duplicates, int placed, int routed, int fitted) {
 
         public Result(List<EditsCommand.Edit> edits, int zones, int removed, int moved, int reattached, int dropped, int grown, int notes) {
-            this(edits, zones, removed, moved, reattached, dropped, grown, notes, 0, 0, 0, 0);
+            this(edits, zones, removed, moved, reattached, dropped, grown, notes, 0, 0, 0, 0, 0);
         }
 
         public boolean changed() {
@@ -74,11 +77,16 @@ public final class ZoneRationalizer {
     /** The edits that rationalize the views, worked out without changing anything. */
     public static Result plan(List<IArchimateDiagramModel> views) {
         Planner planner = new Planner();
-        for(IArchimateDiagramModel view : views) {
-            planner.view(view);
+        try {
+            for(IArchimateDiagramModel view : views) {
+                planner.view(view);
+            }
+        }
+        finally {
+            planner.disposeMeasuring();
         }
         return new Result(planner.edits, planner.zones, planner.removed, planner.moved, planner.reattached, planner.dropped, planner.grown.size(),
-                planner.notesPlaced, planner.nested, planner.duplicates, planner.placed.size(), planner.routes.size());
+                planner.notesPlaced, planner.nested, planner.duplicates, planner.placed.size(), planner.routes.size(), planner.fitted.size());
     }
 
     private static final class Planner {
@@ -148,6 +156,60 @@ public final class ZoneRationalizer {
 
         // ------------------------------------------------------------ layout
 
+        /** The elements resized to fit their name. */
+        final Set<IDiagramModelObject> fitted = new HashSet<>();
+        /** Measures text on the screen (made when first needed, disposed at the end), or roughly outside Archi. */
+        private org.eclipse.swt.graphics.Image measureImage;
+        private org.eclipse.swt.graphics.GC measureGC;
+        private boolean noScreen;
+
+        /** Measures text in the figure's font (its own, else the view font set in Archi's preferences). */
+        TextFit.Measure measure(IDiagramModelObject figure) {
+            if(noScreen) {
+                return TextFit.ROUGH;
+            }
+            try {
+                org.eclipse.swt.widgets.Display display = org.eclipse.swt.widgets.Display.getCurrent();
+                if(display == null) {
+                    noScreen = true;
+                    return TextFit.ROUGH;
+                }
+                if(measureGC == null) {
+                    measureImage = new org.eclipse.swt.graphics.Image(display, 1, 1);
+                    measureGC = new org.eclipse.swt.graphics.GC(measureImage);
+                }
+                String own = figure instanceof com.archimatetool.model.IFontAttribute f ? f.getFont() : null;
+                org.eclipse.swt.graphics.Font chosen = own == null || own.isBlank() ? null : com.archimatetool.editor.ui.FontFactory.getViewFont(own);
+                org.eclipse.swt.graphics.Font font = chosen != null ? chosen : com.archimatetool.editor.ui.FontFactory.getDefaultUserViewFont();
+                org.eclipse.swt.graphics.GC gc = measureGC;
+                gc.setFont(font);
+                int lineHeight = gc.getFontMetrics().getHeight();
+                return new TextFit.Measure() {
+                    @Override
+                    public int width(String text) {
+                        gc.setFont(font);
+                        return gc.textExtent(text).x;
+                    }
+
+                    @Override
+                    public int lineHeight() {
+                        return lineHeight;
+                    }
+                };
+            }
+            catch(RuntimeException | LinkageError ex) {
+                noScreen = true; // outside Archi
+                return TextFit.ROUGH;
+            }
+        }
+
+        void disposeMeasuring() {
+            if(measureGC != null) {
+                measureGC.dispose();
+                measureImage.dispose();
+            }
+        }
+
         /** The figures the layout moved, the containers it resized, and the connections it routed (their points, absolute). */
         final Set<IDiagramModelObject> placed = new HashSet<>();
         final Map<IDiagramModelConnection, List<int[]>> routes = new LinkedHashMap<>();
@@ -192,6 +254,26 @@ public final class ZoneRationalizer {
                 return;
             }
             items.sort(READING); // the first order: as they were read
+            // each element holding nothing sized to show its name (never below Archi's default size)
+            for(IDiagramModelObject item : items) {
+                if(item instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null
+                        && !(figure.getArchimateElement() instanceof com.archimatetool.model.IJunction)
+                        && children(figure).stream().allMatch(StatusNotes::isStatusNote)) {
+                    Rectangle b = rect(item);
+                    org.eclipse.draw2d.geometry.Dimension size = TextFit.fit(figure.getArchimateElement().getName(), measure(figure),
+                            ViewGeometry.defaultSize(figure));
+                    if(figure.getArchimateElement() instanceof com.archimatetool.model.IGrouping
+                            || figure.getArchimateElement() instanceof com.archimatetool.model.ILocation) {
+                        // an area drawn large to be filled: only grown
+                        size = new org.eclipse.draw2d.geometry.Dimension(Math.max(size.width, b.width), Math.max(size.height, b.height));
+                    }
+                    if(size.width != b.width || size.height != b.height) {
+                        resize(item, b.x, b.y, size.width, size.height);
+                        straighten(item);
+                        fitted.add(item);
+                    }
+                }
+            }
             // notes with no connection (titles, legends...) go in a row above the rest, in reading order
             List<IDiagramModelObject> header = new ArrayList<>();
             for(IDiagramModelObject item : items) {
@@ -302,8 +384,11 @@ public final class ZoneRationalizer {
             }
             if(container instanceof IDiagramModelObject figure) {
                 Rectangle b = rect(figure);
-                int width = Math.max(MIN_WIDTH, GAP + Math.max(p.width(), headerWidth) + GAP);
-                int height = Math.max(MIN_HEIGHT, TOP + headerHeight + p.height() + GAP);
+                // wide enough for its name on one line too, and never below Archi's default size
+                org.eclipse.draw2d.geometry.Dimension least = ViewGeometry.defaultSize(figure);
+                int name = figure instanceof com.archimatetool.model.INameable named ? TextFit.nameWidth(named.getName(), measure(figure)) : 0;
+                int width = Math.max(Math.max(least.width, name), GAP + Math.max(p.width(), headerWidth) + GAP);
+                int height = Math.max(least.height, TOP + headerHeight + p.height() + GAP);
                 if(width != b.width || height != b.height) {
                     resize(figure, b.x, b.y, width, height);
                     straighten(figure);
