@@ -171,6 +171,15 @@ public final class StatusNotes {
         return edits;
     }
 
+    /**
+     * A new note for the element's current status (e.g. New), for the top-left corner of a
+     * figure of it that is being drawn; null when that status has no note (or there is none).
+     */
+    public IDiagramModelNote newNoteFor(IArchimateConcept element) {
+        Note wanted = noteFor(element);
+        return wanted == null ? null : createNote(wanted, element.getId());
+    }
+
     /** Marks a connection whose line colour Set status gave it (the status), so Clear only resets those. */
     static final String LINE_FEATURE = "enterprisetoolkit.statusLine";
 

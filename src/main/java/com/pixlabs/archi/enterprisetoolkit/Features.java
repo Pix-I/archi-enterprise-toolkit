@@ -20,9 +20,9 @@ public final class Features {
 
     public enum Feature {
         DEFAULT_PROPERTIES("defaultProperties", "Default properties", "Model", "New elements get the properties in defaultProperties.json"),
-        SET_VITAL("setVital", "Set vital", "Model", "Right-click > Set vital (next to Set status), with its marker on views"),
-        SET_STATUS("setStatus", "Set status", "Model", "Set status menu next to Set Concept Type (values from status.json)"),
-        SET_ACCESS_CHANNEL("setAccessChannel", "Set access channel", "Model", "Set access channel menu just under Set status (values from access-channel.json)"),
+        SET_VITAL("setVital", "Set vital", "Model", "Right-click > Properties... > Set vital, with its marker on views"),
+        SET_STATUS("setStatus", "Set status", "Model", "Right-click > Properties... > Set status, next to Set Concept Type (values from status.json)"),
+        SET_ACCESS_CHANNEL("setAccessChannel", "Set access channel", "Model", "Right-click > Properties... > Set access channel (values from access-channel.json)"),
         SET_DIAGRAM_TYPE("setDiagramType", "Set diagram type", "Model", "Right-click views > Set diagram type: sets their diagramType from diagram-types.json"),
         NEW_TYPED_VIEW("newTypedView", "New view of a diagram type", "Model",
                 "Right-click in the Views folder > New > (diagram type): a view with its diagramType, framed by its view template"),
@@ -42,7 +42,7 @@ public final class Features {
         DUPLICATE_NAMES("duplicateNames", "Duplicate names", "Model", "Merge offer after a rename, and Archi Toolbox > Find duplicates"),
         IMPORT_INTO_MODEL("importIntoModel", "Import into other model", "Model", "Archi Toolbox > Import into other model (views, merging duplicates)"),
         FIND_PROPERTIES("findProperties", "Find my properties", "Model", "Menu bar > Archi Toolbox > Find my properties... on elements and relationships (questions in find-my-properties.json)"),
-        TECHNOLOGY_STACK_MENU("technologyStackMenu", "Technology stack (right-click)", "Model", "Right-click an element > Technology stack > (value): the technology-stack values of the technology stack templates that fit it (type and access-channel), set on the element"),
+        TECHNOLOGY_STACK_MENU("technologyStackMenu", "Technology stack (right-click)", "Model", "Right-click an element > Properties... > Technology stack > (value): the technology-stack values of the technology stack templates that fit it (type and access-channel), set on the element"),
         MARKDOWN_EDITOR("markdownEditor", "Markdown editor", "Model", "Archi Toolbox > Edit as Markdown... (documentation, export to .md)"),
         STATUS_NOTES("statusNotes", "Status notes", "Visuals", "Archi Toolbox > Status notes"),
         RATIONALIZE_ZONES("rationalizeZones", "Prettify diagram", "Visuals",

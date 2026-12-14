@@ -72,6 +72,11 @@ public final class BackstageImport {
 
     private final IArchimateModel model;
     private final String refProperty;
+    /** The status notes drawn on the new figures (null: the Status notes feature is off). */
+    private final com.pixlabs.archi.enterprisetoolkit.visuals.StatusNotes statusNotes =
+            com.pixlabs.archi.enterprisetoolkit.Features.isEnabled(com.pixlabs.archi.enterprisetoolkit.Features.Feature.STATUS_NOTES)
+                    ? com.pixlabs.archi.enterprisetoolkit.visuals.StatusNotes.load() : null;
+
     /** An API's lifecycle (as Backstage.lifecycleKey) -> the status it gets. */
     private final Map<String, String> lifecycleStatus;
     private final List<EditsCommand.Edit> edits = new ArrayList<>();
@@ -501,6 +506,25 @@ public final class BackstageImport {
 
     private void add(com.archimatetool.model.IDiagramModelContainer container, IDiagramModelObject figure) {
         edits.add(new EditsCommand.Edit(() -> container.getChildren().add(figure), () -> container.getChildren().remove(figure)));
+        if(figure instanceof IDiagramModelArchimateObject drawn && statusNotes != null) {
+            // the status note (e.g. N for New), as Set status draws it: chosen when the step runs,
+            // once the element has the status the import gives it (set earlier in the step)
+            com.archimatetool.model.IDiagramModelNote[] note = new com.archimatetool.model.IDiagramModelNote[1];
+            boolean[] decided = new boolean[1];
+            edits.add(new EditsCommand.Edit(() -> {
+                if(!decided[0]) {
+                    decided[0] = true;
+                    note[0] = statusNotes.newNoteFor(drawn.getArchimateElement());
+                }
+                if(note[0] != null) {
+                    drawn.getChildren().add(0, note[0]);
+                }
+            }, () -> {
+                if(note[0] != null) {
+                    drawn.getChildren().remove(note[0]);
+                }
+            }));
+        }
     }
 
     // ---------------------------------------------------------------- endpoints

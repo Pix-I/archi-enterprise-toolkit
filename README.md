@@ -637,3 +637,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   previews the clicked Component or API (kind, type, lifecycle, system, owner, tribe, tags, the element it is in the
   model as, description, the APIs and components it links to, whether an API has a definition, its Backstage page),
   with a draggable divider.
+* Properties... on right-click (model): Set status, Set access channel, Set vital and Technology stack are grouped
+  in one "Properties..." submenu of the right-click menus (model tree and views), next to Archi's Set Concept Type;
+  it shows only the ones that apply to the selection, and is hidden when none does.
+* Status note on loaded components (connectors): components and APIs drawn on the view by an import from Backstage
+  (catalog or Load from Backstage) whose status is one with a note, such as Status New, get their status note in the
+  top-left corner, as Set status draws it, in the same undo step (when the Status notes feature is on).

@@ -511,7 +511,7 @@
          </command>
       </menuContribution>
 
-      <!-- Set status and Set vital, next to Archi's "Set Concept Type" (just before Rename): the model tree -->
+      <!-- Properties... (Set status, Set access channel, Set vital, Technology stack), next to Archi's "Set Concept Type" (just before Rename): the model tree -->
       <menuContribution
             locationURI="popup:com.archimatetool.editor.treeModelView?before=rename">
          <!-- Template properties...: a grouping of the template project (patterns.archimate) -->
@@ -549,81 +549,122 @@
                   id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.tree.items"
                   class="com.pixlabs.archi.enterprisetoolkit.model.DiagramTypeMenuItems"/>
          </menu>
+         <!-- Properties...: Set status, Set access channel, Set vital and Technology stack, shown when one of them is -->
          <menu
-               id="com.pixlabs.archi.enterprisetoolkit.setStatus.tree"
-               label="%setStatus.label">
+               id="com.pixlabs.archi.enterprisetoolkit.properties.tree"
+               label="%properties.label">
             <visibleWhen checkEnabled="false">
-               <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setStatus" forcePluginActivation="true"/>
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.statusApplicable" forcePluginActivation="true"/>
-                     </iterate>
-                  </with>
-               </and>
+               <or>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setStatus" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.statusApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setAccessChannel" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.accessChannelApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="technologyStackMenu" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <count value="1"/>
+                        <iterate ifEmpty="false" operator="or">
+                           <instanceof value="com.archimatetool.model.IArchimateElement"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </or>
             </visibleWhen>
-            <dynamic
-                  id="com.pixlabs.archi.enterprisetoolkit.setStatus.tree.items"
-                  class="com.pixlabs.archi.enterprisetoolkit.model.StatusMenuItems"/>
-         </menu>
-         <!-- Set access channel, just under Set status: only for the element types in config/model/access-channel.json -->
-         <menu
-               id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.tree"
-               label="%setAccessChannel.label">
-            <visibleWhen checkEnabled="false">
-               <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setAccessChannel" forcePluginActivation="true"/>
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.accessChannelApplicable" forcePluginActivation="true"/>
-                     </iterate>
-                  </with>
-               </and>
-            </visibleWhen>
-            <dynamic
-                  id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.tree.items"
-                  class="com.pixlabs.archi.enterprisetoolkit.model.AccessChannelMenuItems"/>
-         </menu>
-         <!-- Set vital: only for the element types in config/model/vital.json -->
-         <menu
-               id="com.pixlabs.archi.enterprisetoolkit.setVital.tree"
-               label="%setVital.label">
-            <visibleWhen checkEnabled="false">
-               <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
-                     </iterate>
-                  </with>
-               </and>
-            </visibleWhen>
-            <dynamic
-                  id="com.pixlabs.archi.enterprisetoolkit.setVital.tree.items"
-                  class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
-         </menu>
-         <!-- Find my properties: questions whose answers set properties (config/model/find-my-properties.json) -->
-         <!-- Technology stack: the stacks that fit the selected element (config/model/patterns.json, access-channel included) -->
-         <menu
-               id="com.pixlabs.archi.enterprisetoolkit.technologyStack.tree"
-               label="%technologyStack.label">
-            <visibleWhen checkEnabled="false">
-               <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="technologyStackMenu" forcePluginActivation="true"/>
-                  <with variable="activeMenuSelection">
-                     <count value="1"/>
-                     <iterate ifEmpty="false" operator="or">
-                        <instanceof value="com.archimatetool.model.IArchimateElement"/>
-                     </iterate>
-                  </with>
-               </and>
-            </visibleWhen>
-            <dynamic
-                  id="com.pixlabs.archi.enterprisetoolkit.technologyStack.tree.items"
-                  class="com.pixlabs.archi.enterprisetoolkit.model.TechnologyStackMenuItems"/>
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.setStatus.tree"
+                  label="%setStatus.label">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setStatus" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.statusApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.setStatus.tree.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.StatusMenuItems"/>
+            </menu>
+            <!-- Set access channel, just under Set status: only for the element types in config/model/access-channel.json -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.tree"
+                  label="%setAccessChannel.label">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setAccessChannel" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.accessChannelApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.tree.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.AccessChannelMenuItems"/>
+            </menu>
+            <!-- Set vital: only for the element types in config/model/vital.json -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.setVital.tree"
+                  label="%setVital.label">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.setVital.tree.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
+            </menu>
+            <!-- Technology stack: the stacks that fit the selected element (config/model/patterns.json, access-channel included) -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.technologyStack.tree"
+                  label="%technologyStack.label">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="technologyStackMenu" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <count value="1"/>
+                        <iterate ifEmpty="false" operator="or">
+                           <instanceof value="com.archimatetool.model.IArchimateElement"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.technologyStack.tree.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.TechnologyStackMenuItems"/>
+            </menu>
          </menu>
       </menuContribution>
-      <!-- Set status and Set vital, next to Archi's "Set Concept Type" (just before Rename): a view -->
+      <!-- Properties... (Set status, Set access channel, Set vital, Technology stack), next to Archi's "Set Concept Type" (just before Rename): a view -->
       <menuContribution
             locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=rename">
          <!-- Template properties...: a grouping of the template project (patterns.archimate) -->
@@ -661,78 +702,119 @@
                   id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.diagram.items"
                   class="com.pixlabs.archi.enterprisetoolkit.model.DiagramTypeMenuItems"/>
          </menu>
+         <!-- Properties...: Set status, Set access channel, Set vital and Technology stack, shown when one of them is -->
          <menu
-               id="com.pixlabs.archi.enterprisetoolkit.setStatus.diagram"
-               label="%setStatus.label">
+               id="com.pixlabs.archi.enterprisetoolkit.properties.diagram"
+               label="%properties.label">
             <visibleWhen checkEnabled="false">
-               <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setStatus" forcePluginActivation="true"/>
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.statusApplicable" forcePluginActivation="true"/>
-                     </iterate>
-                  </with>
-               </and>
+               <or>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setStatus" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.statusApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setAccessChannel" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.accessChannelApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="technologyStackMenu" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <count value="1"/>
+                        <iterate ifEmpty="false" operator="or">
+                           <instanceof value="com.archimatetool.editor.diagram.editparts.ArchimateElementEditPart"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </or>
             </visibleWhen>
-            <dynamic
-                  id="com.pixlabs.archi.enterprisetoolkit.setStatus.diagram.items"
-                  class="com.pixlabs.archi.enterprisetoolkit.model.StatusMenuItems"/>
-         </menu>
-         <!-- Set access channel, just under Set status: only for the element types in config/model/access-channel.json -->
-         <menu
-               id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.diagram"
-               label="%setAccessChannel.label">
-            <visibleWhen checkEnabled="false">
-               <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setAccessChannel" forcePluginActivation="true"/>
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.accessChannelApplicable" forcePluginActivation="true"/>
-                     </iterate>
-                  </with>
-               </and>
-            </visibleWhen>
-            <dynamic
-                  id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.diagram.items"
-                  class="com.pixlabs.archi.enterprisetoolkit.model.AccessChannelMenuItems"/>
-         </menu>
-         <!-- Set vital: only for the element types in config/model/vital.json -->
-         <menu
-               id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram"
-               label="%setVital.label">
-            <visibleWhen checkEnabled="false">
-               <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
-                  <with variable="activeMenuSelection">
-                     <iterate ifEmpty="false" operator="or">
-                        <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
-                     </iterate>
-                  </with>
-               </and>
-            </visibleWhen>
-            <dynamic
-                  id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram.items"
-                  class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
-         </menu>
-         <!-- Find my properties: questions whose answers set properties (config/model/find-my-properties.json) -->
-         <!-- Technology stack: the stacks that fit the selected element (config/model/patterns.json, access-channel included) -->
-         <menu
-               id="com.pixlabs.archi.enterprisetoolkit.technologyStack.view"
-               label="%technologyStack.label">
-            <visibleWhen checkEnabled="false">
-               <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="technologyStackMenu" forcePluginActivation="true"/>
-                  <with variable="activeMenuSelection">
-                     <count value="1"/>
-                     <iterate ifEmpty="false" operator="or">
-                        <instanceof value="com.archimatetool.editor.diagram.editparts.ArchimateElementEditPart"/>
-                     </iterate>
-                  </with>
-               </and>
-            </visibleWhen>
-            <dynamic
-                  id="com.pixlabs.archi.enterprisetoolkit.technologyStack.view.items"
-                  class="com.pixlabs.archi.enterprisetoolkit.model.TechnologyStackMenuItems"/>
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.setStatus.diagram"
+                  label="%setStatus.label">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setStatus" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.statusApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.setStatus.diagram.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.StatusMenuItems"/>
+            </menu>
+            <!-- Set access channel, just under Set status: only for the element types in config/model/access-channel.json -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.diagram"
+                  label="%setAccessChannel.label">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setAccessChannel" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.accessChannelApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.diagram.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.AccessChannelMenuItems"/>
+            </menu>
+            <!-- Set vital: only for the element types in config/model/vital.json -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram"
+                  label="%setVital.label">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setVital" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <test property="com.pixlabs.archi.enterprisetoolkit.vitalApplicable" forcePluginActivation="true"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
+            </menu>
+            <!-- Technology stack: the stacks that fit the selected element (config/model/patterns.json, access-channel included) -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.technologyStack.view"
+                  label="%technologyStack.label">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="technologyStackMenu" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <count value="1"/>
+                        <iterate ifEmpty="false" operator="or">
+                           <instanceof value="com.archimatetool.editor.diagram.editparts.ArchimateElementEditPart"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.technologyStack.view.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.TechnologyStackMenuItems"/>
+            </menu>
          </menu>
       </menuContribution>
 
