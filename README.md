@@ -144,7 +144,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   in `config/model/status.json` (`propertyName`, `values`, and optionally `elementTypes`, as in vital.json; without
   it every element type gets the menu). The selection's current value has a check mark, "Clear" removes the
   property, a second property with the same name is removed, and Edit > Undo reverts it.
-* Markdown editor (model): "Archi Toolbox > Edit as Markdown..." in the right-click menus of views and the model tree
+* Markdown editor (model): "Archi Toolbox > Edit as Markdown..." in the menu bar
   opens the documentation of the selected element, relationship, view, folder or group (or the model's purpose) in a
   Markdown editor, with a live preview beside it and buttons for bold, italic, headings, lists, task lists, quotes,
   links, code, tables and rules (Ctrl+B, Ctrl+I, Ctrl+K). "Save" puts the text back in the model (Edit > Undo
@@ -415,7 +415,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   a build error: a stack's matching rules stay on its grouping (or its view, for a stack that is a whole view).
 * Find my properties and Edit as Markdown in the menu bar (model): both are also in the plugin's "Archi Toolbox" menu
   of Archi's menu bar, acting on the current selection (model tree or view); greyed out when it doesn't apply (Find my
-  properties: something with questions selected; Edit as Markdown: one object selected). The right-click entries stay.
+  properties: something with questions selected; Edit as Markdown: one object selected). Find my properties keeps its right-click entries; Edit as Markdown is menu bar only.
 * Access channel specifications (model): an access channel value can carry a specification after a ".", e.g.
   `customer.app` and `customer.web` are the channel `customer`. The specification only counts when it is asked for:
   a rule (connection rules, generate "when", technology-stack rules) asking for `customer` matches `customer`,

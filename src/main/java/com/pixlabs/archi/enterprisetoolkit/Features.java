@@ -42,7 +42,7 @@ public final class Features {
         DUPLICATE_NAMES("duplicateNames", "Duplicate names", "Model", "Merge offer after a rename, and Archi Toolbox > Find duplicates"),
         IMPORT_INTO_MODEL("importIntoModel", "Import into other model", "Model", "Archi Toolbox > Import into other model (views, merging duplicates)"),
         FIND_PROPERTIES("findProperties", "Find my properties", "Model", "Right-click > Find my properties... on elements and relationships (questions in find-my-properties.json)"),
-        MARKDOWN_EDITOR("markdownEditor", "Markdown editor", "Model", "Right-click > Edit as Markdown... (documentation, export to .md)"),
+        MARKDOWN_EDITOR("markdownEditor", "Markdown editor", "Model", "Archi Toolbox > Edit as Markdown... (documentation, export to .md)"),
         STATUS_NOTES("statusNotes", "Status notes", "Visuals", "Archi Toolbox > Status notes"),
         RATIONALIZE_ZONES("rationalizeZones", "Prettify diagram", "Visuals",
                 "Archi Toolbox > Prettify diagram: lays the view out (linked figures close by, few crossing connections, all on one screen), after merging an element holding others drawn more than once into one figure"),

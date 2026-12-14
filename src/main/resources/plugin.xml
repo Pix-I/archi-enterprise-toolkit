@@ -498,7 +498,7 @@
          </command>
       </menuContribution>
 
-      <!-- Set status, Set vital and Edit as Markdown, next to Archi's "Set Concept Type" (just before Rename): the model tree -->
+      <!-- Set status and Set vital, next to Archi's "Set Concept Type" (just before Rename): the model tree -->
       <menuContribution
             locationURI="popup:com.archimatetool.editor.treeModelView?before=rename">
          <!-- Template properties...: a grouping of the template project (patterns.archimate) -->
@@ -605,22 +605,8 @@
                </and>
             </visibleWhen>
          </command>
-         <!-- Markdown editor: the documentation of one selected object -->
-         <command
-               commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
-               label="%editMarkdown.label"
-               style="push">
-            <visibleWhen checkEnabled="false">
-               <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
-                  <with variable="activeMenuSelection">
-                     <count value="1"/>
-                  </with>
-               </and>
-            </visibleWhen>
-         </command>
       </menuContribution>
-      <!-- Set status, Set vital and Edit as Markdown, next to Archi's "Set Concept Type" (just before Rename): a view -->
+      <!-- Set status and Set vital, next to Archi's "Set Concept Type" (just before Rename): a view -->
       <menuContribution
             locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=rename">
          <!-- Template properties...: a grouping of the template project (patterns.archimate) -->
@@ -723,20 +709,6 @@
                      <iterate ifEmpty="false" operator="or">
                         <test property="com.pixlabs.archi.enterprisetoolkit.hasQuestions" forcePluginActivation="true"/>
                      </iterate>
-                  </with>
-               </and>
-            </visibleWhen>
-         </command>
-         <!-- Markdown editor: the documentation of one selected object -->
-         <command
-               commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
-               label="%editMarkdown.label"
-               style="push">
-            <visibleWhen checkEnabled="false">
-               <and>
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
-                  <with variable="activeMenuSelection">
-                     <count value="1"/>
                   </with>
                </and>
             </visibleWhen>
