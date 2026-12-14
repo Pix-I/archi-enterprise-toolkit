@@ -52,7 +52,7 @@ import com.archimatetool.model.IDiagramModelObject;
  * model in a list (a search box filters it), and Import, which asks the element(s) standing
  * for {source} (and {target}) and pastes the selected template onto the open view as drawn
  * (see {@link TemplatePaste}). A pane on the right of the list previews the selected template
- * as it is drawn in the patterns model.
+ * as it is drawn in the patterns model, with its view's documentation below.
  */
 final class TemplateListDialog extends Dialog {
 
@@ -90,6 +90,7 @@ final class TemplateListDialog extends Dialog {
     private Text search;
     private final List<Row> shown = new ArrayList<>();
     private Canvas preview;
+    private Text documentation;
     /** The previews drawn so far, by row; disposed with the window. */
     private final Map<Row, Image> previews = new IdentityHashMap<>();
     /** White space around a previewed template. */
@@ -191,7 +192,13 @@ final class TemplateListDialog extends Dialog {
         table = new Table(sash, SWT.BORDER | SWT.SINGLE | SWT.FULL_SELECTION);
         table.setHeaderVisible(true);
         table.setLinesVisible(true);
-        preview = new Canvas(sash, SWT.BORDER | SWT.DOUBLE_BUFFERED);
+        Composite right = new Composite(sash, SWT.NONE);
+        GridLayout rightLayout = new GridLayout(1, false);
+        rightLayout.marginWidth = 0;
+        rightLayout.marginHeight = 0;
+        right.setLayout(rightLayout);
+        preview = new Canvas(right, SWT.BORDER | SWT.DOUBLE_BUFFERED);
+        preview.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
         preview.setBackground(preview.getDisplay().getSystemColor(SWT.COLOR_WHITE));
         preview.addPaintListener(e -> paintPreview(e.gc));
         preview.addListener(SWT.Resize, e -> preview.redraw());
@@ -203,6 +210,12 @@ final class TemplateListDialog extends Dialog {
             });
             previews.clear();
         });
+        new Label(right, SWT.NONE).setText("Documentation:");
+        documentation = new Text(right, SWT.BORDER | SWT.MULTI | SWT.WRAP | SWT.V_SCROLL | SWT.READ_ONLY);
+        GridData documentationData = new GridData(SWT.FILL, SWT.FILL, true, false);
+        documentationData.heightHint = 110;
+        documentationData.widthHint = 200; // wraps to the pane instead of widening it
+        documentation.setLayoutData(documentationData);
         sash.setWeights(new int[] {65, 35});
         int[] widths = kind == Kind.PATTERNS ? new int[] {200, 150, 150, 260} : new int[] {220, 200, 160, 160};
         for(int i = 0; i < kind.columns.length; i++) {
@@ -240,6 +253,19 @@ final class TemplateListDialog extends Dialog {
         if(preview != null) {
             preview.redraw();
         }
+        if(documentation != null) {
+            int index = table.getSelectionIndex();
+            documentation.setText(index < 0 ? "" : documentationOf(shown.get(index)));
+        }
+    }
+
+    /** The documentation of the template's view in the patterns model (for a grouping, of the view holding it). */
+    private static String documentationOf(Row row) {
+        IDiagramModelContainer root = row.root();
+        IDiagramModel diagram = root instanceof IDiagramModel whole ? whole
+                : root instanceof IDiagramModelObject figure ? figure.getDiagramModel() : null;
+        String text = diagram == null ? null : diagram.getDocumentation();
+        return text == null || text.isBlank() ? "(The view has no documentation.)" : text.strip();
     }
 
     /** The selected template, shrunk to fit the pane (never enlarged) and centred; or a hint. */

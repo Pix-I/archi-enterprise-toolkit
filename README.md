@@ -562,3 +562,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   must have, all optional), showing what it has now and warning when it holds no {source} (or no {target} for a
   pattern); Save writes `template` and the matching rules as the grouping's properties, and its name, in one undo
   step. Own switch in Features.
+* Template documentation (model): in the Patterns and Technology stacks windows, a read-only Documentation box under
+  the preview shows the documentation of the selected template's view in the patterns model (for a template held by a
+  grouping, the view holding it).
