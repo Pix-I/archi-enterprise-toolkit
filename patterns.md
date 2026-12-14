@@ -60,6 +60,20 @@ A view holding at least one such grouping counts only through its groupings: its
 without the property is skipped (the build names it). A grouping inside a template
 grouping is part of it. View templates (`view`) are whole views only.
 
+**Template properties wizard.** Instead of typing the properties, right-click the grouping
+(on a view or in the model tree) > **Template properties...**. Choose Technology stack or
+Pattern, and the name and rules:
+
+* Technology stack: the element types it fits (`elementType`) and the properties the
+  element must have (one `key = value` per line);
+* Pattern (all optional): the relationship types (`connectionType`), what the source and
+  the target must have (`source.<key>`, `target.<key>`) and what the relationship must
+  have.
+
+It opens with what the grouping has now, and warns when what it holds doesn't fit the
+kind (no `{source}`, no `{target}` for a pattern). Save replaces the grouping's
+properties (all of them are template properties) and its name, as one undo step.
+
 On each pattern view:
 
 * One element is named `{source}` and one `{target}`. They stand for the two ends of the

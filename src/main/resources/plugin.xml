@@ -13,6 +13,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.replaceWithCopy"
             name="%replaceWithCopy.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.templateProperties"
+            name="%templateProperties.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.removeUnused"
             name="%removeUnused.label"/>
       <command
@@ -177,12 +180,13 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="statusApplicable,accessChannelApplicable,inViewsFolder"
             class="com.pixlabs.archi.enterprisetoolkit.model.StatusPropertyTester"/>
-      <!-- Model: "inTemplateProject" is true for what belongs to a model saved as patterns.archimate -->
+      <!-- Model: "inTemplateProject" is true for what belongs to a model saved as patterns.archimate,
+           "templateGrouping" for a grouping of it (on a view or in the model tree) -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.templateProject"
             type="java.lang.Object"
             namespace="com.pixlabs.archi.enterprisetoolkit"
-            properties="inTemplateProject"
+            properties="inTemplateProject,templateGrouping"
             class="com.pixlabs.archi.enterprisetoolkit.model.TemplateViews"/>
       <!-- Model: "isView" is true for views (in the model tree, or a view's background), for Set diagram type -->
       <propertyTester
@@ -231,6 +235,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.removeUnused"
             class="com.pixlabs.archi.enterprisetoolkit.model.RemoveUnusedHandler"/>
+      <!-- Model: Template properties... (a grouping of the template project) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.templateProperties"
+            class="com.pixlabs.archi.enterprisetoolkit.model.TemplatePropertiesHandler"/>
       <!-- Model: Replace with a copy (figures on a view) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.replaceWithCopy"
@@ -470,6 +478,23 @@
       <!-- Set status, Set vital and Edit as Markdown, next to Archi's "Set Concept Type" (just before Rename): the model tree -->
       <menuContribution
             locationURI="popup:com.archimatetool.editor.treeModelView?before=rename">
+         <!-- Template properties...: a grouping of the template project (patterns.archimate) -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.templateProperties"
+               label="%templateProperties.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="templateProperties" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.templateGrouping" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
          <!-- Set diagram type: on views (config/model/diagram-types.json) -->
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.tree"
@@ -575,6 +600,23 @@
       <!-- Set status, Set vital and Edit as Markdown, next to Archi's "Set Concept Type" (just before Rename): a view -->
       <menuContribution
             locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=rename">
+         <!-- Template properties...: a grouping of the template project (patterns.archimate) -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.templateProperties"
+               label="%templateProperties.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="templateProperties" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.templateGrouping" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
          <!-- Set diagram type: on views (config/model/diagram-types.json) -->
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.diagram"

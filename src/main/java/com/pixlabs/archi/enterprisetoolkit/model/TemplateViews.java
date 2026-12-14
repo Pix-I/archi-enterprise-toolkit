@@ -41,7 +41,8 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
  * template view, with the "template" property and a starting content, built off-model and
  * added as one undo step. As a property tester,
  * {@code <test property="com.pixlabs.archi.enterprisetoolkit.inTemplateProject"/>} is true
- * for what belongs to such a model in the model tree.
+ * for what belongs to such a model in the model tree, and {@code templateGrouping} for a
+ * grouping of it (on a view or in the model tree), for Template properties....
  */
 public class TemplateViews extends PropertyTester {
 
@@ -63,7 +64,11 @@ public class TemplateViews extends PropertyTester {
 
     @Override
     public boolean test(Object receiver, String property, Object[] args, Object expectedValue) {
-        return "inTemplateProject".equals(property) && isTemplateProject(modelOf(receiver));
+        return switch(property) {
+            case "inTemplateProject" -> isTemplateProject(modelOf(receiver));
+            case "templateGrouping" -> TemplateProperties.isTemplateGrouping(receiver);
+            default -> false;
+        };
     }
 
     /** The model a selected item (in the model tree, or a figure) belongs to, or null. */

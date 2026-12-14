@@ -29,6 +29,8 @@ public final class Features {
         CHECK_RULES("checkRules", "Validate", "Model", "Archi Toolbox > Validate > (diagram type): lists the broken connection rules, with fixes"),
         CREATE_TEMPLATE_VIEW("createTemplateView", "Create new template view", "Model",
                 "Right-click in the template project (patterns.archimate) in the model tree: a new pattern, technology-stack or view template view"),
+        TEMPLATE_PROPERTIES("templateProperties", "Template properties", "Model",
+                "Right-click a grouping in the template project (patterns.archimate) > Template properties...: a wizard making it a pattern or technology stack (template property and matching rules)"),
         GENERATE("generate", "Generate", "Model", "Archi Toolbox > Generate > (diagram type): creates a view of that type, built from the selected view by config/model/generate/, or empty"),
         CHECK_PROPERTIES("checkProperties", "Check properties", "Model", "Archi Toolbox > Check properties (incompatible properties)"),
         FRAMEWORKS("frameworks", "Apply frameworks", "Model", "Archi Toolbox > Apply frameworks (zones from frameworks.json)"),

@@ -556,3 +556,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Template preview (model): the Patterns and Technology stacks windows have a pane on the right of the list that shows
   the selected template as it is drawn in the patterns model (its whole view, or the part its grouping covers), shrunk
   to fit the pane; the divider between the list and the preview can be dragged.
+* Template properties (model): in the template project (patterns.archimate), right-click a grouping (on a view or in
+  the model tree) > Template properties... opens a wizard that makes it a technology stack (element types it fits and
+  the properties the element must have) or a pattern (relationship types, what the source, target and relationship
+  must have, all optional), showing what it has now and warning when it holds no {source} (or no {target} for a
+  pattern); Save writes `template` and the matching rules as the grouping's properties, and its name, in one undo
+  step. Own switch in Features.
