@@ -159,6 +159,10 @@ public final class ViewGenerator {
             }
             List<String> missing = missing(copied, generation.required());
             missing.addAll(missingOnConnections(view, generation.requiredConnections()));
+            if(!missing.isEmpty()) {
+                // the view can't be generated: stop before anything else, so no stack or pattern question is asked for nothing
+                return new Generated(view, removed, List.of(), List.of(), 0, List.of(), missing, List.of());
+            }
             List<EditsCommand.Edit> edits = new ArrayList<>();
             List<String> notes = new ArrayList<>();
             List<String> specialized = new ArrayList<>();

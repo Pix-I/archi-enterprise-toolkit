@@ -584,3 +584,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   elements named with a placeholder are new copies named as in the template). Apply template asks which element
   drawn on the view, of a type the stack fits, it is applied to. Close closes the window. The Patterns window is
   unchanged
+* Generate stops first on missing properties (model): when the copied elements or connections miss a property of the
+  rule's `requiredProperties` or `requiredConnectionProperties`, Generate now stops before applying technology
+  stacks and patterns, so it no longer asks which stack or pattern to apply before saying the view can't be generated
