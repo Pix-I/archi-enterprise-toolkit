@@ -587,3 +587,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Generate stops first on missing properties (model): when the copied elements or connections miss a property of the
   rule's `requiredProperties` or `requiredConnectionProperties`, Generate now stops before applying technology
   stacks and patterns, so it no longer asks which stack or pattern to apply before saying the view can't be generated
+* Auto-update reloads the same version: when the newest build has the same version as the running plugin (rebuilt
+  without a version bump), Auto-update plugin reloads it instead of saying it is up to date: its jars replace the
+  running ones (the old jar deleted first, then the new one written, so the running Archi isn't disturbed) and Archi
+  restarts with `-clean`, so it drops what it cached of the plugin. On Windows, Archi keeps the running jar locked,
+  so a same-version build can't be reloaded there (it says so and changes nothing). A build older than the
+  running plugin is still left alone

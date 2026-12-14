@@ -7,11 +7,18 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.eclipse.core.commands.AbstractHandler;
 import org.eclipse.core.commands.ExecutionEvent;
+import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.swt.widgets.Shell;
@@ -30,7 +37,9 @@ import com.archimatetool.editor.p2.DropinsPluginHandler;
  * It does what Help > Manage Plug-ins > Install... does (Archi's own installer copies the
  * bundles into the dropins folder and removes the older version when Archi exits), without
  * the file dialog, the install status and the restart question. The build folder is
- * written into build-folder.txt when the plugin is built.
+ * written into build-folder.txt when the plugin is built. A build of the same version as the
+ * running plugin (rebuilt without a version bump) is reloaded: its jars replace the running
+ * ones and Archi restarts with -clean so it drops its cache of the plugin.
  */
 public class AutoUpdateHandler extends AbstractHandler {
 
@@ -68,9 +77,23 @@ public class AutoUpdateHandler extends AbstractHandler {
             MessageDialog.openInformation(shell, TITLE, "No build of the plugin found in:\n" + folder);
             return null;
         }
-        if(newestVersion.compareTo(new Version(running.getMajor(), running.getMinor(), running.getMicro())) <= 0) {
-            MessageDialog.openInformation(shell, TITLE, "The plugin is up to date (v" + running.getMajor() + "."
-                    + running.getMinor() + "." + running.getMicro() + ").\nNewest build in " + folder + ": " + newest.getName());
+        int compared = newestVersion.compareTo(new Version(running.getMajor(), running.getMinor(), running.getMicro()));
+        if(compared < 0) {
+            MessageDialog.openInformation(shell, TITLE, "The plugin installed (v" + running.getMajor() + "."
+                    + running.getMinor() + "." + running.getMicro() + ") is newer than the newest build in " + folder + ": " + newest.getName());
+            return null;
+        }
+        if(compared == 0) {
+            // same version: reload the build (a rebuild without a version bump)
+            try {
+                reinstall(bundle, newest);
+            }
+            catch(Exception ex) {
+                MessageDialog.openError(shell, TITLE, "Could not reload " + newest.getName() + ":\n" + ex.getMessage()
+                        + "\n\nBuild it with a new version, or install it with Help > Manage Plug-ins.");
+                return null;
+            }
+            restartClean();
             return null;
         }
 
@@ -91,6 +114,79 @@ public class AutoUpdateHandler extends AbstractHandler {
         // Archi asks to save changed models while closing
         PlatformUI.getWorkbench().restart();
         return null;
+    }
+
+    /**
+     * Reloads a build of the same version: each jar of the build replaces the one of that name
+     * in the folder the plugin runs from. The old jar is deleted first and the new one written as
+     * a new file, so the running Archi keeps reading the old one until it restarts (overwriting
+     * it in place, as Manage Plug-ins does, would change it under the running Archi). Windows
+     * keeps a running jar locked: deleting it fails there, and nothing is changed.
+     */
+    private static void reinstall(Bundle bundle, File build) throws IOException {
+        File running = FileLocator.getBundleFileLocation(bundle).orElse(null);
+        if(running == null || !running.isFile()) {
+            throw new IOException("The plugin isn't running from an installed jar" + (running == null ? "." : ": " + running));
+        }
+        Path dropins = running.getCanonicalFile().getParentFile().toPath();
+        List<String> jars = new ArrayList<>();
+        try(ZipFile zip = new ZipFile(build)) {
+            for(ZipEntry entry : java.util.Collections.list(zip.entries())) {
+                if(!entry.isDirectory() && !entry.getName().contains("/") && entry.getName().endsWith(".jar")) {
+                    jars.add(entry.getName());
+                }
+            }
+            if(jars.isEmpty()) {
+                throw new IOException(build.getName() + " holds no plugin jar.");
+            }
+            // delete them all first, so a locked jar (Windows) stops it before anything changed
+            for(String jar : jars) {
+                Path target = dropins.resolve(jar);
+                try {
+                    Files.deleteIfExists(target);
+                }
+                catch(IOException ex) {
+                    throw new IOException("Could not replace " + target + " (Archi keeps it open: on Windows, a build of the same version "
+                            + "can't be reloaded while Archi runs).", ex);
+                }
+            }
+            for(String jar : jars) {
+                try(InputStream in = zip.getInputStream(zip.getEntry(jar))) {
+                    Files.copy(in, dropins.resolve(jar));
+                }
+            }
+        }
+    }
+
+    /**
+     * Restarts Archi with -clean, so it drops what it cached of the plugin (classes, menus) and
+     * reads the reloaded jars: the same command line Archi was started with, plus -clean.
+     */
+    private static void restartClean() {
+        String commands = System.getProperty("eclipse.commands");
+        if(commands == null) {
+            PlatformUI.getWorkbench().restart();
+            return;
+        }
+        StringBuilder line = new StringBuilder();
+        String vm = System.getProperty("eclipse.vm");
+        if(vm != null) {
+            line.append("-vm\n").append(vm).append('\n');
+        }
+        line.append(commands);
+        if(!commands.endsWith("\n")) {
+            line.append('\n');
+        }
+        if(!("\n" + commands).contains("\n-clean\n")) {
+            line.append("-clean\n");
+        }
+        String vmargs = System.getProperty("eclipse.vmargs");
+        if(vmargs != null) {
+            line.append("-vmargs\n").append(vmargs);
+        }
+        System.setProperty("eclipse.exitdata", line.toString());
+        // Archi asks to save changed models while closing
+        PlatformUI.getWorkbench().restart(true);
     }
 
     /** The build folder written by Maven into build-folder.txt, or null. */
