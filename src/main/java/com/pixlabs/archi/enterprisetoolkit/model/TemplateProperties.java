@@ -59,7 +59,7 @@ final class TemplateProperties {
     /** Whether the item is a grouping of the template project. */
     static boolean isTemplateGrouping(Object item) {
         IGrouping grouping = groupingOf(item);
-        return grouping != null && TemplateViews.isTemplateProject(grouping.getArchimateModel());
+        return grouping != null && TemplateViews.isTemplateProject(grouping.getArchimateModel()) && !RuleProperties.isRule(grouping);
     }
 
     /** The {source} and {target} drawn inside the grouping's figures (on every view). */

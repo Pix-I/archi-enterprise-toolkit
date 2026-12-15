@@ -20,7 +20,7 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
  * Create new template view (model tree, template project only): kind = pattern,
- * technology-stack or view (with diagramType). Asks what it needs, adds the view with its
+ * technology-stack, view (with diagramType) or rule. Asks what it needs, adds the view with its
  * starting content as one undo step, and opens it.
  */
 public class CreateTemplateViewHandler extends AbstractHandler {
@@ -72,6 +72,14 @@ public class CreateTemplateViewHandler extends AbstractHandler {
             }
             created = TemplateViews.view(model, folder, dialog.getValue(), type);
         }
+        else if(TemplateViews.RULE.equals(kind)) {
+            RuleDialog dialog = new RuleDialog(shell, emptyRule(), null, taken, ValidationRulesHandler.diagramTypes());
+            if(dialog.open() != Window.OK) {
+                return null;
+            }
+            created = RuleProperties.create(model, folder, dialog.values(), dialog.kind(), dialog.source(), dialog.relationship(),
+                    dialog.target());
+        }
         else {
             boolean pattern = !TemplateViews.STACK.equals(kind);
             TemplateViewDialog dialog = new TemplateViewDialog(shell, pattern, taken);
@@ -97,5 +105,11 @@ public class CreateTemplateViewHandler extends AbstractHandler {
             // the view is created; opening it is only a convenience
         }
         return null;
+    }
+
+    /** A new rule's starting values: an active error, for every diagram type. */
+    private static RuleProperties.Values emptyRule() {
+        return new RuleProperties.Values("", "error", true, java.util.List.of(), "", "", "", "", "", "", false, "", "", "", "", "", "", "",
+                "", "", "", "", "", java.util.List.of());
     }
 }

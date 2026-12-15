@@ -7,14 +7,7 @@ import java.util.Map;
 import java.util.Locale;
 
 import org.eclipse.core.runtime.ILog;
-import org.eclipse.draw2d.IFigure;
-import org.eclipse.draw2d.SWTGraphics;
-import org.eclipse.draw2d.geometry.Rectangle;
 import org.eclipse.emf.ecore.EClass;
-import org.eclipse.gef.GraphicalEditPart;
-import org.eclipse.gef.GraphicalViewer;
-import org.eclipse.gef.LayerConstants;
-import org.eclipse.gef.editparts.LayerManager;
 import org.eclipse.gef.commands.CommandStack;
 import org.eclipse.jface.dialogs.Dialog;
 import org.eclipse.jface.dialogs.IDialogConstants;
@@ -23,12 +16,10 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.SashForm;
 import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.graphics.Image;
-import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
@@ -37,7 +28,6 @@ import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Text;
 
-import com.archimatetool.editor.diagram.util.DiagramUtils;
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateFactory;
@@ -94,8 +84,6 @@ final class TemplateListDialog extends Dialog {
     private Text documentation;
     /** The previews drawn so far, by row; disposed with the window. */
     private final Map<Row, Image> previews = new IdentityHashMap<>();
-    /** White space around a previewed template. */
-    private static final int PREVIEW_MARGIN = 10;
 
     TemplateListDialog(Shell shell, Kind kind, List<Row> rows, IArchimateDiagramModel view) {
         super(shell);
@@ -279,79 +267,11 @@ final class TemplateListDialog extends Dialog {
 
     /** The selected template, shrunk to fit the pane (never enlarged) and centred; or a hint. */
     private void paintPreview(GC gc) {
-        org.eclipse.swt.graphics.Rectangle area = preview.getClientArea();
         int index = table.getSelectionIndex();
-        Image image = index < 0 ? null : previews.computeIfAbsent(shown.get(index), row -> render(preview.getDisplay(), row));
-        if(image == null) {
-            String hint = index < 0 ? "Select a template to preview it." : "No preview for this template.";
-            gc.setForeground(preview.getDisplay().getSystemColor(SWT.COLOR_DARK_GRAY));
-            Point size = gc.textExtent(hint);
-            gc.drawText(hint, Math.max(0, (area.width - size.x) / 2), Math.max(0, (area.height - size.y) / 2), true);
-            return;
-        }
-        org.eclipse.swt.graphics.Rectangle bounds = image.getBounds();
-        double scale = Math.min(1, Math.min(area.width / (double)bounds.width, area.height / (double)bounds.height));
-        int width = Math.max(1, (int)(bounds.width * scale));
-        int height = Math.max(1, (int)(bounds.height * scale));
-        gc.setAntialias(SWT.ON);
-        gc.setInterpolation(SWT.HIGH);
-        gc.drawImage(image, 0, 0, bounds.width, bounds.height, (area.width - width) / 2, (area.height - height) / 2, width, height);
+        Image image = index < 0 ? null : previews.computeIfAbsent(shown.get(index), row -> TemplateImages.render(preview.getDisplay(), row.root()));
+        TemplateImages.paint(gc, preview.getClientArea(), image, index < 0 ? "Select a template to preview it." : "No preview for this template.");
     }
 
-    /**
-     * The template as drawn in the patterns model: its whole view, or only the part of the view
-     * its grouping covers (connections included). Null when it can't be drawn.
-     */
-    // DiagramUtils is deprecated since Archi 5.12, but its replacement (DiagramImageFactory) does not
-    // exist before 5.12; DiagramUtils works on every Archi 5.x.
-    @SuppressWarnings("deprecation")
-    private static Image render(Display display, Row row) {
-        IDiagramModelContainer root = row.root();
-        IDiagramModel diagram = root instanceof IDiagramModel whole ? whole
-                : root instanceof IDiagramModelObject figure ? figure.getDiagramModel() : null;
-        if(diagram == null) {
-            return null;
-        }
-        Shell shell = new Shell(display); // never shown: hosts the off-screen viewer
-        try {
-            GraphicalViewer viewer = DiagramUtils.createViewer(diagram, shell);
-            IFigure layer = ((LayerManager)viewer.getEditPartRegistry().get(LayerManager.ID)).getLayer(LayerConstants.PRINTABLE_LAYERS);
-            Rectangle crop;
-            if(root == diagram) {
-                crop = DiagramUtils.getMinimumBounds(layer);
-                crop = crop == null ? new Rectangle(0, 0, 100, 100) : crop.getCopy();
-            }
-            else if(viewer.getEditPartRegistry().get(root) instanceof GraphicalEditPart part && part.getFigure().getParent() != null) {
-                crop = part.getFigure().getBounds().getCopy();
-                part.getFigure().getParent().translateToAbsolute(crop); // bounds are in the parent's coordinates
-            }
-            else {
-                return null;
-            }
-            crop.expand(PREVIEW_MARGIN, PREVIEW_MARGIN);
-            Image image = new Image(display, Math.max(1, crop.width), Math.max(1, crop.height));
-            GC gc = new GC(image);
-            SWTGraphics graphics = new SWTGraphics(gc);
-            try {
-                graphics.setBackgroundColor(display.getSystemColor(SWT.COLOR_WHITE));
-                graphics.fillRectangle(0, 0, crop.width, crop.height);
-                graphics.translate(-crop.x, -crop.y);
-                layer.paint(graphics);
-            }
-            finally {
-                graphics.dispose();
-                gc.dispose();
-            }
-            return image;
-        }
-        catch(RuntimeException ex) {
-            ILog.of(TemplateListDialog.class).error("Could not preview " + row.cells()[0], ex);
-            return null;
-        }
-        finally {
-            shell.dispose();
-        }
-    }
 
     @Override
     protected void createButtonsForButtonBar(Composite parent) {

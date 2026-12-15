@@ -327,6 +327,24 @@ public final class Patterns {
         throw new IllegalStateException("The grouping of \"" + name + "\" is missing from its view in the patterns model.");
     }
 
+    /**
+     * What a validation rule is drawn as in the patterns model: its view, or its grouping on the
+     * view. Null when the plugin has no patterns model or the rule's view is missing from it.
+     */
+    public static IDiagramModelContainer root(ConnectionRules.Info rule) {
+        try {
+            for(var it = model().eAllContents(); it.hasNext();) {
+                if(it.next() instanceof IArchimateDiagramModel view && rule.viewId().equals(view.getId())) {
+                    return root(view, rule.groupingId(), rule.name());
+                }
+            }
+        }
+        catch(Exception ex) {
+            org.eclipse.core.runtime.ILog.of(Patterns.class).warn("No picture for the rule " + rule.name() + ": " + ex.getMessage());
+        }
+        return null;
+    }
+
     /** What the pattern is made of: its view, or its grouping on the view. */
     public static IDiagramModelContainer root(Pattern pattern) throws Exception {
         return root(view(pattern), pattern.scopeId(), pattern.name());

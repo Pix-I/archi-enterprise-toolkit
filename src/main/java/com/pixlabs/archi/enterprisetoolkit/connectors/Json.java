@@ -11,7 +11,7 @@ import java.util.Map;
  * Objects become LinkedHashMap (keys in file order), arrays ArrayList, numbers
  * BigDecimal, and true/false/null Boolean/null.
  */
-final class Json {
+public final class Json {
 
     private final String text;
     private int pos;
@@ -21,7 +21,7 @@ final class Json {
     }
 
     /** Parses a JSON document; throws IllegalArgumentException with the position on bad JSON. */
-    static Object parse(String text) {
+    public static Object parse(String text) {
         Json json = new Json(text);
         json.skipSpace();
         Object value = json.value();

@@ -12,6 +12,9 @@
        <viewTemplate name="Technical frame" view="id-..." diagramType="Technical Architecture Diagram"/>
     </patterns>
 
+  and writes the model's validation rules (views and groupings with template = rule, see
+  rules.xsl) into rules.json ($rulesOut).
+
   The JSON file:
     { "archimate.model": "patterns.archimate" }
 
@@ -48,10 +51,13 @@
    <xsl:param name="config" as="xs:string" required="yes"/>
    <xsl:param name="out" as="xs:string" required="yes"/>
    <xsl:param name="diagramTypesFile" as="xs:string" required="yes"/>
+   <!-- Where rules.json goes (a URL): the validation rules of the model -->
+   <xsl:param name="rulesOut" as="xs:string" required="yes"/>
 
    <xsl:include href="diagram-types-common.xsl"/>
-   <!-- $allElements: Archi's element type names, for elementType -->
-   <xsl:include href="archi-elements.xsl"/>
+   <!-- The validation rules (template = rule), written to rules.json ($rulesOut); it includes
+        types-common.xsl, whose archi-elements.xsl gives $allElements for elementType -->
+   <xsl:include href="rules.xsl"/>
    <xsl:variable name="diagramTypes" select="f:diagramTypes($diagramTypesFile)"/>
 
    <xsl:template match="/">
@@ -93,6 +99,9 @@
                <!-- not an error: the plugin is built without patterns, technology stacks and view templates -->
                <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the file at <xsl:value-of select="$path"/> exists but can't be read as a plain XML Archi model, so the plugin is built without patterns, technology stacks and view templates. Archi saves a model holding images as a compressed archive: open the patterns model in Archi, right-click it and run "Remove images from project..." from the Archi Toolbox menu, save it and build again. Otherwise it may be locked by another program, or a OneDrive file kept online only.</xsl:with-param></xsl:call-template>
                <patterns/>
+               <xsl:result-document href="{$rulesOut}" method="text" encoding="UTF-8">
+                  <xsl:value-of select="f:rulesJson(())"/>
+               </xsl:result-document>
             </xsl:when>
             <xsl:otherwise>
                <xsl:variable name="near" select="$listed[starts-with(lower-case(.), lower-case(replace($name, '\.[^.]*$', '')))]"/>
@@ -196,8 +205,15 @@
          </xsl:if>
       </xsl:for-each>
       <patterns>
-         <xsl:copy-of select="$found"/>
+         <xsl:copy-of select="$found[not(self::rule)]"/>
       </patterns>
+
+      <!-- the validation rules, for the plugin and for whoever wants to read them -->
+      <xsl:variable name="rules" select="$found[self::rule]"/>
+      <xsl:call-template name="config-note"><xsl:with-param name="text">rules.json: <xsl:value-of select="count($rules)"/> validation rule<xsl:value-of select="if (count($rules) = 1) then '' else 's'"/> (<xsl:value-of select="count($rules[@active = 'true'])"/> active) from <xsl:value-of select="$label"/>.</xsl:with-param></xsl:call-template>
+      <xsl:result-document href="{$rulesOut}" method="text" encoding="UTF-8">
+         <xsl:value-of select="f:rulesJson($rules)"/>
+      </xsl:result-document>
 
       <xsl:result-document href="{$out}" method="xml" encoding="UTF-8" indent="no">
          <xsl:copy-of select="$model"/>
@@ -277,11 +293,22 @@
       <xsl:variable name="targets" select="$drawn[normalize-space(@name) = '{target}']"/>
       <xsl:variable name="templates" select="$owner/property[lower-case(normalize-space(@key)) = 'template']"/>
       <xsl:variable name="template" select="lower-case(normalize-space($templates[1]/@value))"/>
-      <xsl:variable name="allowed" select="if ($scope = '') then ('pattern', 'technology-stack', 'view') else ('pattern', 'technology-stack')"/>
+      <xsl:variable name="allowed" select="if ($scope = '') then ('pattern', 'technology-stack', 'view', 'rule') else ('pattern', 'technology-stack', 'rule')"/>
       <xsl:if test="count($templates) != 1 or not($template = $allowed)">
          <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> needs one "template" property, <xsl:value-of select="for $a in $allowed return '&quot;' || $a || '&quot;'" separator=" or "/> (in Archi: select it, Properties tab, Properties). Remove the property to skip it.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:choose>
+         <xsl:when test="$template = 'rule'">
+            <xsl:call-template name="rule">
+               <xsl:with-param name="root" select="$root"/>
+               <xsl:with-param name="name" select="$name"/>
+               <xsl:with-param name="owner" select="$owner"/>
+               <xsl:with-param name="view" select="$view"/>
+               <xsl:with-param name="scope" select="$scope"/>
+               <xsl:with-param name="where" select="$where"/>
+               <xsl:with-param name="diagramTypes" select="$diagramTypes"/>
+            </xsl:call-template>
+         </xsl:when>
          <xsl:when test="$template = 'view'">
             <xsl:if test="exists($sources) or exists($targets)">
                <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a view template) can't have elements named {source} or {target}: it is copied as it is.</xsl:with-param></xsl:call-template>

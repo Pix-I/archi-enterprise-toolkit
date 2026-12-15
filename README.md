@@ -646,3 +646,28 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Status note on new elements (model): an element created on a view (e.g. a new application component from the
   palette) gets its status note right after its default properties are added, so a new application element with
   Status New shows its "N" note at once (when the Default properties and Status notes features are on).
+* Validation rules in the patterns model (model): validation rules are no longer JSON files in `config/model/rules/`:
+  each rule is a view (or grouping) of the patterns model with `template` = `rule`, which draws what breaks it
+  ({source}, {target} and the relationship between them; {source} alone for an element or whole-view rule). The
+  properties drawn are conditions, the rule's own properties set its severity, scope, checks and fix, and its
+  documentation explains it. See `rules.md`.
+* Validation rules window (model): Archi Toolbox > Validation rules... lists every rule, active or not (filter by
+  state and diagram type, search, sortable columns), and shows the selected one's picture, what it checks, its fix,
+  its documentation and its links to outside sources.
+* Rule diagram type scope (model): a rule's `diagramType` property lists the diagram types it applies to; a rule
+  without one applies to every view. Validate checks each view as its own diagram type, or all of them as one type.
+* Inactive rules (model): a rule with `active` = `false` stays listed (greyed out) in Validation rules... but is not
+  checked by Validate.
+* Rule pictures and documentation (model): the Validate window shows, under the broken rules, the selected rule's
+  picture (its view in the patterns model), documentation and links; double-click a row to open its view with the
+  elements selected.
+* Rule links (model): a rule's `link` properties (`https://...` or `label | https://...`, one per link) and the
+  addresses in its documentation open in the browser from the Validate and Validation rules windows.
+* Create and edit rules in Archi (model): in the patterns model, Create new template view > Validation rule... draws
+  a new rule from a window (name, severity, diagram types, what breaks it, fix, documentation and links), and
+  right-click a rule's view or grouping > Rule properties... edits it, as one undo step.
+* rules.json (model): the build checks every rule of the patterns model (a mistake stops it, naming the rule) and
+  writes them all into `rules.json`, in the plugin and in `target/rules.json`.
+* Rule migration (model): `mvn package -Dmigrate.rules` turns the old `config/model/rules/` files into rule views of
+  the patterns model (the model is backed up first, the folder renamed `rules.migrated`); without it, the build
+  stops while the old folder exists.

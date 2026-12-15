@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import org.eclipse.core.runtime.ILog;
 import org.eclipse.gef.commands.CommandStack;
@@ -16,6 +17,7 @@ import org.eclipse.jface.dialogs.InputDialog;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.window.Window;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.custom.SashForm;
 import org.eclipse.swt.custom.TableEditor;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
@@ -28,20 +30,24 @@ import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
 
+import com.archimatetool.editor.diagram.IDiagramModelEditor;
+import com.archimatetool.editor.ui.services.EditorManager;
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateRelationship;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ElementFinding;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.Finding;
+import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.FixType;
+import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ValidationRule;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ViewFinding;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ViewRule;
-import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.FixType;
-import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.Rule;
 
 /**
- * The broken rules found by "Validate", one row per relationship and rule (with the
- * views it is drawn on), errors first. A rule with a fix has a Fix button: the fix is
- * applied at once (Edit > Undo reverts it) and the list is checked again. The window
- * doesn't block Archi, so the views can be looked at while fixing.
+ * The broken rules found by "Validate", one row per relationship and rule (with the views it
+ * is drawn on), errors first. Selecting a row shows the rule below: what it checks, a picture
+ * of what breaks it, its documentation and links. Double-clicking a row opens its view with
+ * the relationship or element selected. A rule with a fix has a Fix button: the fix is applied
+ * at once (Edit > Undo reverts it) and the list is checked again. The window doesn't block
+ * Archi, so the views can be looked at while fixing.
  */
 class BrokenRulesDialog extends Dialog {
 
@@ -50,23 +56,36 @@ class BrokenRulesDialog extends Dialog {
      * (viewFinding) and the view that breaks it; or an element rule (elementFinding) and the
      * views the element breaks it on. Only one of rule, viewFinding and elementFinding is set.
      */
-    record Row(IArchimateRelationship relationship, Rule rule, ViewFinding viewFinding, ElementFinding elementFinding, Set<String> views) {
+    record Row(IArchimateRelationship relationship, ConnectionRules.Rule rule, ViewFinding viewFinding, ElementFinding elementFinding,
+            Set<IArchimateDiagramModel> views) {
+
+        ValidationRule broken() {
+            return rule != null ? rule : viewFinding != null ? viewFinding.rule() : elementFinding.rule();
+        }
 
         ConnectionRules.Severity severity() {
-            return rule != null ? rule.severity() : viewFinding != null ? viewFinding.rule().severity() : elementFinding.rule().severity();
+            return broken().severity();
+        }
+
+        /** What a double-click selects on the view: the relationship or element, or nothing (a view rule). */
+        Object concept() {
+            return relationship != null ? relationship : elementFinding != null ? elementFinding.element() : null;
         }
     }
 
-    private static final String[] COLUMNS = { "Severity", "Rule", "Source", "Relationship", "Target", "Views", "Fix" };
-    private static final int[] WIDTHS = { 70, 400, 190, 100, 190, 130, 170 };
+    private static final String[] COLUMNS = { "Severity", "Rule", "Source / element", "Relationship", "Target", "Views", "Fix" };
+    private static final int[] WIDTHS = { 85, 360, 230, 100, 190, 150, 170 };
 
+    /** The diagram type every view is checked as, or null: each view as its own. */
     private final String diagramType;
     private final List<IArchimateDiagramModel> views;
     private final ConnectionRules rules;
     private final List<TableEditor> editors = new ArrayList<>();
+    private final List<Row> shown = new ArrayList<>();
     private Label summary;
     private Label status;
     private Table table;
+    private RuleDetails details;
 
     BrokenRulesDialog(Shell parent, String diagramType, List<IArchimateDiagramModel> views, ConnectionRules rules) {
         super(parent);
@@ -80,7 +99,7 @@ class BrokenRulesDialog extends Dialog {
     @Override
     protected void configureShell(Shell shell) {
         super.configureShell(shell);
-        shell.setText(CheckRulesHandler.TITLE + ": " + diagramType);
+        shell.setText(CheckRulesHandler.TITLE + ": " + (diagramType == null ? "each view as its own diagram type" : "as " + diagramType));
     }
 
     @Override
@@ -89,28 +108,48 @@ class BrokenRulesDialog extends Dialog {
         area.setLayout(new GridLayout(1, false));
 
         summary = new Label(area, SWT.WRAP);
-        summary.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
+        GridData summaryData = new GridData(SWT.FILL, SWT.TOP, true, false);
+        summaryData.widthHint = 1250;
+        summary.setLayoutData(summaryData);
 
-        table = new Table(area, SWT.BORDER | SWT.FULL_SELECTION | SWT.V_SCROLL | SWT.H_SCROLL);
+        SashForm sash = new SashForm(area, SWT.VERTICAL);
+        GridData data = new GridData(SWT.FILL, SWT.FILL, true, true);
+        data.widthHint = 1290;
+        data.heightHint = 640;
+        sash.setLayoutData(data);
+
+        table = new Table(sash, SWT.BORDER | SWT.FULL_SELECTION | SWT.SINGLE | SWT.V_SCROLL | SWT.H_SCROLL);
         table.setHeaderVisible(true);
         table.setLinesVisible(true);
-        GridData data = new GridData(SWT.FILL, SWT.FILL, true, true);
-        data.widthHint = 1270;
-        data.heightHint = 420;
-        table.setLayoutData(data);
         for(int i = 0; i < COLUMNS.length; i++) {
             TableColumn column = new TableColumn(table, SWT.LEFT);
             column.setText(COLUMNS[i]);
             column.setWidth(WIDTHS[i]);
         }
+        table.setToolTipText("Select a row to see the rule below; double-click it to show it on its view.");
+        table.addListener(SWT.Selection, e -> details.show(selected() == null ? null : selected().broken()));
+        table.addListener(SWT.DefaultSelection, e -> showOnView(selected()));
+
+        details = new RuleDetails(sash);
+        sash.setWeights(50, 50);
 
         status = new Label(area, SWT.WRAP);
         GridData statusData = new GridData(SWT.FILL, SWT.TOP, true, false);
-        statusData.widthHint = 1270;
+        statusData.widthHint = 1250;
         status.setLayoutData(statusData);
 
         refresh();
         return area;
+    }
+
+    private Row selected() {
+        int index = table.getSelectionIndex();
+        return index < 0 || index >= shown.size() ? null : shown.get(index);
+    }
+
+    /** The diagram type a view is checked as: the chosen one, or the view's own (null when it has none). */
+    static String typeFor(IArchimateDiagramModel view, String diagramType) {
+        return diagramType != null ? diagramType : DiagramTypes.typeOf(view);
     }
 
     /** The broken rules on the views, grouped by relationship and rule, errors first. */
@@ -120,18 +159,18 @@ class BrokenRulesDialog extends Dialog {
             if(view.getArchimateModel() == null) {
                 continue; // deleted since
             }
-            ConnectionRules.ViewResult result = rules.check(view, diagramType);
+            ConnectionRules.ViewResult result = rules.check(view, typeFor(view, diagramType));
             for(Finding finding : result.findings()) {
                 rows.computeIfAbsent(List.of(finding.relationship(), finding.rule()),
-                        k -> new Row(finding.relationship(), finding.rule(), null, null, new LinkedHashSet<>())).views().add(view.getName());
+                        k -> new Row(finding.relationship(), finding.rule(), null, null, new LinkedHashSet<>())).views().add(view);
             }
             for(ViewFinding finding : result.viewFindings()) {
-                rows.put(List.of(view, finding.rule()), new Row(null, null, finding, null, new LinkedHashSet<>(Set.of(view.getName()))));
+                rows.put(List.of(view, finding.rule()), new Row(null, null, finding, null, new LinkedHashSet<>(Set.of(view))));
             }
             for(ElementFinding finding : result.elementFindings()) {
                 // the same element is one row; a missing link is per view, so its views list where it lacks it
                 rows.computeIfAbsent(List.of(finding.element(), finding.rule(), finding.problem()),
-                        k -> new Row(null, null, null, finding, new LinkedHashSet<>())).views().add(view.getName());
+                        k -> new Row(null, null, null, finding, new LinkedHashSet<>())).views().add(view);
             }
         }
         List<Row> sorted = new ArrayList<>(rows.values());
@@ -139,15 +178,30 @@ class BrokenRulesDialog extends Dialog {
         return sorted;
     }
 
-    static String summary(String diagramType, int views, List<Row> rows) {
-        String checked = views + (views == 1 ? " view" : " views") + " validated as \"" + diagramType + "\": ";
+    static String summary(String diagramType, List<IArchimateDiagramModel> views, List<Row> rows) {
+        String checked;
+        if(diagramType != null) {
+            checked = views.size() + (views.size() == 1 ? " view" : " views") + " validated as \"" + diagramType + "\": ";
+        }
+        else {
+            Map<String, Integer> byType = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            for(IArchimateDiagramModel view : views) {
+                String type = DiagramTypes.typeOf(view);
+                byType.merge(type == null ? "no diagram type, only the rules for every type" : type, 1, Integer::sum);
+            }
+            List<String> parts = new ArrayList<>();
+            byType.forEach((type, n) -> parts.add(type + ": " + n));
+            checked = views.size() + (views.size() == 1 ? " view" : " views") + " validated as their own diagram type ("
+                    + String.join("; ", parts) + "): ";
+        }
         if(rows.isEmpty()) {
             return checked + "no broken rules.";
         }
         return checked + rows.size() + (rows.size() == 1 ? " broken rule (" : " broken rules (")
                 + count(rows, ConnectionRules.Severity.ERROR, "error", "errors") + ", "
                 + count(rows, ConnectionRules.Severity.WARNING, "warning", "warnings") + ", "
-                + count(rows, ConnectionRules.Severity.INFO, "info", "info") + ").";
+                + count(rows, ConnectionRules.Severity.INFO, "info", "info") + "). "
+                + "Select a row to see the rule and a picture of what is wrong; double-click it to show it on its view.";
     }
 
     private static String count(List<Row> rows, ConnectionRules.Severity severity, String one, String many) {
@@ -155,8 +209,13 @@ class BrokenRulesDialog extends Dialog {
         return n + " " + (n == 1 ? one : many);
     }
 
-    /** Checks the views again and shows the result. */
+    private static String names(Set<IArchimateDiagramModel> views) {
+        return String.join(", ", views.stream().map(IArchimateDiagramModel::getName).toList());
+    }
+
+    /** Checks the views again and shows the result, keeping the selected row's place. */
     private void refresh() {
+        int keep = Math.max(0, table.getSelectionIndex());
         editors.forEach(editor -> {
             if(editor.getEditor() != null) {
                 editor.getEditor().dispose();
@@ -165,56 +224,64 @@ class BrokenRulesDialog extends Dialog {
         });
         editors.clear();
         table.removeAll();
+        shown.clear();
 
-        List<Row> rows = rows(rules, diagramType, views);
-        summary.setText(summary(diagramType, views.size(), rows));
-        for(Row row : rows) {
+        shown.addAll(rows(rules, diagramType, views));
+        summary.setText(summary(diagramType, views, shown));
+        for(Row row : shown) {
             TableItem item = new TableItem(table, SWT.NONE);
+            ValidationRule rule = row.broken();
             if(row.viewFinding() != null) {
                 ViewRule viewRule = row.viewFinding().rule();
-                item.setText(new String[] {
-                        viewRule.severity().label(),
-                        viewRule.number() + (viewRule.reason() == null || viewRule.reason().isEmpty() ? "" : ": " + viewRule.reason()),
-                        "Whole view: " + row.viewFinding().count() + " counted (" + viewRule.limits() + ")",
-                        "",
-                        "",
-                        String.join(", ", row.views()),
-                        "" });
-                continue;
+                item.setText(new String[] { viewRule.severity().label(), viewRule.name(),
+                        "Whole view: " + row.viewFinding().count() + " counted (" + viewRule.limits() + ")", "", "", names(row.views()), "" });
             }
-            if(row.elementFinding() != null) {
+            else if(row.elementFinding() != null) {
                 ElementFinding finding = row.elementFinding();
-                item.setText(new String[] {
-                        finding.rule().severity().label(),
-                        finding.rule().number() + (finding.rule().reason() == null || finding.rule().reason().isEmpty() ? "" : ": " + finding.rule().reason()),
-                        RuleFixes.label(finding.element()) + ": " + finding.problem(),
-                        "",
-                        "",
-                        String.join(", ", row.views()),
-                        "" });
-                if(finding.rule().fix() != null) {
-                    fixButton(table, item, row, finding.rule().fix(), RuleFixes.describe(finding.element(), finding.rule().fix()));
+                item.setText(new String[] { rule.severity().label(), rule.name(),
+                        RuleFixes.label(finding.element()) + ": " + finding.problem(), "", "", names(row.views()), "" });
+                if(rule.fix() != null) {
+                    fixButton(item, row, rule.fix(), RuleFixes.describe(finding.element(), rule.fix()));
                 }
-                continue;
             }
-            Rule rule = row.rule();
-            IArchimateRelationship relationship = row.relationship();
-            item.setText(new String[] {
-                    rule.severity().label(),
-                    rule.number() + (rule.reason() == null || rule.reason().isEmpty() ? "" : ": " + rule.reason()),
-                    RuleFixes.label(relationship.getSource()),
-                    RuleFixes.type(relationship.eClass()),
-                    RuleFixes.label(relationship.getTarget()),
-                    String.join(", ", row.views()),
-                    "" });
-            if(rule.fix() != null) {
-                fixButton(table, item, row, rule.fix(), RuleFixes.describe(relationship, rule.fix()));
+            else {
+                IArchimateRelationship relationship = row.relationship();
+                item.setText(new String[] { rule.severity().label(), rule.name(), RuleFixes.label(relationship.getSource()),
+                        RuleFixes.type(relationship.eClass()), RuleFixes.label(relationship.getTarget()), names(row.views()), "" });
+                if(rule.fix() != null) {
+                    fixButton(item, row, rule.fix(), RuleFixes.describe(relationship, rule.fix()));
+                }
             }
+            item.setImage(0, RuleDetails.icon(rule.severity()));
         }
+        if(!shown.isEmpty()) {
+            table.setSelection(Math.min(keep, shown.size() - 1));
+        }
+        details.show(selected() == null ? null : selected().broken());
         table.getParent().layout(true, true);
     }
 
-    private void fixButton(Table table, TableItem item, Row row, ConnectionRules.Fix rowFix, String tooltip) {
+    /** Opens the row's first view, with the relationship or element selected. */
+    private void showOnView(Row row) {
+        if(row == null || row.views().isEmpty()) {
+            return;
+        }
+        IArchimateDiagramModel view = row.views().iterator().next();
+        if(view.getArchimateModel() == null) {
+            status.setText("\"" + view.getName() + "\" was deleted since: Check again.");
+            return;
+        }
+        try {
+            if(EditorManager.openDiagramEditor(view) instanceof IDiagramModelEditor editor && row.concept() != null) {
+                editor.selectObjects(new Object[] { row.concept() });
+            }
+        }
+        catch(RuntimeException ex) {
+            ILog.of(BrokenRulesDialog.class).error("Could not show " + view.getName(), ex);
+        }
+    }
+
+    private void fixButton(TableItem item, Row row, ConnectionRules.Fix rowFix, String tooltip) {
         Button fix = new Button(table, SWT.PUSH);
         fix.setText("Fix: " + rowFix.type().label());
         fix.setToolTipText(tooltip);

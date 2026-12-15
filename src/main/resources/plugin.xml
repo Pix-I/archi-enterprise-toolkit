@@ -16,6 +16,12 @@
             id="com.pixlabs.archi.enterprisetoolkit.templateProperties"
             name="%templateProperties.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.ruleProperties"
+            name="%ruleProperties.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.validationRules"
+            name="%validationRules.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.removeUnused"
             name="%removeUnused.label"/>
       <command
@@ -30,7 +36,7 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.checkRules"
             name="%checkRules.label">
-         <!-- The diagram type: one with rules in config/model/rules/ (their "diagramType") -->
+         <!-- The diagram type to check every view as (a rule's diagramType); absent: each view's own diagramType -->
          <commandParameter
                id="com.pixlabs.archi.enterprisetoolkit.checkRules.diagramType"
                name="Diagram type"
@@ -48,7 +54,7 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.createTemplateView"
             name="%createTemplateView.label">
-         <!-- pattern, technology-stack or view -->
+         <!-- pattern, technology-stack, view or rule -->
          <commandParameter
                id="com.pixlabs.archi.enterprisetoolkit.createTemplateView.kind"
                name="Kind"
@@ -196,12 +202,13 @@
             properties="statusApplicable,accessChannelApplicable,inViewsFolder"
             class="com.pixlabs.archi.enterprisetoolkit.model.StatusPropertyTester"/>
       <!-- Model: "inTemplateProject" is true for what belongs to a model saved as patterns.archimate,
-           "templateGrouping" for a grouping of it (on a view or in the model tree) -->
+           "templateGrouping" for a grouping of it that is not a validation rule (on a view or in the model tree),
+           "ruleCandidate" for a view or grouping of it that is a validation rule or no template yet -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.templateProject"
             type="java.lang.Object"
             namespace="com.pixlabs.archi.enterprisetoolkit"
-            properties="inTemplateProject,templateGrouping"
+            properties="inTemplateProject,templateGrouping,ruleCandidate"
             class="com.pixlabs.archi.enterprisetoolkit.model.TemplateViews"/>
       <!-- Model: "isView" is true for views (in the model tree, or a view's background), for Set diagram type -->
       <propertyTester
@@ -274,10 +281,18 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.sync"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.SyncHandler"/>
-      <!-- Model: Validate (config/model/rules/) -->
+      <!-- Model: Validate (the rules.json the build makes from the validation rules of the patterns model) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkRules"
             class="com.pixlabs.archi.enterprisetoolkit.model.CheckRulesHandler"/>
+      <!-- Model: Validation rules... (every rule of rules.json, active or not) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.validationRules"
+            class="com.pixlabs.archi.enterprisetoolkit.model.ValidationRulesHandler"/>
+      <!-- Model: Rule properties... (a view or grouping of the template project) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.ruleProperties"
+            class="com.pixlabs.archi.enterprisetoolkit.model.RulePropertiesHandler"/>
       <!-- Model: Set diagram type on views (config/model/diagram-types.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setDiagramType"
@@ -446,6 +461,15 @@
                </visibleWhen>
             </command>
             <separator name="templates" visible="true"/>
+            <!-- Validation rules: every rule (active or not) with its picture, documentation and links -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.validationRules"
+                  label="%validationRules.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="validationRules" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Patterns and technology stacks of the patterns model: listed, Import pastes one on the open view -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.patternsList"
@@ -514,6 +538,23 @@
       <!-- Properties... (Set status, Set access channel, Set vital, Technology stack), next to Archi's "Set Concept Type" (just before Rename): the model tree -->
       <menuContribution
             locationURI="popup:com.archimatetool.editor.treeModelView?before=rename">
+         <!-- Rule properties...: a view or grouping of the template project that is a validation rule or no template yet -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.ruleProperties"
+               label="%ruleProperties.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="ruleProperties" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.ruleCandidate" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
          <!-- Template properties...: a grouping of the template project (patterns.archimate) -->
          <command
                commandId="com.pixlabs.archi.enterprisetoolkit.templateProperties"
@@ -667,6 +708,23 @@
       <!-- Properties... (Set status, Set access channel, Set vital, Technology stack), next to Archi's "Set Concept Type" (just before Rename): a view -->
       <menuContribution
             locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=rename">
+         <!-- Rule properties...: a view or grouping of the template project that is a validation rule or no template yet -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.ruleProperties"
+               label="%ruleProperties.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="ruleProperties" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.ruleCandidate" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
          <!-- Template properties...: a grouping of the template project (patterns.archimate) -->
          <command
                commandId="com.pixlabs.archi.enterprisetoolkit.templateProperties"
@@ -1144,6 +1202,12 @@
                   label="%createTemplateView.stack"
                   style="push">
                <parameter name="com.pixlabs.archi.enterprisetoolkit.createTemplateView.kind" value="technology-stack"/>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.createTemplateView"
+                  label="%createTemplateView.rule"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.createTemplateView.kind" value="rule"/>
             </command>
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.createTemplateView.view"

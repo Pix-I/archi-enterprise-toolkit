@@ -2,7 +2,6 @@ package com.pixlabs.archi.enterprisetoolkit.model;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 
 import org.eclipse.core.commands.AbstractHandler;
@@ -21,20 +20,21 @@ import com.archimatetool.model.IDiagramModelComponent;
 import com.archimatetool.model.IFolder;
 
 /**
- * "Validate > (diagram type)" in the Archi Toolbox submenu: checks the connections
- * on the selected views against the rules of the chosen diagram type in
- * config/model/rules/ (see {@link ConnectionRules}).
+ * "Validate" in the Archi Toolbox submenu: checks the selected views against the validation
+ * rules (the rule views of the patterns model, see {@link ConnectionRules}).
  * <ul>
  * <li>On a view (its background or anything on it): that view.</li>
  * <li>Views in the model tree: those views.</li>
  * <li>A folder in the model tree: every view in it.</li>
  * </ul>
- * The broken rules are listed in a window, with a Fix button for the rules that have
- * a fix (see {@link BrokenRulesDialog}).
+ * Without a diagram type parameter, each view is checked as its own diagram type (its
+ * diagramType property; a view without one gets only the rules for every type); with one,
+ * every view is checked as that type. The broken rules are listed in a window, with a Fix
+ * button for the rules that have a fix (see {@link BrokenRulesDialog}).
  */
 public class CheckRulesHandler extends AbstractHandler {
 
-    /** The diagram type's name, set by the Validate submenu items. */
+    /** The diagram type's name, set by the "As (diagram type)" items; absent: each view's own. */
     public static final String DIAGRAM_TYPE_PARAMETER = "com.pixlabs.archi.enterprisetoolkit.checkRules.diagramType";
 
     static final String TITLE = "Validate";
@@ -48,19 +48,18 @@ public class CheckRulesHandler extends AbstractHandler {
             rules = ConnectionRules.get();
         }
         catch(Exception ex) {
-            ILog.of(CheckRulesHandler.class).error("Could not read the connection rules", ex);
-            MessageDialog.openError(shell, TITLE, "Could not read the connection rules:\n" + ex.getMessage());
+            ILog.of(CheckRulesHandler.class).error("Could not read the validation rules", ex);
+            MessageDialog.openError(shell, TITLE, "Could not read the validation rules:\n" + ex.getMessage());
             return null;
         }
         if(rules.isEmpty()) {
-            MessageDialog.openInformation(shell, TITLE, "No rules are configured: add rules with a \"diagramType\" in config/model/rules/.");
+            MessageDialog.openInformation(shell, TITLE, "No validation rules are built into this plugin. Rules are drawn in the patterns "
+                    + "model: in Archi, right-click it in the Models tree > Create new template view > Validation rule..., then rebuild the plugin.");
             return null;
         }
         String diagramType = event.getParameter(DIAGRAM_TYPE_PARAMETER);
-        if(diagramType == null || !rules.diagramTypes().contains(diagramType)) {
-            MessageDialog.openInformation(shell, TITLE, "Choose a diagram type in the Validate menu. Diagram types: "
-                    + String.join(", ", rules.diagramTypes()) + ".");
-            return null;
+        if(diagramType != null && diagramType.isBlank()) {
+            diagramType = null;
         }
 
         Set<IArchimateDiagramModel> views = views(HandlerUtil.getCurrentSelection(event));

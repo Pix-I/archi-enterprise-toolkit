@@ -39,7 +39,9 @@ The templates still work; the model file itself is not changed, so fix it in Arc
 * `technology-stack`: a technology stack, applied by Generate (see
   [Technology stacks](#technology-stacks));
 * `view`: a view template, the frame of the views New > (diagram type) creates
-  (see [View templates](#view-templates)).
+  (see [View templates](#view-templates));
+* `rule`: a validation rule, checked by Archi Toolbox > Validate (see [rules.md](rules.md)).
+  A view or grouping can become a rule with right-click > Rule properties....
 
 A view without a `template` property is skipped, so the patterns model can hold drafts and
 test views. The build names each view it skips.
@@ -113,8 +115,9 @@ The build stops with a message when:
 * the file is missing or is not an Archi model;
 * the model has no views;
 * two templates (views or groupings) have the same name (case ignored);
-* a view's `template` property is not `pattern`, `technology-stack` or `view`, or the view
-  has it twice;
+* a view's `template` property is not `pattern`, `technology-stack`, `view` or `rule`, or
+  the view has it twice;
+* a validation rule has a mistake (see [rules.md](rules.md));
 * a pattern view doesn't have exactly one `{source}` and one `{target}`, or draws one of
   them twice;
 * a technology stack view doesn't have exactly one `{source}` and no `{target}`, draws
@@ -142,6 +145,11 @@ it in the Models tree: **Create new template view**.
 * **View template > (diagram type)**: asks the name (default "<type> frame"). The new view
   has `template = view` and the `diagramType`, and is empty: draw the frame. A diagram type
   that already has a view template offers to open it instead.
+* **Validation rule...**: the rule's window: its name, severity, diagram types, what
+  breaks it (a connection between two types, an element that lacks something, or too many
+  or too few elements on a view), its fix, documentation and links. The new view has
+  `template = rule` and the rule's properties, with `{source}` in green and `{target}` and
+  the relationship in red. See [rules.md](rules.md).
 
 Names must differ from the other templates (case ignored). The view goes in the selected
 views folder (else the Views folder), its documentation says what to do next, it opens,

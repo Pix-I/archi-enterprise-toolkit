@@ -36,7 +36,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.141.0</version>
+  <version>1.142.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -54,7 +54,8 @@
     <incompatible.properties.file>${config.dir}/model/incompatible-properties.json</incompatible.properties.file>
     <snakeyaml.version>2.7</snakeyaml.version>
     <frameworks.file>${config.dir}/model/frameworks.json</frameworks.file>
-    <rules.dir>${config.dir}/model/rules</rules.dir>
+    <!-- The old JSON rules folder (before 1.142.0): the build stops while it is there, or migrates it with -Dmigrate.rules -->
+    <old.rules.dir>${config.dir}/model/rules</old.rules.dir>
     <diagram.types.file>${config.dir}/model/diagram-types.json</diagram.types.file>
     <generate.dir>${config.dir}/model/generate</generate.dir>
     <patterns.file>${config.dir}/model/patterns.json</patterns.file>
@@ -129,6 +130,53 @@
           </dependency>
         </dependencies>
         <executions>
+          <!-- The validation rules are now rule views of the patterns model (rules.md). A config/ still
+               holding the old JSON rules folder stops the build, unless it is built with
+               -Dmigrate.rules: its rules are then turned into rule views of the patterns model (a copy
+               of the model is kept), and the folder is renamed model/rules.migrated. -->
+          <execution>
+            <id>migrate-rules</id>
+            <phase>initialize</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target xmlns:if="ant:if" xmlns:unless="ant:unless">
+                <condition property="old.rules.present"><available file="${old.rules.dir}" type="dir"/></condition>
+                <fail if:set="old.rules.present" unless:set="migrate.rules" message="${old.rules.dir} is no longer read: the validation rules are now drawn in the patterns model (views with the property template = rule, see rules.md), and the build writes them into rules.json. Build once with -Dmigrate.rules (mvn package -Dmigrate.rules) to turn every rule of that folder into a rule view of the patterns model: a copy of the model is kept next to it, and the folder is renamed model/rules.migrated."/>
+                <sequential if:set="old.rules.present">
+                  <makeurl file="${old.rules.dir}" property="old.rules.url" validate="false"/>
+                  <makeurl file="${patterns.file}" property="migrate.patterns.url"/>
+                  <makeurl file="${diagram.types.file}" property="migrate.diagram.types.url" validate="false"/>
+                  <makeurl file="${project.basedir}/src/archi/relationships.xml" property="migrate.relationships.url"/>
+                  <makeurl file="${project.basedir}/src/archi/relationships-keys.xml" property="migrate.keys.url"/>
+                  <makeurl file="${project.build.directory}/migrated-patterns.archimate" property="migrate.out.url" validate="false"/>
+                  <pathconvert property="old.rules.files" pathsep="/">
+                    <fileset dir="${old.rules.dir}" includes="*.json"/>
+                    <flattenmapper/>
+                  </pathconvert>
+                  <mkdir dir="${project.build.directory}"/>
+                  <xslt in="${project.basedir}/src/build/migrate-rules.xsl"
+                        out="${project.build.directory}/migrate-rules.properties"
+                        style="${project.basedir}/src/build/migrate-rules.xsl"
+                        force="true"
+                        classpathref="maven.plugin.classpath">
+                    <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                    <param name="rulesDir" expression="${old.rules.url}"/>
+                    <param name="rulesFiles" expression="${old.rules.files}"/>
+                    <param name="config" expression="${migrate.patterns.url}"/>
+                    <param name="diagramTypesFile" expression="${migrate.diagram.types.url}"/>
+                    <param name="relationshipsFile" expression="${migrate.relationships.url}"/>
+                    <param name="keysFile" expression="${migrate.keys.url}"/>
+                    <param name="out" expression="${migrate.out.url}"/>
+                  </xslt>
+                  <loadproperties srcfile="${project.build.directory}/migrate-rules.properties"/>
+                  <copy file="${model.path}" tofile="${model.path}.before-rules-migration" overwrite="true"/>
+                  <copy file="${project.build.directory}/migrated-patterns.archimate" tofile="${model.path}" overwrite="true"/>
+                  <move file="${old.rules.dir}" tofile="${old.rules.dir}.migrated"/>
+                  <echo level="warning" message="The rules of ${old.rules.dir} are now rule views of ${model.path} (Views > Validation rules); the model before the migration is kept as ${model.path}.before-rules-migration, and the old folder is now ${old.rules.dir}.migrated (no longer read). Open the patterns model in Archi to check them: Archi Toolbox > Validation rules... lists them once the plugin is installed."/>
+                </sequential>
+              </target>
+            </configuration>
+          </execution>
           <!-- Copies into config/ every file of sampleconfig/ that config/ does not have yet
                (new configuration files, or a first build). Existing files are never changed. -->
           <execution>
@@ -141,18 +189,16 @@
                 <fail message="${config.dir}/visuals/statusNotes.json is no longer read: status notes are now set in model/status.json. Move each note into that file's &quot;values&quot; as { &quot;name&quot;: &lt;status&gt;, &quot;letter&quot;: ..., &quot;colour&quot;: ... } (see sampleconfig/model/status.json), then delete visuals/statusNotes.json.">
                   <condition><available file="${config.dir}/visuals/statusNotes.json"/></condition>
                 </fail>
-                <!-- Connection rules moved into model/rules/, one file per diagram type: an old model/rules.json would be ignored -->
-                <fail message="${config.dir}/model/rules.json is no longer read: the rules are now in the folder model/rules/, one file per diagram type, named after it (e.g. model/rules/Application Architecture Diagram.json). Put each entry's &quot;rules&quot; array in its own file (see sampleconfig/model/rules/ and rules.md), then delete model/rules.json.">
+                <!-- The validation rules are rule views of the patterns model: an old model/rules.json would be ignored -->
+                <fail message="${config.dir}/model/rules.json is no longer read: the validation rules are now drawn in the patterns model (views with the property template = rule, see rules.md). Redraw its rules there (Create new template view > Validation rule... in Archi), then delete model/rules.json.">
                   <condition><available file="${config.dir}/model/rules.json"/></condition>
                 </fail>
                 <mkdir dir="${config.dir}"/>
-                <!-- model/rules/ and model/generate/ are copied only when config/ doesn't have the
-                     folder yet, so a rules file a client deleted doesn't come back -->
-                <condition property="config.rules.present"><available file="${config.dir}/model/rules" type="dir"/></condition>
+                <!-- model/generate/ is copied only when config/ doesn't have the folder yet, so a
+                     generate file a client deleted doesn't come back -->
                 <condition property="config.generate.present"><available file="${config.dir}/model/generate" type="dir"/></condition>
                 <fileset id="config.missing" dir="${sampleconfig.dir}">
                   <present present="srconly" targetdir="${config.dir}"/>
-                  <exclude name="model/rules/**" if:set="config.rules.present"/>
                   <exclude name="model/generate/**" if:set="config.generate.present"/>
                 </fileset>
                 <pathconvert property="config.missing.list" refid="config.missing" pathsep="${line.separator}  ">
@@ -282,35 +328,6 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/rules/*.json into rules.xml in the jar, grouped by the diagram
-               types of each rule's "diagramType" (one Validate item per diagram type with rules) -->
-          <execution>
-            <id>rules</id>
-            <phase>process-resources</phase>
-            <goals><goal>run</goal></goals>
-            <configuration>
-              <target>
-                <mkdir dir="${rules.dir}"/>
-                <makeurl file="${rules.dir}" property="rules.dir.url" validate="false"/>
-                <makeurl file="${diagram.types.file}" property="diagram.types.url" validate="false"/>
-                <!-- the file names, separated by "/" (a file name can't contain one) -->
-                <pathconvert property="rules.files" pathsep="/">
-                  <fileset dir="${rules.dir}" includes="*.json"/>
-                  <flattenmapper/>
-                </pathconvert>
-                <xslt in="${project.basedir}/src/build/rules.xsl"
-                      out="${project.build.outputDirectory}/rules.xml"
-                      style="${project.basedir}/src/build/rules.xsl"
-                      force="true"
-                      classpathref="maven.plugin.classpath">
-                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
-                  <param name="rulesDir" expression="${rules.dir.url}"/>
-                  <param name="rulesFiles" expression="${rules.files}"/>
-                  <param name="diagramTypesFile" expression="${diagram.types.url}"/>
-                </xslt>
-              </target>
-            </configuration>
-          </execution>
           <!-- Expands config/model/generate/*.json into generate.xml (Archi Toolbox > Generate) -->
           <execution>
             <id>generate</id>
@@ -338,8 +355,9 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/patterns.json into patterns.xml, and copies the patterns model it
-               names into the jar as patterns.archimate (one Apply pattern item per view) -->
+          <!-- Expands config/model/patterns.json into patterns.xml, copies the patterns model it
+               names into the jar as patterns.archimate (one Apply pattern item per view), and writes
+               the model's validation rules (template = rule) into rules.json, in the jar and in target/ -->
           <execution>
             <id>patterns</id>
             <phase>process-resources</phase>
@@ -349,6 +367,7 @@
                 <makeurl file="${patterns.file}" property="patterns.url"/>
                 <makeurl file="${diagram.types.file}" property="diagram.types.url" validate="false"/>
                 <makeurl file="${project.build.outputDirectory}/patterns.archimate" property="patterns.model.url" validate="false"/>
+                <makeurl file="${project.build.outputDirectory}/rules.json" property="rules.json.url" validate="false"/>
                 <!-- an unreadable patterns model is only a warning: no copy from an earlier build may stay behind -->
                 <delete file="${project.build.outputDirectory}/patterns.archimate" quiet="true"/>
                 <xslt in="${project.basedir}/src/build/patterns.xsl"
@@ -360,7 +379,9 @@
                   <param name="config" expression="${patterns.url}"/>
                   <param name="out" expression="${patterns.model.url}"/>
                   <param name="diagramTypesFile" expression="${diagram.types.url}"/>
+                  <param name="rulesOut" expression="${rules.json.url}"/>
                 </xslt>
+                <copy file="${project.build.outputDirectory}/rules.json" todir="${project.build.directory}" overwrite="true"/>
               </target>
             </configuration>
           </execution>

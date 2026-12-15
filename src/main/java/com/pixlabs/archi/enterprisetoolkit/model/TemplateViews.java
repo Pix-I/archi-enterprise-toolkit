@@ -51,6 +51,7 @@ public class TemplateViews extends PropertyTester {
     public static final String PATTERN = "pattern";
     public static final String STACK = "technology-stack";
     public static final String VIEW = "view";
+    public static final String RULE = "rule";
 
     private static final IArchimateFactory F = IArchimateFactory.eINSTANCE;
 
@@ -67,6 +68,7 @@ public class TemplateViews extends PropertyTester {
         return switch(property) {
             case "inTemplateProject" -> isTemplateProject(modelOf(receiver));
             case "templateGrouping" -> TemplateProperties.isTemplateGrouping(receiver);
+            case "ruleCandidate" -> RuleProperties.isRuleCandidate(receiver);
             default -> false;
         };
     }
@@ -295,8 +297,42 @@ public class TemplateViews extends PropertyTester {
         return b.done();
     }
 
-    private static String label(EClass type) {
-        return RuleFixes.type(type);
+    static String label(EClass type) {
+        return type == null ? "" : RuleFixes.type(type);
+    }
+
+    /** The colour and width of the connection that breaks a rule, on a rule view. */
+    static final String BROKEN_LINE = "#C62828";
+
+    /**
+     * A validation rule (template = rule, with the properties given): {source} of the source
+     * type and, for a connection rule (relationship and target given), {target} linked by the
+     * relationship, drawn in red: what breaks the rule. The documentation explains it.
+     */
+    public static Created rule(IArchimateModel model, IFolder folder, String name, List<String[]> properties, String documentation,
+            EClass source, EClass relationship, EClass target) {
+        Builder b = new Builder(model, folder, name, RuleProperties.RULE);
+        for(String[] p : properties) {
+            b.view.getProperties().add(F.createProperty(p[0], p[1]));
+        }
+        String help = relationship != null
+                ? "Validation rule: the " + label(relationship) + " drawn here from {source} (" + label(source) + ") to {target} ("
+                        + label(target) + ") is what breaks the rule. Properties on {source}, {target} and the relationship are conditions "
+                        + "(e.g. Status = Existing, default)."
+                : "Validation rule about each " + label(source) + " ({source}). Properties on {source} are conditions (e.g. Status = New).";
+        b.view.setDocumentation(documentation == null || documentation.isBlank()
+                ? help + " Right-click the view > Rule properties... to change the rule; write here what the rule is for (shown in Archi)."
+                : documentation.strip());
+        IArchimateElement s = b.element(source, "{source}");
+        IDiagramModelArchimateObject fs = b.figure(b.view, s, 48, 48, 160, 60);
+        if(relationship != null && target != null) {
+            IArchimateElement t = b.element(target, "{target}");
+            IDiagramModelArchimateObject ft = b.figure(b.view, t, 408, 48, 160, 60);
+            IDiagramModelArchimateConnection line = b.connect(b.relationship(relationship, s, t), fs, ft);
+            line.setLineColor(BROKEN_LINE);
+            line.setLineWidth(2);
+        }
+        return b.done();
     }
 
     /** Builds the view and its content off-model, recording the edits adding them. */
@@ -337,10 +373,11 @@ public class TemplateViews extends PropertyTester {
             return figure;
         }
 
-        void connect(IArchimateRelationship relationship, IDiagramModelComponent from, IDiagramModelComponent to) {
+        IDiagramModelArchimateConnection connect(IArchimateRelationship relationship, IDiagramModelComponent from, IDiagramModelComponent to) {
             IDiagramModelArchimateConnection connection = F.createDiagramModelArchimateConnection();
             connection.setArchimateRelationship(relationship);
             connection.connect((com.archimatetool.model.IConnectable)from, (com.archimatetool.model.IConnectable)to);
+            return connection;
         }
 
         Created done() {
