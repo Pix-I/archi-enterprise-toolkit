@@ -7,7 +7,8 @@
   <!--
     archi-enterprise-toolkit: Archi plugin for enterprises.
 
-    Deliberately minimal: no Tycho; at runtime only Archi itself and SnakeYAML (bundled in lib/).
+    Deliberately minimal: no Tycho; at runtime only Archi itself (and the JGit it ships,
+    optional) and SnakeYAML (bundled in lib/).
     Config files live in config/<area>/ (model, visuals, connectors) and are read at build
     time. config/ is git-ignored and holds one client's configuration; sampleconfig/ (in git)
     holds the samples, and any of its files missing from config/ is copied there when building.
@@ -36,7 +37,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.142.0</version>
+  <version>1.143.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 

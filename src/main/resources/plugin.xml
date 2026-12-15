@@ -143,6 +143,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.searchRepository"
             name="%searchRepository.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.gitFile"
+            name="%gitFile.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
             name="%applyFrameworks.label"/>
       <command
@@ -375,6 +378,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.searchRepository"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.SearchRepositoryHandler"/>
+      <!-- Load file from git window (connectors): asks for the repository, file, username and password -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.gitFile"
+            class="com.pixlabs.archi.enterprisetoolkit.connectors.GitFileHandler"/>
       <!-- Auto-update plugin (top menu): installs the newest build from the build folder and restarts -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.autoUpdate"
@@ -449,6 +456,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="searchRepository" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Load file from git: reads one file of a git repository (https, username and password) and shows it -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.gitFile"
+                  label="%gitFile.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="gitFile" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Backstage catalog: browse the catalog's Components and APIs and import them -->

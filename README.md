@@ -671,3 +671,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Rule migration (model): `mvn package -Dmigrate.rules` turns the old `config/model/rules/` files into rule views of
   the patterns model (the model is backed up first, the folder renamed `rules.migrated`); without it, the build
   stops while the old folder exists.
+* Load file from git (connectors): "Load file from git..." in the plugin's top menu asks for a git repository's
+  https:// URL, a branch or tag (empty for the default branch), the file's path, a username and a password (or
+  personal access token), reads the file from git and shows it; "Save as..." writes it to disk. Only the branch's
+  last commit is fetched, into a temporary folder that is deleted afterwards. A file's address copied from GitHub,
+  GitLab, Gitea or Azure DevOps can be pasted as the URL. The URL, branch, path and username are remembered; the
+  password is never saved. It uses the JGit library that comes with Archi.
