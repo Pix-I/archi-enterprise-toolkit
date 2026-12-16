@@ -18,7 +18,8 @@ Require-Bundle: org.eclipse.core.runtime,
  org.eclipse.gef,
  com.archimatetool.editor;bundle-version="[5.0.0,6.0.0)",
  com.archimatetool.export.svg;bundle-version="[5.0.0,6.0.0)",
- org.eclipse.jgit;bundle-version="[6.3.0,8.0.0)";resolution:=optional
+ org.eclipse.jgit;bundle-version="[6.3.0,8.0.0)";resolution:=optional,
+ org.eclipse.equinox.security;resolution:=optional
 Import-Package: javax.xml,
  javax.xml.parsers,
  org.w3c.dom

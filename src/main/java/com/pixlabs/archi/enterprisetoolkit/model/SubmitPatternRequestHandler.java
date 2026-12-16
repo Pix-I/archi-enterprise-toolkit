@@ -38,7 +38,7 @@ import com.pixlabs.archi.enterprisetoolkit.connectors.GitFile;
  * Submit pattern request (right-click a request view): writes the view alone as an .archimate
  * file, with a request.json, and pushes them to a new branch of the repository of
  * config/connectors/pattern-requests.json, signing in with a username and password (or
- * personal access token, not kept). The view then gets requestBranch = the branch (one undo step).
+ * personal access token), remembered in Archi's secure storage when asked. The view then gets requestBranch = the branch (one undo step).
  */
 public class SubmitPatternRequestHandler extends AbstractHandler {
 
@@ -69,7 +69,7 @@ public class SubmitPatternRequestHandler extends AbstractHandler {
                 + "\" was already submitted, on the branch " + already + ". Submit it again, on a new branch?")) {
             return null;
         }
-        SignInDialog dialog = new SignInDialog(shell, TITLE, "Pushes \"" + view.getName() + "\" (the view alone, as an .archimate file) to a new branch of\n"
+        SignInDialog dialog = new SignInDialog(shell, TITLE, config.repository(), "Pushes \"" + view.getName() + "\" (the view alone, as an .archimate file) to a new branch of\n"
                 + config.repository() + (config.baseBranch().isEmpty() ? "" : " (from " + config.baseBranch() + ")") + ".",
                 PatternRequests.branchName(config, view));
         if(dialog.open() != Window.OK) {
@@ -90,10 +90,15 @@ public class SubmitPatternRequestHandler extends AbstractHandler {
                     throw new InvocationTargetException(ex);
                 }
                 finally {
-                    java.util.Arrays.fill(dialog.password, '\0');
                     monitor.done();
                 }
             });
+            if(dialog.remember) {
+                String problem = com.pixlabs.archi.enterprisetoolkit.connectors.GitSecrets.save(config.repository(), dialog.username, dialog.password);
+                if(problem != null) {
+                    MessageDialog.openWarning(shell, TITLE, problem);
+                }
+            }
         }
         catch(InvocationTargetException ex) {
             MessageDialog.openError(shell, TITLE, "The request was not submitted:\n\n" + ex.getCause().getMessage());
@@ -106,6 +111,9 @@ public class SubmitPatternRequestHandler extends AbstractHandler {
         catch(Exception ex) {
             MessageDialog.openError(shell, TITLE, "The request could not be written:\n\n" + ex.getMessage());
             return null;
+        }
+        finally {
+            java.util.Arrays.fill(dialog.password, '\0');
         }
         markSubmitted(view, branch);
         MessageDialog.openInformation(shell, TITLE, "\"" + view.getName() + "\" was pushed to the branch\n" + branch + "\nof "
@@ -162,7 +170,10 @@ public class SubmitPatternRequestHandler extends AbstractHandler {
     /** Asks the branch (when given), username and password; keeps the username for next time. */
     static final class SignInDialog extends Dialog {
         private final String title;
+        private final String url;
         private final String info;
+        private boolean remember;
+        private com.pixlabs.archi.enterprisetoolkit.connectors.RememberPassword rememberPassword;
         private String branch;
         private String username;
         private char[] password = new char[0];
@@ -170,9 +181,10 @@ public class SubmitPatternRequestHandler extends AbstractHandler {
         private Text usernameText;
         private Text passwordText;
 
-        SignInDialog(Shell shell, String title, String info, String branch) {
+        SignInDialog(Shell shell, String title, String url, String info, String branch) {
             super(shell);
             this.title = title;
+            this.url = url;
             this.info = info;
             this.branch = branch;
         }
@@ -197,7 +209,8 @@ public class SubmitPatternRequestHandler extends AbstractHandler {
             usernameText = field(area, "Username:", SWT.BORDER);
             usernameText.setText(rememberedUsername());
             passwordText = field(area, "Password:", SWT.BORDER | SWT.PASSWORD);
-            passwordText.setMessage("password or personal access token (not saved)");
+            passwordText.setMessage("password or personal access token");
+            rememberPassword = new com.pixlabs.archi.enterprisetoolkit.connectors.RememberPassword(area, 2, () -> url, usernameText, passwordText);
             (usernameText.getText().isBlank() ? usernameText : passwordText).setFocus();
             return area;
         }
@@ -223,6 +236,7 @@ public class SubmitPatternRequestHandler extends AbstractHandler {
             }
             username = usernameText.getText().strip();
             password = passwordText.getTextChars();
+            remember = rememberPassword.ticked();
             rememberUsername(username);
             super.okPressed();
         }

@@ -226,7 +226,8 @@ and short notes saying what to fill in.
 
 Right-click the view > **Submit pattern request...** pushes it to a new branch of the git
 repository of `config/connectors/pattern-requests.json`, signing in with a username and
-password or personal access token (not kept):
+password or personal access token. Tick **Remember password** to keep it in Archi's secure
+storage (see below):
 
 ```json
 {
@@ -247,6 +248,13 @@ Archi Pattern Toolbox > **Ongoing requests...** lists the branches starting with
 (a branch merged and deleted is no longer listed), with each request's name, kind, who asked
 and when. **Open in Archi** downloads its `.archimate` and opens it, to copy the view into the
 patterns project; **Copy branch name**.
+
+**Remember password.** Submit pattern request, Ongoing requests and Load file from git have a
+**Remember password** box: once signing in works with it ticked, the username and password
+are kept, encrypted, in Archi's secure storage (Eclipse Secure Storage: the macOS Keychain,
+your Windows account, or a master password on Linux), one per host, and filled in next time.
+**Forget** removes them; Archi's Preferences > General > Security > Secure Storage lists them.
+Without secure storage the box doesn't show and nothing is kept.
 
 ## Creating a template view
 

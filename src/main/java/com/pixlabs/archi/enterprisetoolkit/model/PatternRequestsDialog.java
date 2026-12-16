@@ -46,6 +46,7 @@ public class PatternRequestsDialog extends Dialog {
     private final List<PatternRequests.Request> requests = new ArrayList<>();
     private Text username;
     private Text password;
+    private com.pixlabs.archi.enterprisetoolkit.connectors.RememberPassword rememberPassword;
     private Label status;
     private Table table;
     private Text details;
@@ -84,12 +85,13 @@ public class PatternRequestsDialog extends Dialog {
         username.setLayoutData(new GridData(160, SWT.DEFAULT));
         new Label(signIn, SWT.NONE).setText("Password:");
         password = new Text(signIn, SWT.BORDER | SWT.PASSWORD);
-        password.setMessage("password or token (not saved)");
+        password.setMessage("password or token");
         password.setLayoutData(new GridData(200, SWT.DEFAULT));
         Button refresh = new Button(signIn, SWT.PUSH);
         refresh.setText("List requests");
         refresh.addListener(SWT.Selection, e -> refresh());
         getShell().setDefaultButton(refresh);
+        rememberPassword = new com.pixlabs.archi.enterprisetoolkit.connectors.RememberPassword(signIn, 5, config::repository, username, password);
 
         table = new Table(area, SWT.BORDER | SWT.FULL_SELECTION | SWT.SINGLE);
         table.setHeaderVisible(true);
@@ -180,6 +182,7 @@ public class PatternRequestsDialog extends Dialog {
         finally {
             java.util.Arrays.fill(secret, '\0');
         }
+        rememberPassword.signedIn();
         requests.clear();
         requests.addAll(found);
         table.removeAll();

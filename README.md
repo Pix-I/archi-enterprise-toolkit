@@ -756,3 +756,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   pushes it (as its own .archimate file with a request.json) to a new branch of the git repository of
   `config/connectors/pattern-requests.json`; Archi Pattern Toolbox > Ongoing requests... lists the request branches
   and opens them. See `patterns.md`.
+* Remember git password (connectors): Submit pattern request, Ongoing requests and Load file from git have a
+  "Remember password" box: once signing in works with it ticked, the username and password (or token) are kept,
+  encrypted, in Archi's secure storage (macOS Keychain, Windows account, or Archi's master password on Linux), one per
+  host, and filled in next time; Forget removes them. Nothing is written in plain text. See `patterns.md`.

@@ -30,7 +30,8 @@ import org.eclipse.swt.widgets.Text;
  * repository, branch and path.
  * <p>
  * The URL, branch, path and username are remembered in Archi's preferences for next time; the
- * password is not kept once the window is closed. The window stays open to load other files.
+ * password only in Archi's secure storage, with Remember password ticked (see {@link RememberPassword}).
+ * The window stays open to load other files.
  */
 public final class GitFileDialog extends Dialog {
 
@@ -44,6 +45,7 @@ public final class GitFileDialog extends Dialog {
     private Text path;
     private Text username;
     private Text password;
+    private RememberPassword rememberPassword;
     private Label status;
     private Text content;
     private GitFile.Loaded loaded;
@@ -79,7 +81,9 @@ public final class GitFileDialog extends Dialog {
         path.setMessage("e.g. catalog/catalog-info.yaml");
         username = field(area, "Username:", SWT.BORDER, "username");
         password = field(area, "Password:", SWT.BORDER | SWT.PASSWORD, null);
-        password.setMessage("password or personal access token (not saved)");
+        password.setMessage("password or personal access token");
+        rememberPassword = new RememberPassword(area, 2, url::getText, username, password);
+        url.addListener(SWT.FocusOut, e -> rememberPassword.fill());
 
         status = new Label(area, SWT.WRAP);
         GridDataFactory.fillDefaults().span(2, 1).grab(true, false).hint(560, SWT.DEFAULT).applyTo(status);
@@ -198,6 +202,7 @@ public final class GitFileDialog extends Dialog {
                 }
                 if(result != null) {
                     show(result);
+                    rememberPassword.signedIn();
                 }
                 else {
                     status.setText(problem);
