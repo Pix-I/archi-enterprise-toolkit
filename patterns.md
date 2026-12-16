@@ -160,22 +160,28 @@ The build stops with a message when:
 
 * the file is missing or is not an Archi model;
 * the model has no views;
-* two templates (views or groupings) have the same name (case ignored);
+* two templates (views or groupings) have the same name (case ignored).
+
+A template with a mistake doesn't stop the build: it prints a CONFIGURATION WARNING naming
+the template and the mistake, and leaves it out of the plugin until it is fixed. That is when:
+
 * a pattern view doesn't have exactly one `{source}` and one `{target}`, or draws one of
   them twice;
 * a technology stack view doesn't have exactly one `{source}` and no `{target}`, draws
-  `{source}` twice, or its `{source}` has no properties;
+  `{source}` twice, its `{source}` has no properties, or it has no matching rules (a
+  technology stack in a folder with `template` = `technology-stack` still needs its own
+  rules, or the folder's);
 * a view template has no `diagramType` property, one that is not a diagram type of
   `diagram-types.json`, a `{source}` or `{target}`, or shares its diagram type with
-  another view template.
+  another view template;
+* a validation rule has a mistake (see [rules.md](rules.md)).
 
 A view or grouping whose `template` property is not `technical-pattern`,
 `application-pattern`, `technology-stack`, `view` (views only) or `rule` (or the older
 `pattern`), or that has it twice, doesn't stop the build: it prints a CONFIGURATION WARNING
 naming it and its value, and leaves it out of the plugin. The same goes for a folder with such
 a value: the views inside it without their own `template` are left out, and the warning names
-them. A validation rule with a mistake is left out the same way, with a warning naming the
-mistake (see [rules.md](rules.md)).
+them.
 
 ## Creating a template view
 

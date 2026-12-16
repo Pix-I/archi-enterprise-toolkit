@@ -737,3 +737,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Template menu (model): right-click a view, grouping or folder of the template project (`patterns.archimate`) >
   Template > Technical pattern, Application pattern, Technology stack, View template or Validation rule sets its
   `template` property (None removes it); the current kind is ticked, or marked "(from folder)" when inherited.
+* Broken templates skipped (model): a template of the patterns model with a mistake (a technology stack without
+  matching rules, a pattern without its `{source}` or `{target}`, a view template with an unknown diagram type...) no
+  longer stops the build: a configuration warning names it and the mistake, and it is left out of the plugin until
+  it is fixed, as broken validation rules are.

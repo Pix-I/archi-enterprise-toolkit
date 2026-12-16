@@ -381,8 +381,40 @@
    </xsl:template>
 
    <!-- One template. root: the view, or the grouping's figure, whose contents make it.
-        owner: what has the "template" property (the view, or the Grouping element). -->
+        owner: what has the "template" property (the view, or the Grouping element). A template
+        with a mistake (something missing, such as its {source} or a technology stack's matching
+        rules, or a wrong value) doesn't stop the build: it is left out of the plugin, with a
+        warning saying why. -->
    <xsl:template name="template">
+      <xsl:param name="root" as="element()"/>
+      <xsl:param name="name" as="xs:string"/>
+      <xsl:param name="owner" as="element()"/>
+      <xsl:param name="view" as="element()"/>
+      <xsl:param name="scope" as="xs:string"/>
+      <xsl:param name="where" as="xs:string"/>
+      <xsl:variable name="kind" select="lower-case(normalize-space($owner/property[lower-case(normalize-space(@key)) = 'template'][1]/@value))"/>
+      <xsl:try>
+         <xsl:variable name="built" as="document-node()">
+            <xsl:document>
+               <xsl:call-template name="template-checked">
+                  <xsl:with-param name="root" select="$root"/>
+                  <xsl:with-param name="name" select="$name"/>
+                  <xsl:with-param name="owner" select="$owner"/>
+                  <xsl:with-param name="view" select="$view"/>
+                  <xsl:with-param name="scope" select="$scope"/>
+                  <xsl:with-param name="where" select="$where"/>
+                  <xsl:with-param name="soft" select="true()" tunnel="yes"/>
+               </xsl:call-template>
+            </xsl:document>
+         </xsl:variable>
+         <xsl:sequence select="$built/node()"/>
+         <xsl:catch errors="tk:ConfigurationError" xmlns:tk="urn:pixlabs:archi-enterprise-toolkit">
+            <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="replace($err:description, '^Configuration error: ', '')"/><xsl:value-of select="if ($kind = 'rule') then ' This rule is skipped: Validate won''t check it until it is fixed.' else ' This template is skipped: it is left out of the plugin until it is fixed.'"/></xsl:with-param></xsl:call-template>
+         </xsl:catch>
+      </xsl:try>
+   </xsl:template>
+
+   <xsl:template name="template-checked">
       <xsl:param name="root" as="element()"/>
       <xsl:param name="name" as="xs:string"/>
       <xsl:param name="owner" as="element()"/>
@@ -409,28 +441,16 @@
             <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$where"/> is skipped: it needs one "template" property, <xsl:value-of select="for $a in $allowed return '&quot;' || $a || '&quot;'" separator=" or "/>, and has <xsl:value-of select="if (count($templates) != 1) then count($templates) || ' (' || string-join(for $t in $templates return '&quot;' || normalize-space($t/@value) || '&quot;', ', ') || ')' else 'template = &quot;' || normalize-space($templates[1]/@value) || '&quot;'"/> (in Archi: select it, Properties tab, Properties). Fix the value, or remove the property to skip it without this warning.</xsl:with-param></xsl:call-template>
          </xsl:when>
          <xsl:when test="$template = 'rule'">
-            <!-- a validation rule with a mistake (something missing, an unknown value...) doesn't
-                 stop the build: it is left out of rules.json, with a warning saying why -->
-            <xsl:try>
-               <xsl:variable name="built" as="document-node()">
-                  <xsl:document>
-                     <xsl:call-template name="rule">
-                        <xsl:with-param name="root" select="$root"/>
-                        <xsl:with-param name="name" select="$name"/>
-                        <xsl:with-param name="owner" select="$owner"/>
-                        <xsl:with-param name="view" select="$view"/>
-                        <xsl:with-param name="scope" select="$scope"/>
-                        <xsl:with-param name="where" select="$where"/>
-                        <xsl:with-param name="diagramTypes" select="$diagramTypes"/>
-                        <xsl:with-param name="soft" select="true()" tunnel="yes"/>
-                     </xsl:call-template>
-                  </xsl:document>
-               </xsl:variable>
-               <xsl:sequence select="$built/node()"/>
-               <xsl:catch errors="tk:ConfigurationError" xmlns:tk="urn:pixlabs:archi-enterprise-toolkit">
-                  <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="replace($err:description, '^Configuration error: ', '')"/> This rule is skipped: Validate won't check it until it is fixed.</xsl:with-param></xsl:call-template>
-               </xsl:catch>
-            </xsl:try>
+            <!-- a validation rule with a mistake is left out of rules.json, with a warning (see "template") -->
+            <xsl:call-template name="rule">
+               <xsl:with-param name="root" select="$root"/>
+               <xsl:with-param name="name" select="$name"/>
+               <xsl:with-param name="owner" select="$owner"/>
+               <xsl:with-param name="view" select="$view"/>
+               <xsl:with-param name="scope" select="$scope"/>
+               <xsl:with-param name="where" select="$where"/>
+               <xsl:with-param name="diagramTypes" select="$diagramTypes"/>
+            </xsl:call-template>
          </xsl:when>
          <xsl:when test="$template = 'view'">
             <xsl:if test="exists($sources) or exists($targets)">
@@ -440,7 +460,7 @@
             <xsl:if test="count($typed) != 1">
                <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a view template) needs one "diagramType" property: the diagram type of the views it is used for.</xsl:with-param></xsl:call-template>
             </xsl:if>
-            <xsl:variable name="type" select="f:typeName(string($typed/@value), $where || ' (diagramType)', $diagramTypes)"/>
+            <xsl:variable name="type" select="f:typeName(string($typed/@value), $where || ' (a view template): diagramType', $diagramTypes)"/>
             <xsl:variable name="same" select="$model//element[@xsi:type = 'archimate:ArchimateDiagramModel']
                   [property[lower-case(normalize-space(@key)) = 'template' and lower-case(normalize-space(@value)) = 'view']
                   and property[lower-case(normalize-space(@key)) = 'diagramtype' and f:typeKey(@value) = f:typeKey($type)]]"/>

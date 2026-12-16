@@ -53,10 +53,11 @@
            built" block is printed. A validation rule's mistakes are always caught that way
            (patterns.xsl skips the rule with a warning): their messages, raised in templates or in
            the functions the rule calls (where tunnel parameters don't reach), all name it
-           "... (a validation rule)", which counts as soft too. -->
+           "... (a validation rule)", which counts as soft too, as does "(a view template)" (its
+           diagram type is checked in a function). -->
       <xsl:param name="soft" tunnel="yes" as="xs:boolean" select="false()"/>
       <xsl:variable name="message" select="normalize-space(string-join($text, ''))"/>
-      <xsl:if test="not($soft or contains($message, ' (a validation rule)'))">
+      <xsl:if test="not($soft or contains($message, ' (a validation rule)') or contains($message, ' (a view template)'))">
          <xsl:message>
 ================================================================================
 CONFIGURATION ERROR: the plugin was not built.
