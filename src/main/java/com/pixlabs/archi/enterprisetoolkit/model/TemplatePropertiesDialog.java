@@ -97,8 +97,8 @@ final class TemplatePropertiesDialog extends TitleAreaDialog {
         stackButton = new Button(kinds, SWT.RADIO);
         stackButton.setText("Technology stack");
         patternButton = new Button(kinds, SWT.RADIO);
-        patternButton.setText("Pattern");
-        boolean pattern = TemplateViews.PATTERN.equals(current.kind())
+        patternButton.setText("Technical pattern");
+        boolean pattern = TemplateViews.isTechnicalPattern(current.kind())
                 || (!TemplateViews.STACK.equals(current.kind()) && ends.targets() > 0);
         (pattern ? patternButton : stackButton).setSelection(true);
         stackButton.addListener(SWT.Selection, e -> showKind());
@@ -200,7 +200,7 @@ final class TemplatePropertiesDialog extends TitleAreaDialog {
             boolean stack = stackButton.getSelection();
             setMessage(warning != null ? warning
                     : stack ? "The grouping's properties become: template = technology-stack, elementType and the rules below."
-                            : "The grouping's properties become: template = pattern, connectionType, source.<key>, target.<key> and the relationship's rules.",
+                            : "The grouping's properties become: template = technical-pattern, connectionType, source.<key>, target.<key> and the relationship's rules.",
                     warning != null ? IMessageProvider.WARNING : IMessageProvider.NONE);
         }
         if(getButton(IDialogConstants.OK_ID) != null) {

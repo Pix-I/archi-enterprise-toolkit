@@ -1,10 +1,24 @@
 # Patterns
 
-A pattern is the standard way one kind of application link is built in the technology
-layer. For example, a phone application calling a back-end application goes through the
-phone itself, a WAF and a reverse proxy.
+There are two kinds of patterns:
 
-Archi Toolbox > **Apply pattern** > *(pattern)* takes the relationships selected on a view
+* A **technical pattern** (`template` = `technical-pattern`) is the standard way one kind of
+  application link is built in the technology layer. For example, a phone application
+  calling a back-end application goes through the phone itself, a WAF and a reverse proxy.
+  Everything this page calls a pattern, unless it says otherwise, is a technical pattern.
+* An **application pattern** (`template` = `application-pattern`) is a standard way of
+  building an application service, e.g. *Records retention* or *Event-driven integration*.
+  Archi Toolbox > **Suggest application patterns...** compares application services with the
+  application patterns' names and documentation, by meaning, and suggests the closest ones
+  (see [pattern-suggestions.md](pattern-suggestions.md)).
+
+Before 1.144.0 there was one kind, written `template` = `pattern`. Every build turns each
+`template` = `pattern` of the patterns model into `template` = `technical-pattern`, in the
+model file itself (the model before is kept as `patterns.archimate.before-pattern-kinds`,
+the rest of the file is left as it is). Should the file not be writable, `pattern` is still
+read as `technical-pattern`, with a build note.
+
+Archi Toolbox > **Apply pattern** > *(technical pattern)* takes the relationships selected on a view
 and draws each one's pattern on the view **technological view**.
 
 A **technology stack** is the standard way one kind of application is deployed: e.g. an
@@ -35,7 +49,10 @@ The templates still work; the model file itself is not changed, so fix it in Arc
 **Each view with a `template` property is a template**, named after the view. The property
 (select the view, Properties tab) says which kind:
 
-* `pattern`: a pattern, listed in the Apply pattern menu (in the model's order);
+* `technical-pattern`: a technical pattern, listed in the Apply pattern menu (in the model's
+  order);
+* `application-pattern`: an application pattern, suggested by Suggest application patterns
+  (see [Application patterns](#application-patterns));
 * `technology-stack`: a technology stack, applied by Generate (see
   [Technology stacks](#technology-stacks));
 * `view`: a view template, the frame of the views New > (diagram type) creates
@@ -47,8 +64,8 @@ A view without a `template` property is skipped, so the patterns model can hold 
 test views. The build names each view it skips.
 
 **Several patterns or stacks on one view: groupings.** Draw each one inside a Grouping
-element (Other folder) and give the grouping the `template` property (`pattern` or
-`technology-stack`; select the grouping, Properties tab). Each such grouping is then a
+element (Other folder) and give the grouping the `template` property (`technical-pattern`,
+`application-pattern` or `technology-stack`; select the grouping, Properties tab). Each such grouping is then a
 template of its own:
 
 * named after the grouping (names must differ across all templates, case ignored);
@@ -115,7 +132,8 @@ The build stops with a message when:
 * the file is missing or is not an Archi model;
 * the model has no views;
 * two templates (views or groupings) have the same name (case ignored);
-* a view's `template` property is not `pattern`, `technology-stack`, `view` or `rule`, or
+* a view's `template` property is not `technical-pattern`, `application-pattern`,
+  `technology-stack`, `view` or `rule` (or the older `pattern`), or
   the view has it twice;
 * a validation rule has a mistake (see [rules.md](rules.md));
 * a pattern view doesn't have exactly one `{source}` and one `{target}`, or draws one of
@@ -132,10 +150,14 @@ Open the patterns model in Archi (the template project: the menu shows only for 
 saved as `patterns.archimate`) and right-click the model, the Views folder or anything in
 it in the Models tree: **Create new template view**.
 
-* **Pattern...**: asks the name, the `{source}` type, the `{target}` type and the
+* **Technical pattern...**: asks the name, the `{source}` type, the `{target}` type and the
   relationship between them (only the ones ArchiMate allows, Flow and Serving first). The
-  new view has `template = pattern`, `{source}` and `{target}` side by side and the
+  new view has `template = technical-pattern`, `{source}` and `{target}` side by side and the
   relationship: draw what goes between them.
+* **Application pattern...**: asks the name. The new view has `template =
+  application-pattern`, a `{source}` application service (the service the pattern is
+  suggested for) and documentation to replace with what the pattern is: Suggest application
+  patterns matches services against the name and that documentation.
 * **Technology stack...**: asks the name, the element types it fits (one or several) and
   the properties those elements must have (`key = value`, one per line, optional). The new
   view has `template = technology-stack` and its matching rules as properties
@@ -228,8 +250,9 @@ Generate step.
 
 ## Patterns and Technology stacks windows
 
-The plugin's menu in Archi's menu bar has **Patterns...** and **Technology stacks...**:
-each lists the patterns model's templates of that kind, with a search box.
+The plugin's menu in Archi's menu bar has **Technical patterns...** and **Technology
+stacks...**: each lists the patterns model's templates of that kind, with a search box.
+Application patterns are listed by **Suggest application patterns...** (same menu).
 
 * Patterns: name, the `{source}` and `{target}` types, and the elements it adds.
 * Technology stacks: name, the element types it fits, and its `technology-stack` and
@@ -388,3 +411,15 @@ property. Edit > Undo removes the view and the elements its frame created.
 
 The sample *Technical frame* (diagram type Technical Architecture Diagram) draws a note and
 the Internet, DMZ and LAN networks, linked by associations.
+
+## Application patterns
+
+An application pattern (`template` = `application-pattern`) is a view, or a grouping, of the
+patterns model. What counts is its **name** and its **documentation**: describe in plain
+words what the pattern is for and how it works, with the words architects use for such
+services. What is drawn on it (e.g. `{source}`, the application service, realized by the
+components of the pattern) is only there for the reader; the build checks nothing else and
+notes an application pattern without documentation. The sample patterns model has ten, in
+the Views > Application patterns folder.
+
+Suggest application patterns uses them: see [pattern-suggestions.md](pattern-suggestions.md).

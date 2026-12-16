@@ -47,7 +47,7 @@ import com.archimatetool.model.IDiagramModelObject;
 final class TemplateListDialog extends Dialog {
 
     enum Kind {
-        PATTERNS("Patterns", new String[] {"Name", "{source}", "{target}", "Adds"}),
+        PATTERNS("Technical patterns", new String[] {"Name", "{source}", "{target}", "Adds"}),
         STACKS("Technology stacks", new String[] {"Name", "Element types", "Technology stack", "Access channel"});
 
         final String title;

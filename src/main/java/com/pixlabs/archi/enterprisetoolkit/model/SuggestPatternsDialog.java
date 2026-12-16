@@ -1,0 +1,322 @@
+package com.pixlabs.archi.enterprisetoolkit.model;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import org.eclipse.core.runtime.ILog;
+import org.eclipse.gef.commands.CommandStack;
+import org.eclipse.jface.dialogs.Dialog;
+import org.eclipse.jface.dialogs.IDialogConstants;
+import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.custom.SashForm;
+import org.eclipse.swt.layout.GridData;
+import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Text;
+import org.eclipse.swt.widgets.Tree;
+import org.eclipse.swt.widgets.TreeColumn;
+import org.eclipse.swt.widgets.TreeItem;
+
+import com.archimatetool.model.IArchimateModel;
+import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+import com.pixlabs.archi.enterprisetoolkit.model.PatternMatcher.Suggestion;
+import com.pixlabs.archi.enterprisetoolkit.model.PatternMatcher.TermScore;
+import com.pixlabs.archi.enterprisetoolkit.model.Patterns.ApplicationPattern;
+import com.pixlabs.archi.enterprisetoolkit.model.PatternSuggestions.Service;
+
+/**
+ * Archi Toolbox > Suggest application patterns...: for each service typed (or taken from the
+ * model), the three application patterns closest in meaning, with their score (0 to 1) and the
+ * terms behind it. Nothing changes the model until the architect presses Accept, which links
+ * the service to the pattern (one undo step); Dismiss hides a suggestion for as long as the
+ * window is open. Refresh reads the synonym and stop-word files again and matches anew. The
+ * window doesn't block Archi.
+ */
+final class SuggestPatternsDialog extends Dialog {
+
+    static final String TITLE = "Suggest application patterns";
+    private static final int TOP = 3;
+    private static final int REFRESH_ID = IDialogConstants.CLIENT_ID + 1;
+
+    /** One suggestion row: the service, the pattern and how it scored. */
+    private record Row(Service service, Suggestion<ApplicationPattern> suggestion) {
+    }
+
+    private final IArchimateModel model;
+    private final String initial;
+    private final Set<String> dismissed = new HashSet<>();
+    private final Set<String> accepted = new HashSet<>();
+    private Text services;
+    private Tree tree;
+    private Text details;
+    private Label status;
+    private Button accept;
+    private Button dismiss;
+
+    /** model: where Accept links services to patterns (null: Accept is off). initial: the services' lines. */
+    SuggestPatternsDialog(Shell shell, IArchimateModel model, String initial) {
+        super(shell);
+        this.model = model;
+        this.initial = initial;
+        setShellStyle(SWT.DIALOG_TRIM | SWT.RESIZE | SWT.MAX | SWT.MODELESS);
+        setBlockOnOpen(false);
+    }
+
+    @Override
+    protected void configureShell(Shell shell) {
+        super.configureShell(shell);
+        shell.setText(TITLE);
+    }
+
+    @Override
+    protected Control createDialogArea(Composite parent) {
+        Composite area = (Composite)super.createDialogArea(parent);
+        area.setLayout(new GridLayout(1, false));
+
+        Label intro = new Label(area, SWT.WRAP);
+        intro.setText("Each service is compared with the application patterns of the patterns model by meaning: words are put in lower "
+                + "case, stemmed (archiving, archived and archival are one word) and joined by the synonym list, stop words left out, "
+                + "then ranked with TF-IDF and cosine similarity. The score (0 to 1) is the sum of the matched terms' parts. "
+                + "Suggestions are only suggestions: Accept links the service to the pattern in "
+                + (model == null ? "the model (open or select a model first)" : "\"" + model.getName() + "\"") + ", Dismiss hides it.");
+        GridData introData = new GridData(SWT.FILL, SWT.TOP, true, false);
+        introData.widthHint = 1100;
+        intro.setLayoutData(introData);
+
+        SashForm sash = new SashForm(area, SWT.VERTICAL);
+        GridData sashData = new GridData(SWT.FILL, SWT.FILL, true, true);
+        sashData.widthHint = 1150;
+        sashData.heightHint = 640;
+        sash.setLayoutData(sashData);
+
+        Composite top = new Composite(sash, SWT.NONE);
+        GridLayout topLayout = new GridLayout(2, false);
+        topLayout.marginWidth = 0;
+        top.setLayout(topLayout);
+        Label servicesLabel = new Label(top, SWT.NONE);
+        servicesLabel.setText("Services, one per line (name: documentation; a service of the model with that name brings its documentation):");
+        servicesLabel.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+        services = new Text(top, SWT.BORDER | SWT.MULTI | SWT.V_SCROLL | SWT.H_SCROLL);
+        services.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+        services.setText(initial == null ? "" : initial);
+        Composite side = new Composite(top, SWT.NONE);
+        side.setLayout(new GridLayout(1, true));
+        side.setLayoutData(new GridData(SWT.FILL, SWT.TOP, false, false));
+        Button modelServices = button(side, "Model's services", "The application services of " + (model == null ? "the model" : "\"" + model.getName() + "\""));
+        modelServices.setEnabled(model != null);
+        modelServices.addListener(SWT.Selection, e -> {
+            services.setText(String.join("\n", PatternSuggestions.services(model).stream().map(PatternSuggestions::line).toList()));
+            refresh();
+        });
+        Button sample = button(side, "Sample services", "The ten services of the sample model (samples/application-services.archimate)");
+        sample.addListener(SWT.Selection, e -> {
+            try {
+                services.setText(PatternSuggestions.sampleLines());
+                refresh();
+            }
+            catch(Exception ex) {
+                MessageDialog.openError(getShell(), TITLE, ex.getMessage());
+            }
+        });
+
+        Composite middle = new Composite(sash, SWT.NONE);
+        GridLayout middleLayout = new GridLayout(1, false);
+        middleLayout.marginWidth = 0;
+        middle.setLayout(middleLayout);
+        tree = new Tree(middle, SWT.BORDER | SWT.FULL_SELECTION | SWT.SINGLE | SWT.V_SCROLL | SWT.H_SCROLL);
+        tree.setHeaderVisible(true);
+        tree.setLinesVisible(true);
+        tree.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+        String[] columns = {"Service / suggested pattern", "Score", "Matched terms (part of the score)"};
+        int[] widths = {330, 70, 720};
+        for(int i = 0; i < columns.length; i++) {
+            TreeColumn column = new TreeColumn(tree, i == 1 ? SWT.RIGHT : SWT.LEFT);
+            column.setText(columns[i]);
+            column.setWidth(widths[i]);
+        }
+        tree.addListener(SWT.Selection, e -> showSelected());
+        tree.addListener(SWT.DefaultSelection, e -> acceptSelected());
+
+        Composite actions = new Composite(middle, SWT.NONE);
+        actions.setLayout(new GridLayout(3, false));
+        accept = button(actions, "Accept", "Links the service to the pattern in the model: an association to a grouping named after the pattern (one undo step)");
+        accept.addListener(SWT.Selection, e -> acceptSelected());
+        dismiss = button(actions, "Dismiss", "Hides this suggestion while the window is open (the next pattern takes its place)");
+        dismiss.addListener(SWT.Selection, e -> dismissSelected());
+        Label hint = new Label(actions, SWT.NONE);
+        hint.setText(model == null ? "   Open or select a model to accept suggestions." : "   Accept links in \"" + model.getName() + "\".");
+
+        details = new Text(sash, SWT.BORDER | SWT.MULTI | SWT.READ_ONLY | SWT.WRAP | SWT.V_SCROLL);
+        sash.setWeights(22, 53, 25);
+
+        status = new Label(area, SWT.WRAP);
+        GridData statusData = new GridData(SWT.FILL, SWT.TOP, true, false);
+        statusData.widthHint = 1100;
+        status.setLayoutData(statusData);
+
+        refresh();
+        return area;
+    }
+
+    private static Button button(Composite parent, String text, String tip) {
+        Button button = new Button(parent, SWT.PUSH);
+        button.setText(text);
+        button.setToolTipText(tip);
+        button.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        return button;
+    }
+
+    @Override
+    protected void createButtonsForButtonBar(Composite parent) {
+        createButton(parent, REFRESH_ID, "Refresh", false).setToolTipText("Reads the synonym and stop-word files again and matches the services anew");
+        createButton(parent, IDialogConstants.CLOSE_ID, IDialogConstants.CLOSE_LABEL, true);
+    }
+
+    @Override
+    protected void buttonPressed(int id) {
+        if(id == REFRESH_ID) {
+            refresh();
+        }
+        else if(id == IDialogConstants.CLOSE_ID) {
+            close();
+        }
+        else {
+            super.buttonPressed(id);
+        }
+    }
+
+    private static String key(Service service, ApplicationPattern pattern) {
+        return TemplateViews.normalize(service.name()) + "\n" + pattern.name();
+    }
+
+    /** Reads the lists again, matches every service and fills the tree. */
+    private void refresh() {
+        tree.removeAll();
+        details.setText("");
+        PatternSuggestions.Settings settings;
+        try {
+            settings = PatternSuggestions.load();
+        }
+        catch(Exception ex) {
+            ILog.of(SuggestPatternsDialog.class).error("Could not read the application patterns", ex);
+            status.setText("Could not read the application patterns or the lists: " + ex.getMessage());
+            updateButtons();
+            return;
+        }
+        long start = System.nanoTime();
+        List<Service> list = PatternSuggestions.parse(services.getText(), model);
+        int rows = 0;
+        for(Service service : list) {
+            // dismissed suggestions make room for the next ones
+            PatternMatcher.Result<ApplicationPattern> result = settings.matcher().suggest(service.text(), settings.patterns().size());
+            List<Suggestion<ApplicationPattern>> kept = new ArrayList<>();
+            for(Suggestion<ApplicationPattern> suggestion : result.suggestions()) {
+                if(kept.size() < TOP && !dismissed.contains(key(service, suggestion.document()))) {
+                    kept.add(suggestion);
+                }
+            }
+            TreeItem item = new TreeItem(tree, SWT.NONE);
+            item.setText(0, service.name() + (service.element() == null ? "" : "  (in the model)"));
+            item.setText(2, kept.isEmpty() ? "No application pattern shares a term with it." : result.unknownWords().isEmpty() ? ""
+                    : "Words no pattern has: " + String.join(", ", new java.util.LinkedHashSet<>(result.unknownWords())));
+            item.setData(service);
+            for(Suggestion<ApplicationPattern> suggestion : kept) {
+                TreeItem child = new TreeItem(item, SWT.NONE);
+                boolean done = accepted.contains(key(service, suggestion.document()));
+                child.setText(0, suggestion.document().name() + (done ? "  (accepted)" : ""));
+                child.setText(1, String.format(Locale.ROOT, "%.2f", suggestion.score()));
+                child.setText(2, String.join("; ", suggestion.terms().stream()
+                        .map(t -> t.explain() + String.format(Locale.ROOT, " %.2f", t.contribution())).toList()));
+                child.setData(new Row(service, suggestion));
+                rows++;
+            }
+            item.setExpanded(true);
+        }
+        long ms = (System.nanoTime() - start) / 1_000_000;
+        List<String> warnings = settings.matcher().analyzer().warnings();
+        status.setText(list.size() + " service" + (list.size() == 1 ? "" : "s") + ", " + settings.patterns().size() + " application pattern"
+                + (settings.patterns().size() == 1 ? "" : "s") + ", " + rows + " suggestion" + (rows == 1 ? "" : "s") + " in " + ms + " ms. "
+                + "Synonyms (" + settings.matcher().analyzer().groups() + " groups): " + settings.synonyms().where() + ". Stop words ("
+                + settings.matcher().analyzer().stopWords() + "): " + settings.stopWords().where() + "."
+                + (settings.patterns().isEmpty() ? " The patterns model has no application pattern: a view or grouping with the property "
+                        + "template = application-pattern is one (Create new template view > Application pattern...)." : "")
+                + (warnings.isEmpty() ? "" : " " + String.join(" ", warnings)));
+        status.getParent().layout(true);
+        updateButtons();
+    }
+
+    private Row selected() {
+        TreeItem[] items = tree.getSelection();
+        return items.length == 1 && items[0].getData() instanceof Row row ? row : null;
+    }
+
+    private void updateButtons() {
+        Row row = selected();
+        accept.setEnabled(row != null && model != null && !accepted.contains(key(row.service(), row.suggestion().document())));
+        dismiss.setEnabled(row != null);
+    }
+
+    /** The selected suggestion, term by term, and the pattern's documentation. */
+    private void showSelected() {
+        updateButtons();
+        Row row = selected();
+        if(row == null) {
+            TreeItem[] items = tree.getSelection();
+            details.setText(items.length == 1 && items[0].getData() instanceof Service service
+                    ? service.name() + "\n\n" + (service.documentation().isEmpty() ? "(no documentation)" : service.documentation()) : "");
+            return;
+        }
+        Suggestion<ApplicationPattern> suggestion = row.suggestion();
+        StringBuilder text = new StringBuilder();
+        text.append(row.service().name()).append(" -> ").append(suggestion.document().name())
+                .append(String.format(Locale.ROOT, ": score %.2f, the sum of:%n", suggestion.score()));
+        for(TermScore term : suggestion.terms()) {
+            text.append(String.format(Locale.ROOT, "  %.3f  %s", term.contribution(), term.label()));
+            text.append("   service: ").append(String.join(", ", term.textWords()));
+            text.append("   pattern: ").append(String.join(", ", term.documentWords()));
+            if(term.synonym()) {
+                text.append("   (synonym group \"").append(term.label()).append("\")");
+            }
+            text.append(System.lineSeparator());
+        }
+        text.append(System.lineSeparator()).append("The pattern: ").append(suggestion.document().documentation().isEmpty()
+                ? "(no documentation)" : suggestion.document().documentation());
+        details.setText(text.toString());
+    }
+
+    private void dismissSelected() {
+        Row row = selected();
+        if(row != null) {
+            dismissed.add(key(row.service(), row.suggestion().document()));
+            refresh();
+        }
+    }
+
+    private void acceptSelected() {
+        Row row = selected();
+        if(row == null || model == null) {
+            return;
+        }
+        PatternSuggestions.Accepted done = PatternSuggestions.accept(model, row.service(), row.suggestion().document());
+        if(!done.edits().isEmpty()) {
+            EditsCommand command = new EditsCommand("Accept application pattern", done.edits());
+            if(model.getAdapter(CommandStack.class) instanceof CommandStack stack) {
+                stack.execute(command);
+            }
+            else {
+                command.execute();
+            }
+        }
+        accepted.add(key(row.service(), row.suggestion().document()));
+        refresh();
+        status.setText(done.summary() + (done.edits().isEmpty() ? "" : " Edit > Undo removes it.") + "  " + status.getText());
+    }
+}

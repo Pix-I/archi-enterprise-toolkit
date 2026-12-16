@@ -677,3 +677,18 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   last commit is fetched, into a temporary folder that is deleted afterwards. A file's address copied from GitHub,
   GitLab, Gitea or Azure DevOps can be pasted as the URL. The URL, branch, path and username are remembered; the
   password is never saved. It uses the JGit library that comes with Archi.
+* Technical and application patterns (model): a pattern of the patterns model is now a technical pattern
+  (`template` = `technical-pattern`: how an application link is built in the technology layer, applied by Apply
+  pattern and Generate) or an application pattern (`template` = `application-pattern`: a standard way of building
+  an application service, described by its name and documentation). Every build turns the patterns model's
+  `template` = `pattern` into `technical-pattern` in the file (a copy is kept as `.before-pattern-kinds`).
+  Create new template view has Technical pattern... and Application pattern...; the top menu's Patterns... is now
+  Technical patterns.... See `patterns.md`.
+* Suggest application patterns (model): Archi Toolbox > Suggest application patterns... (and the top menu) ranks
+  the application patterns for each application service typed in or selected, by meaning (lower case, stemming, a
+  synonym list, stop words, TF-IDF and cosine similarity), and shows the top 3 with a score from 0 to 1 and the
+  matched terms behind it. Accept links the service to the pattern in the model (an association to a grouping
+  named after it, one undo step), Dismiss hides it; nothing is applied otherwise. The synonym and stop-word lists
+  are text files in `config/model/pattern-suggestions/`, read again at each Refresh without a rebuild. Ships with
+  ten sample application patterns and a sample model of ten services (`samples/application-services.archimate`).
+  See `pattern-suggestions.md`.

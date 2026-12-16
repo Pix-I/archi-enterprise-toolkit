@@ -19,8 +19,8 @@ import com.archimatetool.model.IFolder;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
- * Create new template view (model tree, template project only): kind = pattern,
- * technology-stack, view (with diagramType) or rule. Asks what it needs, adds the view with its
+ * Create new template view (model tree, template project only): kind = technical-pattern,
+ * application-pattern, technology-stack, view (with diagramType) or rule. Asks what it needs, adds the view with its
  * starting content as one undo step, and opens it.
  */
 public class CreateTemplateViewHandler extends AbstractHandler {
@@ -71,6 +71,18 @@ public class CreateTemplateViewHandler extends AbstractHandler {
                 return null;
             }
             created = TemplateViews.view(model, folder, dialog.getValue(), type);
+        }
+        else if(TemplateViews.APPLICATION_PATTERN.equals(kind)) {
+            IInputValidator validator = text -> text.isBlank() ? "Give the application pattern a name."
+                    : taken.contains(TemplateViews.normalize(text)) ? "A template is already named \"" + text.strip() + "\": names must differ."
+                    : null;
+            InputDialog dialog = new InputDialog(shell, "New application pattern", "An application pattern is a standard way of building an "
+                    + "application service. Suggest application patterns compares services with its name and documentation.\n\nName:",
+                    "", validator);
+            if(dialog.open() != Window.OK) {
+                return null;
+            }
+            created = TemplateViews.applicationPattern(model, folder, dialog.getValue().strip());
         }
         else if(TemplateViews.RULE.equals(kind)) {
             RuleDialog dialog = new RuleDialog(shell, emptyRule(), null, taken, ValidationRulesHandler.diagramTypes());

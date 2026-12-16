@@ -48,7 +48,12 @@ public class TemplateViews extends PropertyTester {
 
     /** The template project's file name. */
     public static final String FILE_NAME = "patterns.archimate";
-    public static final String PATTERN = "pattern";
+    /** A technical pattern: how one kind of application link is built in the technology layer (Apply pattern). */
+    public static final String PATTERN = "technical-pattern";
+    /** The value technical patterns had before 1.144.0: still read as one (the build migrates it). */
+    public static final String LEGACY_PATTERN = "pattern";
+    /** An application pattern: a standard way of building an application service, suggested by Suggest application patterns. */
+    public static final String APPLICATION_PATTERN = "application-pattern";
     public static final String STACK = "technology-stack";
     public static final String VIEW = "view";
     public static final String RULE = "rule";
@@ -128,6 +133,12 @@ public class TemplateViews extends PropertyTester {
             }
         }
         return null;
+    }
+
+    /** Whether a "template" value is a technical pattern ("technical-pattern", or the older "pattern"). */
+    public static boolean isTechnicalPattern(String kind) {
+        String k = kind == null ? "" : kind.strip().toLowerCase(Locale.ROOT);
+        return PATTERN.equals(k) || LEGACY_PATTERN.equals(k);
     }
 
     /** The value of the "template" property, or null. */
@@ -223,7 +234,7 @@ public class TemplateViews extends PropertyTester {
      */
     public static Created pattern(IArchimateModel model, IFolder folder, String name, EClass source, EClass target, EClass relationship) {
         Builder b = new Builder(model, folder, name, PATTERN);
-        b.view.setDocumentation("Pattern: Apply pattern adds what is drawn here between two linked elements, the {source} ("
+        b.view.setDocumentation("Technical pattern: Apply pattern adds what is drawn here between two linked elements, the {source} ("
                 + label(source) + ") and the {target} (" + label(target) + "). Draw what goes between them, "
                 + "keeping one {source} and one {target}; elements with fixed names are shared, a name holding {source} or "
                 + "{target} becomes one per pair (e.g. \"{source} gateway\").");
@@ -234,6 +245,22 @@ public class TemplateViews extends PropertyTester {
         if(relationship != null) {
             b.connect(b.relationship(relationship, s, t), fs, ft);
         }
+        return b.done();
+    }
+
+    /**
+     * An application pattern: a {source} application service (the service the pattern is
+     * suggested for) and the view's documentation, to replace with what the pattern is.
+     * Suggest application patterns matches services against the pattern's name and
+     * documentation.
+     */
+    public static Created applicationPattern(IArchimateModel model, IFolder folder, String name) {
+        Builder b = new Builder(model, folder, name, APPLICATION_PATTERN);
+        b.view.setDocumentation("Application pattern: describe here, in plain words, what this pattern is for and how it works. "
+                + "Suggest application patterns compares each application service's name and documentation with this pattern's "
+                + "name and this documentation, so use the words architects use for such services. {source} is the service the "
+                + "pattern is suggested for: draw how the pattern builds it.");
+        b.figure(b.view, b.element(IArchimatePackage.Literals.APPLICATION_SERVICE, "{source}"), 40, 40, 120, 55);
         return b.done();
     }
 

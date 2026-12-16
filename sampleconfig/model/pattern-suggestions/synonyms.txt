@@ -1,0 +1,28 @@
+# Synonyms for Suggest application patterns (Archi Toolbox > Suggest application patterns...).
+#
+# One group per line: terms that mean the same thing here, separated by commas. The first
+# term names the group; every term of the line counts as that one when services are compared
+# with application patterns. A term can be several words ("long-term storage").
+#
+# Terms are compared after normalising, as the texts are: lower case, punctuation removed
+# ("e-mail" is "e mail") and stemmed, so "archive" already covers archiving, archived and
+# archival, and "notification" covers notifications. A term in two groups counts in the first.
+#
+# The file is read again each time the window opens and when you press Refresh: no rebuild.
+# Lines starting with # are comments.
+
+archive, retention, long-term storage, record keeping, preservation
+sign in, log in, login, logon, single sign-on, sso, authentication, authenticate
+notification, notify, alert, tell
+sms, text message
+email, e-mail, mail
+supplier, vendor, partner
+customer, client
+employee, staff, colleague
+dashboard, report, kpi, key performance indicator, metric, figures, analytics
+golden record, single source of truth, trusted view, master data, reference data
+api, endpoint, web service
+approval, approve, sign-off, review
+workflow, orchestration, case handling
+publish, broadcast, emit
+document, contract, letter, scan

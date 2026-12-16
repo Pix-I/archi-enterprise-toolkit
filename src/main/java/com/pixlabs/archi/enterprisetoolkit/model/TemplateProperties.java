@@ -24,7 +24,7 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
  * <ul>
  * <li>technology stack: {@code template = technology-stack}, {@code elementType} (the element
  * types it fits) and every other {@code key = value} a property the element must have;</li>
- * <li>pattern: {@code template = pattern}, {@code connectionType} (relationship types),
+ * <li>technical pattern: {@code template = technical-pattern}, {@code connectionType} (relationship types),
  * {@code source.<key>} / {@code target.<key>} (properties the ends must have) and every other
  * {@code key = value} a property the relationship must have. All optional.</li>
  * </ul>

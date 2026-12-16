@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<archimate:model xmlns:archimate="http://www.archimatetool.com/archimate" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="Sample application services" id="id-sample-services" version="5.0.0">
+  <purpose>Sample model for Archi Toolbox &gt; Suggest application patterns...: ten application services, each with a name and a documentation, to compare with the ten sample application patterns of sampleconfig/model/patterns.archimate. Open it in Archi, select the services (or the model) and run Suggest application patterns...</purpose>
+  <folder name="Strategy" id="id-svc-strategy" type="strategy"/>
+  <folder name="Business" id="id-svc-business" type="business"/>
+  <folder name="Application" id="id-svc-application" type="application">
+    <element xsi:type="archimate:ApplicationService" name="Archiving service" id="id-svc-1">
+      <documentation>Moves old orders out of the live databases so they stay available for years.</documentation>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="Customer notification service" id="id-svc-2">
+      <documentation>Tells customers by e-mail or text message when their order ships.</documentation>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="Single sign-on service" id="id-svc-3">
+      <documentation>Lets employees log in once to reach every internal application.</documentation>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="Partner file exchange" id="id-svc-4">
+      <documentation>Sends daily invoice files to suppliers over SFTP.</documentation>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="Contract repository" id="id-svc-5">
+      <documentation>Stores signed contracts and finds them by customer or date.</documentation>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="Order events service" id="id-svc-6">
+      <documentation>Publishes order created and order shipped events for other systems to react to.</documentation>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="Management dashboard" id="id-svc-7">
+      <documentation>Shows monthly sales figures and KPIs to managers.</documentation>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="Customer data hub" id="id-svc-8">
+      <documentation>One trusted view of each customer, merged from CRM and billing.</documentation>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="Public API service" id="id-svc-9">
+      <documentation>Gives mobile apps and partners secure access to our back-end services.</documentation>
+    </element>
+    <element xsi:type="archimate:ApplicationService" name="Claims approval service" id="id-svc-10">
+      <documentation>Routes insurance claims to handlers for review and approval within deadlines.</documentation>
+    </element>
+  </folder>
+  <folder name="Technology &amp; Physical" id="id-svc-technology" type="technology"/>
+  <folder name="Motivation" id="id-svc-motivation" type="motivation"/>
+  <folder name="Implementation &amp; Migration" id="id-svc-implementation" type="implementation_migration"/>
+  <folder name="Other" id="id-svc-other" type="other"/>
+  <folder name="Relations" id="id-svc-relations" type="relations"/>
+  <folder name="Views" id="id-svc-views" type="diagrams">
+    <element xsi:type="archimate:ArchimateDiagramModel" name="Application services" id="id-svc-view">
+      <child xsi:type="archimate:DiagramObject" id="id-svc-d-1" archimateElement="id-svc-1">
+        <bounds x="36" y="36" width="160" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-svc-d-2" archimateElement="id-svc-2">
+        <bounds x="226" y="36" width="160" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-svc-d-3" archimateElement="id-svc-3">
+        <bounds x="416" y="36" width="160" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-svc-d-4" archimateElement="id-svc-4">
+        <bounds x="606" y="36" width="160" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-svc-d-5" archimateElement="id-svc-5">
+        <bounds x="796" y="36" width="160" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-svc-d-6" archimateElement="id-svc-6">
+        <bounds x="36" y="146" width="160" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-svc-d-7" archimateElement="id-svc-7">
+        <bounds x="226" y="146" width="160" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-svc-d-8" archimateElement="id-svc-8">
+        <bounds x="416" y="146" width="160" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-svc-d-9" archimateElement="id-svc-9">
+        <bounds x="606" y="146" width="160" height="70"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-svc-d-10" archimateElement="id-svc-10">
+        <bounds x="796" y="146" width="160" height="70"/>
+      </child>
+    </element>
+  </folder>
+</archimate:model>

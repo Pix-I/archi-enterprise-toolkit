@@ -1,0 +1,21 @@
+# Stop words for Suggest application patterns: words left out when services are compared
+# with application patterns, because they say nothing about what a service does.
+#
+# One or more words per line (separated by spaces or commas). They are compared in lower
+# case, and their stems too: "service" also leaves out "services".
+#
+# The file is read again each time the window opens and when you press Refresh: no rebuild.
+# Lines starting with # are comments.
+
+# English
+a about above after again against all am an and any are as at be because been before being
+below between both but by can could did do does doing down during each few for from further
+had has have having he her here hers herself him himself his how if in into is it its itself
+just me more most my myself no nor not now of off on once only or other our ours ourselves
+out over own same she should so some such than that the their theirs them themselves then
+there these they this those through to too under until up very was we were what when where
+which while who whom why will with would you your yours yourself yourselves
+also every one ones via per etc
+
+# Words every service and pattern has
+service application system tool platform

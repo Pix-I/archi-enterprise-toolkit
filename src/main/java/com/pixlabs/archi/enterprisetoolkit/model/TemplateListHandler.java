@@ -38,7 +38,7 @@ public class TemplateListHandler extends AbstractHandler {
         }
         if(rows.isEmpty()) {
             MessageDialog.openInformation(shell, kind.title, "The patterns model has no " + kind.title.toLowerCase() + ". A view or grouping with "
-                    + "the property template = " + (kind == TemplateListDialog.Kind.STACKS ? "technology-stack" : "pattern") + " is one.");
+                    + "the property template = " + (kind == TemplateListDialog.Kind.STACKS ? "technology-stack" : TemplateViews.PATTERN) + " is one.");
             return null;
         }
         new TemplateListDialog(shell, kind, rows, view).open();

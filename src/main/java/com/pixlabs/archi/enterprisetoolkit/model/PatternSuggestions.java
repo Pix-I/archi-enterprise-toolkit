@@ -1,0 +1,254 @@
+package com.pixlabs.archi.enterprisetoolkit.model;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.eclipse.emf.ecore.EObject;
+
+import com.archimatetool.model.FolderType;
+import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IArchimateFactory;
+import com.archimatetool.model.IArchimateModel;
+import com.archimatetool.model.IArchimatePackage;
+import com.archimatetool.model.IArchimateRelationship;
+import com.archimatetool.model.IFolder;
+import com.archimatetool.model.IProperty;
+import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+import com.pixlabs.archi.enterprisetoolkit.model.Patterns.ApplicationPattern;
+
+/**
+ * Suggest application patterns: what it reads and what Accept writes.
+ * <ul>
+ * <li>The application patterns (template = application-pattern) of the patterns model, built
+ * into the plugin; each is matched by its name and documentation.</li>
+ * <li>The synonym and stop-word lists, config/model/pattern-suggestions/synonyms.txt and
+ * stop-words.txt, read at runtime from the config folder the plugin was built from (so a
+ * changed line counts at the next Refresh, without a rebuild), else the copies built into
+ * the plugin.</li>
+ * <li>The services: one per line, "name: documentation" (the documentation is optional; a
+ * service of the model with that name brings its own).</li>
+ * </ul>
+ * Accept links the service to the pattern in the model: an association from the application
+ * service to a grouping named after the pattern (property application-pattern), both found by
+ * name or created. Nothing is applied without Accept.
+ */
+final class PatternSuggestions {
+
+    static final String FOLDER = "pattern-suggestions";
+    static final String SYNONYMS = "synonyms.txt";
+    static final String STOP_WORDS = "stop-words.txt";
+    /** The property on the grouping standing for an application pattern in a model. */
+    static final String PROPERTY = "application-pattern";
+    /** The sample services, built into the plugin from samples/application-services.archimate. */
+    static final String SAMPLE = "/samples/application-services.archimate";
+
+    private static final IArchimateFactory F = IArchimateFactory.eINSTANCE;
+
+    /** A list file: where it was read from, and its lines. */
+    record Source(String where, List<String> lines) {
+    }
+
+    /** What the window matches with: the index of the application patterns, and where its lists came from. */
+    record Settings(PatternMatcher matcher, List<ApplicationPattern> patterns, Source synonyms, Source stopWords) {
+    }
+
+    /** A service to find patterns for: typed, or an application service of a model (element). */
+    record Service(String name, String documentation, IArchimateElement element) {
+
+        String text() {
+            return name + ". " + (documentation == null ? "" : documentation);
+        }
+    }
+
+    private PatternSuggestions() {
+    }
+
+    /** Reads the lists and indexes the application patterns: done again at each Refresh. */
+    static Settings load() throws Exception {
+        Source synonyms = read(SYNONYMS);
+        Source stopWords = read(STOP_WORDS);
+        PatternMatcher.Analyzer analyzer = new PatternMatcher.Analyzer(PatternMatcher.parseSynonyms(synonyms.lines()),
+                PatternMatcher.parseStopWords(stopWords.lines()));
+        List<ApplicationPattern> patterns = Patterns.applicationPatterns();
+        Map<ApplicationPattern, String> texts = new LinkedHashMap<>();
+        for(ApplicationPattern pattern : patterns) {
+            texts.put(pattern, pattern.name() + ". " + pattern.documentation());
+        }
+        return new Settings(new PatternMatcher(analyzer, texts), patterns, synonyms, stopWords);
+    }
+
+    /** The config folder of the build (config-folder.txt in the jar), or null when it isn't on this computer. */
+    static Path configFolder() {
+        try(InputStream in = PatternSuggestions.class.getResourceAsStream("/config-folder.txt")) {
+            if(in == null) {
+                return null;
+            }
+            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8).strip();
+            Path folder = text.isEmpty() || text.contains("${") ? null : Path.of(text, "model", FOLDER);
+            return folder != null && Files.isDirectory(folder) ? folder : null;
+        }
+        catch(Exception ex) {
+            return null;
+        }
+    }
+
+    /** A list file from the config folder, else the plugin's copy, else nothing. */
+    private static Source read(String name) throws Exception {
+        Path folder = configFolder();
+        if(folder != null && Files.isRegularFile(folder.resolve(name))) {
+            Path file = folder.resolve(name);
+            return new Source(file.toString(), Files.readAllLines(file, StandardCharsets.UTF_8));
+        }
+        try(InputStream in = PatternSuggestions.class.getResourceAsStream("/" + FOLDER + "/" + name)) {
+            if(in == null) {
+                return new Source("none (no " + name + ")", List.of());
+            }
+            List<String> lines = new ArrayList<>();
+            try(BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                reader.lines().forEach(lines::add);
+            }
+            return new Source("the copy built into the plugin (config/model/" + FOLDER + "/" + name + " is not on this computer)", lines);
+        }
+    }
+
+    /** The services of the text: one per line, "name: documentation"; a model service of that name brings its element. */
+    static List<Service> parse(String text, IArchimateModel model) {
+        Map<String, IArchimateElement> byName = new LinkedHashMap<>();
+        if(model != null) {
+            for(IArchimateElement element : services(model)) {
+                byName.putIfAbsent(TemplateViews.normalize(element.getName()), element);
+            }
+        }
+        List<Service> result = new ArrayList<>();
+        for(String line : text.split("\\R")) {
+            String row = line.strip();
+            if(row.isEmpty() || row.startsWith("#")) {
+                continue;
+            }
+            int colon = row.indexOf(':');
+            String name = (colon < 0 ? row : row.substring(0, colon)).strip();
+            String documentation = colon < 0 ? "" : row.substring(colon + 1).strip();
+            if(name.isEmpty()) {
+                continue;
+            }
+            IArchimateElement element = byName.get(TemplateViews.normalize(name));
+            if(documentation.isEmpty() && element != null && element.getDocumentation() != null) {
+                documentation = element.getDocumentation().strip();
+            }
+            result.add(new Service(name, documentation, element));
+        }
+        return result;
+    }
+
+    /** A service as one line of the text: "name: documentation" (on one line). */
+    static String line(IArchimateElement element) {
+        String documentation = element.getDocumentation() == null ? "" : element.getDocumentation().strip().replaceAll("\\s+", " ");
+        return element.getName().strip() + (documentation.isEmpty() ? "" : ": " + documentation);
+    }
+
+    /** The application services of a model, in the model's order. */
+    static List<IArchimateElement> services(IArchimateModel model) {
+        List<IArchimateElement> result = new ArrayList<>();
+        for(var it = model.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IArchimateElement element && element.eClass() == IArchimatePackage.Literals.APPLICATION_SERVICE) {
+                result.add(element);
+            }
+        }
+        return result;
+    }
+
+    /** The sample services built into the plugin, as lines. */
+    static String sampleLines() throws Exception {
+        try(InputStream in = PatternSuggestions.class.getResourceAsStream(SAMPLE)) {
+            if(in == null) {
+                throw new IllegalStateException("The sample services are missing from the plugin (samples/application-services.archimate).");
+            }
+            List<String> lines = new ArrayList<>();
+            for(IArchimateElement element : services(Patterns.load(in))) {
+                lines.add(line(element));
+            }
+            return String.join("\n", lines);
+        }
+    }
+
+    /** What Accept does, and the edits doing it (empty when the link is already there). */
+    record Accepted(String summary, List<EditsCommand.Edit> edits) {
+    }
+
+    /**
+     * Links the service to the pattern in the model: the application service (the service's own
+     * element, else the model's of that name, else a new one) is associated with a grouping
+     * named after the pattern (the model's, else a new one with the pattern's documentation and
+     * the application-pattern property).
+     */
+    static Accepted accept(IArchimateModel model, Service service, ApplicationPattern pattern) {
+        List<EditsCommand.Edit> edits = new ArrayList<>();
+        List<String> said = new ArrayList<>();
+        IArchimateElement element = service.element() != null && service.element().getArchimateModel() == model ? service.element() : null;
+        if(element == null) {
+            element = find(model, IArchimatePackage.Literals.APPLICATION_SERVICE, service.name());
+        }
+        if(element == null) {
+            element = F.createApplicationService();
+            element.setName(service.name());
+            element.setDocumentation(service.documentation());
+            add(model, element, edits);
+            said.add("created the application service \"" + service.name() + "\"");
+        }
+        IArchimateElement grouping = find(model, IArchimatePackage.Literals.GROUPING, pattern.name());
+        if(grouping == null) {
+            grouping = F.createGrouping();
+            grouping.setName(pattern.name());
+            grouping.setDocumentation("Application pattern: " + pattern.documentation());
+            IProperty property = F.createProperty(PROPERTY, pattern.name());
+            grouping.getProperties().add(property);
+            add(model, grouping, edits);
+            said.add("created the grouping \"" + pattern.name() + "\" (the application pattern)");
+        }
+        for(IArchimateRelationship existing : element.getSourceRelationships()) {
+            if(existing.eClass() == IArchimatePackage.Literals.ASSOCIATION_RELATIONSHIP && existing.getTarget() == grouping) {
+                return new Accepted("\"" + element.getName() + "\" is already associated with \"" + grouping.getName() + "\".", List.of());
+            }
+        }
+        IArchimateRelationship association = F.createAssociationRelationship();
+        association.setName("follows pattern");
+        association.connect(element, grouping);
+        IFolder relations = model.getDefaultFolderForObject(association);
+        edits.add(new EditsCommand.Edit(() -> {
+            relations.getElements().add(association);
+            association.reconnect();
+        }, () -> {
+            association.disconnect();
+            relations.getElements().remove(association);
+        }));
+        said.add("associated \"" + element.getName() + "\" with \"" + grouping.getName() + "\"");
+        String summary = String.join(", ", said);
+        return new Accepted(Character.toUpperCase(summary.charAt(0)) + summary.substring(1) + ".", edits);
+    }
+
+    private static void add(IArchimateModel model, IArchimateElement element, List<EditsCommand.Edit> edits) {
+        IFolder folder = element.eClass() == IArchimatePackage.Literals.GROUPING ? model.getFolder(FolderType.OTHER)
+                : model.getDefaultFolderForObject(element);
+        edits.add(new EditsCommand.Edit(() -> folder.getElements().add(element), () -> folder.getElements().remove(element)));
+    }
+
+    /** The model's element of the type with the name (case and extra spaces ignored), or null. */
+    private static IArchimateElement find(IArchimateModel model, org.eclipse.emf.ecore.EClass type, String name) {
+        String key = TemplateViews.normalize(name);
+        for(var it = model.eAllContents(); it.hasNext();) {
+            EObject object = it.next();
+            if(object instanceof IArchimateElement element && element.eClass() == type && key.equals(TemplateViews.normalize(element.getName()))) {
+                return element;
+            }
+        }
+        return null;
+    }
+}

@@ -105,6 +105,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
             name="%findDuplicates.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
+            name="%suggestPatterns.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.importSwagger"
             name="%importSwagger.label"/>
       <command
@@ -356,6 +359,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
             class="com.pixlabs.archi.enterprisetoolkit.model.CheckPropertiesHandler"/>
+      <!-- Model: Suggest application patterns (application patterns of the patterns model, lists in config/model/pattern-suggestions/) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
+            class="com.pixlabs.archi.enterprisetoolkit.model.SuggestPatternsHandler"/>
       <!-- Model: Find duplicates (same type, same name) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
@@ -501,6 +508,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patterns" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Suggest application patterns: the application patterns closest to the selected (or the model's) application services -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
+                  label="%suggestPatterns.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="suggestPatterns" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <separator name="selection" visible="true"/>
@@ -1113,6 +1129,15 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeImages" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Suggest application patterns: the application patterns closest to the selected (or the model's) application services -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
+                  label="%suggestPatterns.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="suggestPatterns" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Find duplicates: elements of the same type with the same name -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
@@ -1211,7 +1236,13 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.createTemplateView"
                   label="%createTemplateView.pattern"
                   style="push">
-               <parameter name="com.pixlabs.archi.enterprisetoolkit.createTemplateView.kind" value="pattern"/>
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.createTemplateView.kind" value="technical-pattern"/>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.createTemplateView"
+                  label="%createTemplateView.applicationPattern"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.createTemplateView.kind" value="application-pattern"/>
             </command>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.createTemplateView"
@@ -1335,6 +1366,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeImages" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Suggest application patterns: the application patterns closest to the selected (or the model's) application services -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
+                  label="%suggestPatterns.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="suggestPatterns" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Find duplicates: elements of the same type with the same name -->

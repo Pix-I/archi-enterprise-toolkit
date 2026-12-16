@@ -24,8 +24,9 @@ import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.util.ArchimateResourceFactory;
 
 /**
- * The patterns of config/model/patterns.json: each ArchiMate view of the patterns model
- * ("archimate.model") is a pattern, named after the view. The build checks the model and
+ * The templates of config/model/patterns.json: technical patterns (template =
+ * technical-pattern), application patterns, technology stacks and view templates of the
+ * patterns model ("archimate.model"), each named after its view or grouping. The build checks the model and
  * puts it in the jar as patterns.archimate, with the list of patterns in patterns.xml.
  * <p>
  * On a pattern view, the elements named {source} and {target} stand for the two ends of
@@ -121,6 +122,14 @@ public final class Patterns {
         }
     }
 
+    /**
+     * An application pattern (template = application-pattern): a standard way of building an
+     * application service. Suggest application patterns matches services against its name and
+     * documentation.
+     */
+    public record ApplicationPattern(String name, String viewId, String scopeId, String documentation) {
+    }
+
     /** A view template: its view in the patterns model, and the diagram type it is used for. */
     public record ViewTemplate(String name, String viewId, String diagramType) {
     }
@@ -128,6 +137,7 @@ public final class Patterns {
     private static List<Pattern> patterns;
     private static List<Stack> stacks;
     private static List<ViewTemplate> viewTemplates;
+    private static List<ApplicationPattern> applicationPatterns;
     private static IArchimateModel model;
 
     private Patterns() {
@@ -167,6 +177,27 @@ public final class Patterns {
             viewTemplates = List.copyOf(result);
         }
         return viewTemplates;
+    }
+
+    /** The application patterns built into this bundle, in the model's order (read once). */
+    public static synchronized List<ApplicationPattern> applicationPatterns() throws Exception {
+        if(applicationPatterns == null) {
+            List<ApplicationPattern> result = new ArrayList<>();
+            try(InputStream in = Patterns.class.getResourceAsStream(CONFIG)) {
+                if(in != null) {
+                    DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+                    factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+                    NodeList nodes = factory.newDocumentBuilder().parse(in).getDocumentElement().getElementsByTagName("application-pattern");
+                    for(int i = 0; i < nodes.getLength(); i++) {
+                        Element pattern = (Element)nodes.item(i);
+                        result.add(new ApplicationPattern(pattern.getAttribute("name"), pattern.getAttribute("view"), pattern.getAttribute("scope"),
+                                pattern.getTextContent().strip()));
+                    }
+                }
+            }
+            applicationPatterns = List.copyOf(result);
+        }
+        return applicationPatterns;
     }
 
     /** The view template of a diagram type (case and extra spaces ignored), or null. */

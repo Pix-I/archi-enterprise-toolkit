@@ -1,8 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?><archimate:model xmlns:archimate="http://www.archimatetool.com/archimate" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="Patterns" id="id-patterns-model" version="5.0.0">
-  <purpose>Templates for Archi Toolbox &gt; Apply pattern and for Generate. Each view is a template, named after it, with a "template" property. A pattern ("template" = pattern) has {source} and {target}, the two ends of the relationship it is applied to. A technology stack ("template" = technology-stack) has only {source}: its properties are what an element must have for the template to fit it when the technical view is generated. A view template ("template" = view, with a "diagramType" property) is copied onto every view Generate builds for that diagram type.</purpose>
+  <purpose>Templates for Archi Toolbox &gt; Apply pattern and for Generate. Each view is a template, named after it, with a "template" property. A technical pattern ("template" = technical-pattern) has {source} and {target}, the two ends of the relationship it is applied to. An application pattern ("template" = application-pattern) is a standard way of building an application service: Suggest application patterns compares services with its name and documentation. A technology stack ("template" = technology-stack) has only {source}: its properties are what an element must have for the template to fit it when the technical view is generated. A view template ("template" = view, with a "diagramType" property) is copied onto every view Generate builds for that diagram type.</purpose>
   <folder name="Strategy" id="id-patterns-strategy" type="strategy"/>
   <folder name="Business" id="id-patterns-business" type="business"><element xsi:type="archimate:BusinessProcess" name="{source}" id="id-rule-20261215142702-3-s"/><element xsi:type="archimate:BusinessProcess" name="{target}" id="id-rule-20261215142702-4-t"/><element xsi:type="archimate:BusinessActor" name="{source}" id="id-rule-20261215142702-10-s"/><element xsi:type="archimate:BusinessRole" name="{target}" id="id-rule-20261215142702-10-t"><property key="Status" value="Out of scope"/></element><element xsi:type="archimate:BusinessProcess" name="{source}" id="id-rule-20261215142702-11-s"/><element xsi:type="archimate:BusinessProcess" name="{target}" id="id-rule-20261215142702-12-t"/><element xsi:type="archimate:BusinessProcess" name="{source}" id="id-rule-20261215142702-13-s"/><element xsi:type="archimate:BusinessProcess" name="{target}" id="id-rule-20261215142702-14-t"/><element xsi:type="archimate:BusinessProcess" name="{source}" id="id-rule-20261215142702-15-s"/><element xsi:type="archimate:BusinessProcess" name="{target}" id="id-rule-20261215142702-16-t"/></folder>
   <folder name="Application" id="id-patterns-application" type="application">
+    <element xsi:type="archimate:ApplicationService" name="{source}" id="id-ap-1-source"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Retention store" id="id-ap-1-component"/>
+    <element xsi:type="archimate:ApplicationService" name="{source}" id="id-ap-2-source"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Document repository" id="id-ap-2-component"/>
+    <element xsi:type="archimate:ApplicationService" name="{source}" id="id-ap-3-source"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Message broker" id="id-ap-3-component"/>
+    <element xsi:type="archimate:ApplicationService" name="{source}" id="id-ap-4-source"/>
+    <element xsi:type="archimate:ApplicationComponent" name="API management platform" id="id-ap-4-component"/>
+    <element xsi:type="archimate:ApplicationService" name="{source}" id="id-ap-5-source"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Managed file transfer" id="id-ap-5-component"/>
+    <element xsi:type="archimate:ApplicationService" name="{source}" id="id-ap-6-source"/>
+    <element xsi:type="archimate:ApplicationComponent" name="MDM hub" id="id-ap-6-component"/>
+    <element xsi:type="archimate:ApplicationService" name="{source}" id="id-ap-7-source"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Identity provider" id="id-ap-7-component"/>
+    <element xsi:type="archimate:ApplicationService" name="{source}" id="id-ap-8-source"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Data warehouse" id="id-ap-8-component"/>
+    <element xsi:type="archimate:ApplicationService" name="{source}" id="id-ap-9-source"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Notification engine" id="id-ap-9-component"/>
+    <element xsi:type="archimate:ApplicationService" name="{source}" id="id-ap-10-source"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Workflow engine" id="id-ap-10-component"/>
     <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-phone-source"/>
     <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-phone-target"/>
     <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-java-source"/>
@@ -20,6 +40,16 @@
   <folder name="Implementation &amp; Migration" id="id-patterns-implementation" type="implementation_migration"/>
   <folder name="Other" id="id-patterns-other" type="other"/>
   <folder name="Relations" id="id-patterns-relations" type="relations">
+    <element xsi:type="archimate:RealizationRelationship" id="id-ap-1-r" source="id-ap-1-component" target="id-ap-1-source"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ap-2-r" source="id-ap-2-component" target="id-ap-2-source"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ap-3-r" source="id-ap-3-component" target="id-ap-3-source"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ap-4-r" source="id-ap-4-component" target="id-ap-4-source"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ap-5-r" source="id-ap-5-component" target="id-ap-5-source"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ap-6-r" source="id-ap-6-component" target="id-ap-6-source"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ap-7-r" source="id-ap-7-component" target="id-ap-7-source"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ap-8-r" source="id-ap-8-component" target="id-ap-8-source"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ap-9-r" source="id-ap-9-component" target="id-ap-9-source"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ap-10-r" source="id-ap-10-component" target="id-ap-10-source"/>
     <element xsi:type="archimate:AssociationRelationship" id="id-phone-r-device" source="id-phone-source" target="id-phone-device"/>
     <element xsi:type="archimate:FlowRelationship" id="id-phone-r-waf" source="id-phone-source" target="id-phone-waf"/>
     <element xsi:type="archimate:FlowRelationship" id="id-phone-r-rp" source="id-phone-waf" target="id-phone-rp"/>
@@ -29,8 +59,120 @@
     <element xsi:type="archimate:AssociationRelationship" id="id-frame-r2" source="id-java-dmz" target="id-frame-lan"/>
   <element xsi:type="archimate:TriggeringRelationship" id="id-rule-20261215142702-1-r" source="id-rule-20261215142702-1-s" target="id-rule-20261215142702-1-t"/><element xsi:type="archimate:TriggeringRelationship" id="id-rule-20261215142702-2-r" source="id-rule-20261215142702-2-s" target="id-rule-20261215142702-2-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-3-r" source="id-rule-20261215142702-3-s" target="id-rule-20261215142702-3-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-4-r" source="id-rule-20261215142702-4-s" target="id-rule-20261215142702-4-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-5-r" source="id-rule-20261215142702-5-s" target="id-rule-20261215142702-5-t"/><element xsi:type="archimate:AggregationRelationship" id="id-rule-20261215142702-9-r" source="id-rule-20261215142702-9-s" target="id-rule-20261215142702-9-t"/><element xsi:type="archimate:ServingRelationship" id="id-rule-20261215142702-10-r" source="id-rule-20261215142702-10-s" target="id-rule-20261215142702-10-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-11-r" source="id-rule-20261215142702-11-s" target="id-rule-20261215142702-11-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-12-r" source="id-rule-20261215142702-12-s" target="id-rule-20261215142702-12-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-13-r" source="id-rule-20261215142702-13-s" target="id-rule-20261215142702-13-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-14-r" source="id-rule-20261215142702-14-s" target="id-rule-20261215142702-14-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-15-r" source="id-rule-20261215142702-15-s" target="id-rule-20261215142702-15-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-16-r" source="id-rule-20261215142702-16-s" target="id-rule-20261215142702-16-t"/><element xsi:type="archimate:AssignmentRelationship" id="id-rule-20261215142702-17-r" source="id-rule-20261215142702-17-s" target="id-rule-20261215142702-17-t"/></folder>
   <folder name="Views" id="id-patterns-views" type="diagrams">
+    <folder name="Application patterns" id="id-ap-folder">
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Records retention" id="id-ap-1-view">
+        <property key="template" value="application-pattern"/>
+        <documentation>Keeps business records for the legally required retention period, then disposes of them. A legal hold stops the disposal; records can be found and restored on request.</documentation>
+        <child xsi:type="archimate:DiagramObject" id="id-ap-1-d-component" archimateElement="id-ap-1-component">
+          <bounds x="36" y="156" width="160" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ap-1-c" source="id-ap-1-d-component" target="id-ap-1-d-source" archimateRelationship="id-ap-1-r"/>
+        </child>
+        <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-ap-1-d-source" targetConnections="id-ap-1-c" archimateElement="id-ap-1-source">
+          <bounds x="56" y="36" width="120" height="55"/>
+        </child>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Document management" id="id-ap-2-view">
+        <property key="template" value="application-pattern"/>
+        <documentation>Stores, versions and shares documents such as contracts, letters and scans, with metadata, check-in and check-out, and full-text search.</documentation>
+        <child xsi:type="archimate:DiagramObject" id="id-ap-2-d-component" archimateElement="id-ap-2-component">
+          <bounds x="36" y="156" width="160" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ap-2-c" source="id-ap-2-d-component" target="id-ap-2-d-source" archimateRelationship="id-ap-2-r"/>
+        </child>
+        <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-ap-2-d-source" targetConnections="id-ap-2-c" archimateElement="id-ap-2-source">
+          <bounds x="56" y="36" width="120" height="55"/>
+        </child>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Event-driven integration" id="id-ap-3-view">
+        <property key="template" value="application-pattern"/>
+        <documentation>Applications publish business events to a message broker; other applications subscribe to them and react asynchronously, without calling each other directly.</documentation>
+        <child xsi:type="archimate:DiagramObject" id="id-ap-3-d-component" archimateElement="id-ap-3-component">
+          <bounds x="36" y="156" width="160" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ap-3-c" source="id-ap-3-d-component" target="id-ap-3-d-source" archimateRelationship="id-ap-3-r"/>
+        </child>
+        <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-ap-3-d-source" targetConnections="id-ap-3-c" archimateElement="id-ap-3-source">
+          <bounds x="56" y="36" width="120" height="55"/>
+        </child>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="API gateway" id="id-ap-4-view">
+        <property key="template" value="application-pattern"/>
+        <documentation>Exposes back-end services as managed APIs: one entry point that authenticates callers, applies rate limits and routes each request to the right back end.</documentation>
+        <child xsi:type="archimate:DiagramObject" id="id-ap-4-d-component" archimateElement="id-ap-4-component">
+          <bounds x="36" y="156" width="160" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ap-4-c" source="id-ap-4-d-component" target="id-ap-4-d-source" archimateRelationship="id-ap-4-r"/>
+        </child>
+        <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-ap-4-d-source" targetConnections="id-ap-4-c" archimateElement="id-ap-4-source">
+          <bounds x="56" y="36" width="120" height="55"/>
+        </child>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Batch file transfer" id="id-ap-5-view">
+        <property key="template" value="application-pattern"/>
+        <documentation>Exchanges files with partners on a schedule: files are picked up, checked, transformed and delivered, with retries and an audit trail of each transfer.</documentation>
+        <child xsi:type="archimate:DiagramObject" id="id-ap-5-d-component" archimateElement="id-ap-5-component">
+          <bounds x="36" y="156" width="160" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ap-5-c" source="id-ap-5-d-component" target="id-ap-5-d-source" archimateRelationship="id-ap-5-r"/>
+        </child>
+        <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-ap-5-d-source" targetConnections="id-ap-5-c" archimateElement="id-ap-5-source">
+          <bounds x="56" y="36" width="120" height="55"/>
+        </child>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Master data management" id="id-ap-6-view">
+        <property key="template" value="application-pattern"/>
+        <documentation>Keeps one golden record of shared reference data (customers, products, suppliers), matched and merged from the source systems and published to every consumer.</documentation>
+        <child xsi:type="archimate:DiagramObject" id="id-ap-6-d-component" archimateElement="id-ap-6-component">
+          <bounds x="36" y="156" width="160" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ap-6-c" source="id-ap-6-d-component" target="id-ap-6-d-source" archimateRelationship="id-ap-6-r"/>
+        </child>
+        <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-ap-6-d-source" targetConnections="id-ap-6-c" archimateElement="id-ap-6-source">
+          <bounds x="56" y="36" width="120" height="55"/>
+        </child>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Identity and access management" id="id-ap-7-view">
+        <property key="template" value="application-pattern"/>
+        <documentation>Signs users in once (single sign-on), checks who they are and what they may do, and manages their accounts, roles and permissions.</documentation>
+        <child xsi:type="archimate:DiagramObject" id="id-ap-7-d-component" archimateElement="id-ap-7-component">
+          <bounds x="36" y="156" width="160" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ap-7-c" source="id-ap-7-d-component" target="id-ap-7-d-source" archimateRelationship="id-ap-7-r"/>
+        </child>
+        <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-ap-7-d-source" targetConnections="id-ap-7-c" archimateElement="id-ap-7-source">
+          <bounds x="56" y="36" width="120" height="55"/>
+        </child>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Reporting and analytics" id="id-ap-8-view">
+        <property key="template" value="application-pattern"/>
+        <documentation>Collects data from operational systems into a data warehouse and offers dashboards, reports and ad-hoc analysis to business users.</documentation>
+        <child xsi:type="archimate:DiagramObject" id="id-ap-8-d-component" archimateElement="id-ap-8-component">
+          <bounds x="36" y="156" width="160" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ap-8-c" source="id-ap-8-d-component" target="id-ap-8-d-source" archimateRelationship="id-ap-8-r"/>
+        </child>
+        <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-ap-8-d-source" targetConnections="id-ap-8-c" archimateElement="id-ap-8-source">
+          <bounds x="56" y="36" width="120" height="55"/>
+        </child>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Notification hub" id="id-ap-9-view">
+        <property key="template" value="application-pattern"/>
+        <documentation>Sends messages to customers and employees by e-mail, SMS and push notifications from one place, with templates, preferences and delivery tracking.</documentation>
+        <child xsi:type="archimate:DiagramObject" id="id-ap-9-d-component" archimateElement="id-ap-9-component">
+          <bounds x="36" y="156" width="160" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ap-9-c" source="id-ap-9-d-component" target="id-ap-9-d-source" archimateRelationship="id-ap-9-r"/>
+        </child>
+        <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-ap-9-d-source" targetConnections="id-ap-9-c" archimateElement="id-ap-9-source">
+          <bounds x="56" y="36" width="120" height="55"/>
+        </child>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Workflow orchestration" id="id-ap-10-view">
+        <property key="template" value="application-pattern"/>
+        <documentation>Runs long-running business processes as workflows: human tasks, approvals, deadlines and escalations, with the state of each case kept.</documentation>
+        <child xsi:type="archimate:DiagramObject" id="id-ap-10-d-component" archimateElement="id-ap-10-component">
+          <bounds x="36" y="156" width="160" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ap-10-c" source="id-ap-10-d-component" target="id-ap-10-d-source" archimateRelationship="id-ap-10-r"/>
+        </child>
+        <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-ap-10-d-source" targetConnections="id-ap-10-c" archimateElement="id-ap-10-source">
+          <bounds x="56" y="36" width="120" height="55"/>
+        </child>
+      </element>
+    </folder>
     <element xsi:type="archimate:ArchimateDiagramModel" name="Phone to back-end" id="id-phone-view">
-      <property key="template" value="pattern"/>
+      <property key="template" value="technical-pattern"/>
       <documentation>A phone application calling a back-end application: the phone, then the WAF, then the reverse proxy.</documentation>
       <child fillColor="#1B5E20" fontColor="#FFFFFF" xsi:type="archimate:DiagramObject" id="id-phone-d-source" archimateElement="id-phone-source">
         <bounds x="36" y="36" width="120" height="55"/>
