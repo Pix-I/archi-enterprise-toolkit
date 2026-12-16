@@ -21,7 +21,8 @@
         "name": "{name} component",
         "copyProperties": [
           "access-channel"
-        ]
+        ],
+        "applicationPatterns": true
       }
     ],
     "addElements": [
@@ -63,6 +64,6 @@
         "value": "Modified"
       }
     ],
-    "description": "Starts the application view from the business one: every business element is left out except the actors and the business objects, with the application elements and their connections. Each application service gets the application components that realize it, or a new \"<service> component\" (with the service's access-channel) when it has none. When a service has access-channel customer, a Customer portal serves the Customer actor and triggers the components of the customer services linked to a business process. Every element a new relationship joins gets Status Modified when it has no Status."
+    "description": "Starts the application view from the business one: every business element is left out except the actors and the business objects, with the application elements and their connections. Each application service gets the application components that realize it; when it has none, the application pattern it follows or whose name matches it best (score 0.35 or more) is applied (the pattern's components realize the service, and a service connected to it gets its components linked to them), else a new \"<service> component\" (with the service's access-channel). When a service has access-channel customer, a Customer portal serves the Customer actor and triggers the components of the customer services linked to a business process. Every element a new relationship joins gets Status Modified when it has no Status."
   }
 ]

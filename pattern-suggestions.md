@@ -25,7 +25,7 @@ synonym list puts `archive` and `retention` in one group. Remove that line from
 
 ## The window
 
-* **Services**, one per line: `name: documentation` (the documentation is optional). It opens
+* **Services** (outside a view, see [On a view](#on-a-view)), one per line: `name: documentation` (the documentation is optional). It opens
   with the selected application services (elements, figures, or those in the selected
   folders and views), else every application service of the model. A line whose name is an
   application service of the model brings that service's documentation when it has none.
@@ -45,6 +45,33 @@ synonym list puts `archive` and `retention` in one group. Remove that line from
   added twice.
 * **Dismiss** hides the suggestion while the window is open; the next pattern takes its place.
 * **Refresh** reads the synonym and stop-word files again and matches the services anew.
+
+## On a view
+
+Run on a view (its figures or its background selected in the open view, or the view selected
+in the model tree), the window works on that view; its title names it.
+
+* It lists only the **application services drawn on the view**: the selected ones when
+  figures are selected, else all of them. Refresh reads the view again.
+* **New service** (with **Add**, or Enter): type a service the view doesn't have yet, as
+  `name: documentation` (the documentation is optional). It is listed with its suggestions,
+  marked *(new)*, or *(in the model, not on the view)* when the model has an application
+  service of that name (its documentation is then used when none is typed).
+* **Accept** links the service to the pattern as above and, with **Draw the pattern on the
+  view** ticked (the default), draws the pattern on the view, all as one undo step:
+  * a new service is created (or the model's one of that name taken) and drawn in a row
+    below the view;
+  * the pattern is applied with the service as its `{source}`: its elements are the model's
+    ones of that type and name, else new ones, with its relationships; they are drawn in a
+    row below, under the service (an element already on the view is not drawn again);
+  * a service drawn connected to it gets its applications (the components realizing it,
+    drawn on the view) linked to the pattern's applications with the same relationship
+    type and direction.
+
+  The status line says what was created. Unticked, Accept only links, as outside a view.
+
+Generate applies application patterns the same way to the services of a new application view:
+see [generate.md](generate.md#application-patterns-in-connect).
 
 The status line says how many services and patterns were matched, in how many milliseconds,
 and which files the lists were read from.

@@ -423,3 +423,12 @@ notes an application pattern without documentation. The sample patterns model ha
 the Views > Application patterns folder.
 
 Suggest application patterns uses them: see [pattern-suggestions.md](pattern-suggestions.md).
+
+They are also **applied**, by Generate (a `connect` entry with `applicationPatterns`, see
+[generate.md](generate.md#application-patterns-in-connect)) and by Accept in Suggest
+application patterns opened on a view. Then what is drawn counts too: `{source}` is the
+application service, and every other element and relationship drawn on the pattern is added
+(found by type and name, `{source}` in names, documentation and properties replaced by the
+service's name), as for a technology stack. The elements realizing `{source}` are the
+pattern's applications: a service connected to the matched one gets its own applications
+linked to them. Draw the pattern's applications realizing `{source}`, as the samples do.

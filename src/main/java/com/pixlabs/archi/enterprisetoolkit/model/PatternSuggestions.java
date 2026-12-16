@@ -14,7 +14,9 @@ import java.util.Map;
 import org.eclipse.emf.ecore.EObject;
 
 import com.archimatetool.model.FolderType;
+import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateElement;
+import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IArchimatePackage;
@@ -217,8 +219,8 @@ final class PatternSuggestions {
         }
     }
 
-    /** What Accept does, and the edits doing it (empty when the link is already there). */
-    record Accepted(String summary, List<EditsCommand.Edit> edits) {
+    /** What Accept does, the edits doing it (empty when the link is already there), and the service's element. */
+    record Accepted(String summary, List<EditsCommand.Edit> edits, IArchimateElement service) {
     }
 
     /**
@@ -253,7 +255,7 @@ final class PatternSuggestions {
         }
         for(IArchimateRelationship existing : element.getSourceRelationships()) {
             if(existing.eClass() == IArchimatePackage.Literals.ASSOCIATION_RELATIONSHIP && existing.getTarget() == grouping) {
-                return new Accepted("\"" + element.getName() + "\" is already associated with \"" + grouping.getName() + "\".", List.of());
+                return new Accepted("\"" + element.getName() + "\" is already associated with \"" + grouping.getName() + "\".", List.of(), element);
             }
         }
         IArchimateRelationship association = F.createAssociationRelationship();
@@ -269,7 +271,44 @@ final class PatternSuggestions {
         }));
         said.add("associated \"" + element.getName() + "\" with \"" + grouping.getName() + "\"");
         String summary = String.join(", ", said);
-        return new Accepted(Character.toUpperCase(summary.charAt(0)) + summary.substring(1) + ".", edits);
+        return new Accepted(Character.toUpperCase(summary.charAt(0)) + summary.substring(1) + ".", edits, element);
+    }
+
+    /**
+     * Accept on a view: the link as {@link #accept}, then the service drawn on the view (in a row
+     * below, when it isn't on it yet) and the pattern applied to it (see
+     * {@link ApplicationPatternApply}); a service drawn connected to it gets its applications
+     * linked to the pattern's the same way. One list of edits.
+     */
+    static Accepted acceptOnView(IArchimateDiagramModel view, Service service, ApplicationPattern pattern) throws Exception {
+        Accepted link = accept(view.getArchimateModel(), service, pattern);
+        List<EditsCommand.Edit> edits = new ArrayList<>(link.edits());
+        ApplicationPatternApply apply = new ApplicationPatternApply(view);
+        IArchimateElement element = link.service();
+        IDiagramModelArchimateObject figure = apply.figureOf(element);
+        boolean drawn = figure == null;
+        if(drawn) {
+            figure = apply.placeService(element);
+        }
+        List<IArchimateElement> applications = apply.apply(element, figure, pattern, Patterns.root(pattern), List.of(), null);
+        for(IArchimateRelationship between : apply.drawnLinks(element, IArchimatePackage.Literals.APPLICATION_SERVICE)) {
+            boolean fromHere = between.getSource() == element;
+            IArchimateElement other = (IArchimateElement)(fromHere ? between.getTarget() : between.getSource());
+            List<IArchimateElement> others = apply.drawnRealizations(other);
+            if(fromHere) {
+                apply.linkApplications(between, applications, others);
+            }
+            else {
+                apply.linkApplications(between, others, applications);
+            }
+        }
+        edits.addAll(apply.edits);
+        StringBuilder summary = new StringBuilder(link.summary());
+        summary.append(drawn ? " Drew \"" + element.getName() + "\" on \"" + view.getName() + "\" and applied \"" + pattern.name() + "\""
+                : " Applied \"" + pattern.name() + "\" on \"" + view.getName() + "\"");
+        summary.append(apply.created.isEmpty() ? " (nothing new in the model)." : ": created " + String.join(", ", apply.created.stream().map(c -> "\"" + c + "\"").toList()) + ".");
+        apply.notes.forEach(note -> summary.append(' ').append(note));
+        return new Accepted(summary.toString(), edits, element);
     }
 
     private static void add(IArchimateModel model, IArchimateElement element, List<EditsCommand.Edit> edits) {

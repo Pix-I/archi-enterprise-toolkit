@@ -699,3 +699,17 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   showing how a text is read with the lists as edited. OK saves them in `config/model/pattern-suggestions/` (or in
   Archi's workspace when the build's config folder is not on the computer); Suggest application patterns uses them
   at its next Refresh, and its "Edit lists..." button opens this tab.
+* Application patterns in Generate (model): a `connect` entry of a generate rule can have `"applicationPatterns": true`
+  (or `{ "minScore": 0.35 }`). When an application service has no component realizing it, Generate first looks for
+  an application pattern: the one the service follows (accepted in Suggest application patterns), else the one whose
+  name matches the service's name best, with a score of at least 0.35. The pattern is applied with the service as
+  its `{source}`: its components are found by name or created and realize the service, drawn below it. A service
+  connected to the matched one on the view gets its components linked to the pattern's, with the same relationship
+  type and direction (the matched side being the application the pattern made). Without a match, the
+  `<service> component` is created as before. The sample `Business to application.json` turns it on. See `generate.md`.
+* Suggest application patterns on a view (model): run on an open view (figures or the background selected) or on a
+  view selected in the model tree, the window lists only the application services drawn on it (the selected ones,
+  when figures are selected) and has a "New service" line to type a service the view doesn't have yet. Accept links
+  the service to the pattern and, with "Draw the pattern on the view" ticked, draws the pattern on the view: a new
+  service is created (or the model's one of that name taken) and drawn first, the pattern's components realize it,
+  and a service connected to it gets its components linked to them, all in one undo step. See `pattern-suggestions.md`.

@@ -25,7 +25,11 @@ import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeColumn;
 import org.eclipse.swt.widgets.TreeItem;
 
+import com.archimatetool.model.IArchimateDiagramModel;
+import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
+import com.archimatetool.model.IArchimatePackage;
+import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.model.PatternMatcher.Suggestion;
 import com.pixlabs.archi.enterprisetoolkit.model.PatternMatcher.TermScore;
@@ -36,7 +40,8 @@ import com.pixlabs.archi.enterprisetoolkit.model.PatternSuggestions.Service;
  * Archi Toolbox > Suggest application patterns...: for each service typed (or taken from the
  * model), the three application patterns closest in meaning, with their score (0 to 1) and the
  * terms behind it. Nothing changes the model until the architect presses Accept, which links
- * the service to the pattern (one undo step); Dismiss hides a suggestion for as long as the
+ * the service to the pattern (one undo step); opened on a view, it lists the view's services,
+ * takes new ones typed in, and Accept also draws the pattern on the view; Dismiss hides a suggestion for as long as the
  * window is open. Refresh reads the synonym and stop-word files again and matches anew. The
  * window doesn't block Archi.
  */
@@ -53,6 +58,13 @@ final class SuggestPatternsDialog extends Dialog {
 
     private final IArchimateModel model;
     private final String initial;
+    /** The view the window works on (null: services typed or taken from the model), and the services it is limited to (empty: all). */
+    private final IArchimateDiagramModel view;
+    private final Set<IArchimateElement> only;
+    /** New services typed in on a view, until they are drawn on it. */
+    private final List<Service> typed = new ArrayList<>();
+    private Text newService;
+    private Button drawOnView;
     private final Set<String> dismissed = new HashSet<>();
     private final Set<String> accepted = new HashSet<>();
     private Text services;
@@ -64,9 +76,20 @@ final class SuggestPatternsDialog extends Dialog {
 
     /** model: where Accept links services to patterns (null: Accept is off). initial: the services' lines. */
     SuggestPatternsDialog(Shell shell, IArchimateModel model, String initial) {
+        this(shell, model, initial, null, Set.of());
+    }
+
+    /** On a view: its application services (only those of only, when not empty), and new ones typed in. Accept links in its model. */
+    SuggestPatternsDialog(Shell shell, IArchimateDiagramModel view, Set<IArchimateElement> only) {
+        this(shell, view.getArchimateModel(), "", view, only);
+    }
+
+    private SuggestPatternsDialog(Shell shell, IArchimateModel model, String initial, IArchimateDiagramModel view, Set<IArchimateElement> only) {
         super(shell);
         this.model = model;
         this.initial = initial;
+        this.view = view;
+        this.only = new java.util.LinkedHashSet<>(only);
         setShellStyle(SWT.DIALOG_TRIM | SWT.RESIZE | SWT.MAX | SWT.MODELESS);
         setBlockOnOpen(false);
     }
@@ -74,7 +97,7 @@ final class SuggestPatternsDialog extends Dialog {
     @Override
     protected void configureShell(Shell shell) {
         super.configureShell(shell);
-        shell.setText(TITLE);
+        shell.setText(view == null ? TITLE : TITLE + " - " + view.getName());
     }
 
     @Override
@@ -87,7 +110,9 @@ final class SuggestPatternsDialog extends Dialog {
                 + "case, stemmed (archiving, archived and archival are one word) and joined by the synonym list, stop words left out, "
                 + "then ranked with TF-IDF and cosine similarity. The score (0 to 1) is the sum of the matched terms' parts. "
                 + "Suggestions are only suggestions: Accept links the service to the pattern in "
-                + (model == null ? "the model (open or select a model first)" : "\"" + model.getName() + "\"") + ", Dismiss hides it.");
+                + (model == null ? "the model (open or select a model first)" : "\"" + model.getName() + "\"")
+                + (view == null ? "" : " and, when \"Draw the pattern on the view\" is ticked, draws the pattern on the view \"" + view.getName()
+                        + "\" (a new service is drawn on it first)") + ", Dismiss hides it.");
         GridData introData = new GridData(SWT.FILL, SWT.TOP, true, false);
         introData.widthHint = 1100;
         intro.setLayoutData(introData);
@@ -99,6 +124,56 @@ final class SuggestPatternsDialog extends Dialog {
         sash.setLayoutData(sashData);
 
         Composite top = new Composite(sash, SWT.NONE);
+        if(view != null) {
+            viewArea(top);
+        }
+        else {
+            servicesArea(top);
+        }
+
+        Composite middle = new Composite(sash, SWT.NONE);
+        GridLayout middleLayout = new GridLayout(1, false);
+        middleLayout.marginWidth = 0;
+        middle.setLayout(middleLayout);
+        tree = new Tree(middle, SWT.BORDER | SWT.FULL_SELECTION | SWT.SINGLE | SWT.V_SCROLL | SWT.H_SCROLL);
+        tree.setHeaderVisible(true);
+        tree.setLinesVisible(true);
+        tree.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+        String[] columns = {"Service / suggested pattern", "Score", "Matched terms (part of the score)"};
+        int[] widths = {330, 70, 720};
+        for(int i = 0; i < columns.length; i++) {
+            TreeColumn column = new TreeColumn(tree, i == 1 ? SWT.RIGHT : SWT.LEFT);
+            column.setText(columns[i]);
+            column.setWidth(widths[i]);
+        }
+        tree.addListener(SWT.Selection, e -> showSelected());
+        tree.addListener(SWT.DefaultSelection, e -> acceptSelected());
+
+        Composite actions = new Composite(middle, SWT.NONE);
+        actions.setLayout(new GridLayout(3, false));
+        accept = button(actions, "Accept", "Links the service to the pattern in the model: an association to a grouping named after the pattern"
+                + (view == null ? "" : "; with Draw the pattern on the view ticked, also draws the pattern on the view") + " (one undo step)");
+        accept.addListener(SWT.Selection, e -> acceptSelected());
+        dismiss = button(actions, "Dismiss", "Hides this suggestion while the window is open (the next pattern takes its place)");
+        dismiss.addListener(SWT.Selection, e -> dismissSelected());
+        Label hint = new Label(actions, SWT.NONE);
+        hint.setText(model == null ? "   Open or select a model to accept suggestions." : "   Accept links in \"" + model.getName() + "\""
+                + (view == null ? "." : " and draws on the view \"" + view.getName() + "\"."));
+
+        details = new Text(sash, SWT.BORDER | SWT.MULTI | SWT.READ_ONLY | SWT.WRAP | SWT.V_SCROLL);
+        sash.setWeights(22, 53, 25);
+
+        status = new Label(area, SWT.WRAP);
+        GridData statusData = new GridData(SWT.FILL, SWT.TOP, true, false);
+        statusData.widthHint = 1100;
+        status.setLayoutData(statusData);
+
+        refresh();
+        return area;
+    }
+
+    /** The services typed in (or taken from the model), one per line. */
+    private void servicesArea(Composite top) {
         GridLayout topLayout = new GridLayout(2, false);
         topLayout.marginWidth = 0;
         top.setLayout(topLayout);
@@ -127,44 +202,64 @@ final class SuggestPatternsDialog extends Dialog {
                 MessageDialog.openError(getShell(), TITLE, ex.getMessage());
             }
         });
+    }
 
-        Composite middle = new Composite(sash, SWT.NONE);
-        GridLayout middleLayout = new GridLayout(1, false);
-        middleLayout.marginWidth = 0;
-        middle.setLayout(middleLayout);
-        tree = new Tree(middle, SWT.BORDER | SWT.FULL_SELECTION | SWT.SINGLE | SWT.V_SCROLL | SWT.H_SCROLL);
-        tree.setHeaderVisible(true);
-        tree.setLinesVisible(true);
-        tree.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-        String[] columns = {"Service / suggested pattern", "Score", "Matched terms (part of the score)"};
-        int[] widths = {330, 70, 720};
-        for(int i = 0; i < columns.length; i++) {
-            TreeColumn column = new TreeColumn(tree, i == 1 ? SWT.RIGHT : SWT.LEFT);
-            column.setText(columns[i]);
-            column.setWidth(widths[i]);
+    /** On a view: what it holds, and a line to type a new service in. */
+    private void viewArea(Composite top) {
+        GridLayout layout = new GridLayout(3, false);
+        layout.marginWidth = 0;
+        top.setLayout(layout);
+        Label label = new Label(top, SWT.WRAP);
+        label.setText("The application services " + (only.isEmpty() ? "drawn on" : "selected on") + " the view \"" + view.getName()
+                + "\" are listed below with their suggestions. To find a pattern for a service the view doesn't have yet, type it here "
+                + "(name: documentation, the documentation optional) and press Add: accepting one of its suggestions creates the service "
+                + "(or takes the model's one of that name) and draws it on the view.");
+        GridData labelData = new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1);
+        labelData.widthHint = 1100;
+        label.setLayoutData(labelData);
+        new Label(top, SWT.NONE).setText("New service:");
+        newService = new Text(top, SWT.BORDER | SWT.SINGLE);
+        newService.setMessage("e.g. Document archiving: keeps signed contracts for ten years");
+        newService.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        newService.addListener(SWT.DefaultSelection, e -> addTyped());
+        Button add = new Button(top, SWT.PUSH);
+        add.setText("Add");
+        add.setToolTipText("Adds the service to the list, with its suggestions");
+        add.addListener(SWT.Selection, e -> addTyped());
+        drawOnView = new Button(top, SWT.CHECK);
+        drawOnView.setText("Draw the pattern on the view when accepting (its elements below the service, linked to it; "
+                + "a service connected to it gets its applications linked to the pattern's)");
+        drawOnView.setSelection(true);
+        drawOnView.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    }
+
+    /** Adds the typed service to the list (a service of the model with that name brings its element and documentation). */
+    private void addTyped() {
+        String line = newService.getText().strip();
+        if(line.isEmpty()) {
+            return;
         }
-        tree.addListener(SWT.Selection, e -> showSelected());
-        tree.addListener(SWT.DefaultSelection, e -> acceptSelected());
-
-        Composite actions = new Composite(middle, SWT.NONE);
-        actions.setLayout(new GridLayout(3, false));
-        accept = button(actions, "Accept", "Links the service to the pattern in the model: an association to a grouping named after the pattern (one undo step)");
-        accept.addListener(SWT.Selection, e -> acceptSelected());
-        dismiss = button(actions, "Dismiss", "Hides this suggestion while the window is open (the next pattern takes its place)");
-        dismiss.addListener(SWT.Selection, e -> dismissSelected());
-        Label hint = new Label(actions, SWT.NONE);
-        hint.setText(model == null ? "   Open or select a model to accept suggestions." : "   Accept links in \"" + model.getName() + "\".");
-
-        details = new Text(sash, SWT.BORDER | SWT.MULTI | SWT.READ_ONLY | SWT.WRAP | SWT.V_SCROLL);
-        sash.setWeights(22, 53, 25);
-
-        status = new Label(area, SWT.WRAP);
-        GridData statusData = new GridData(SWT.FILL, SWT.TOP, true, false);
-        statusData.widthHint = 1100;
-        status.setLayoutData(statusData);
-
+        for(Service service : PatternSuggestions.parse(line, model)) {
+            typed.removeIf(t -> TemplateViews.normalize(t.name()).equals(TemplateViews.normalize(service.name())));
+            typed.add(service);
+        }
+        newService.setText("");
         refresh();
-        return area;
+    }
+
+    /** The services of the view (those of only, when not empty), then the typed ones not drawn on it yet. */
+    private List<Service> viewServices() {
+        List<Service> result = new ArrayList<>();
+        Set<IArchimateElement> seen = new HashSet<>();
+        for(var it = view.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() instanceof IArchimateElement element
+                    && element.eClass() == IArchimatePackage.Literals.APPLICATION_SERVICE && (only.isEmpty() || only.contains(element)) && seen.add(element)) {
+                result.add(new Service(element.getName(), element.getDocumentation() == null ? "" : element.getDocumentation().strip(), element));
+            }
+        }
+        typed.removeIf(t -> t.element() != null && seen.contains(t.element()));
+        result.addAll(typed);
+        return result;
     }
 
     private static Button button(Composite parent, String text, String tip) {
@@ -220,7 +315,7 @@ final class SuggestPatternsDialog extends Dialog {
             return;
         }
         long start = System.nanoTime();
-        List<Service> list = PatternSuggestions.parse(services.getText(), model);
+        List<Service> list = view != null ? viewServices() : PatternSuggestions.parse(services.getText(), model);
         int rows = 0;
         for(Service service : list) {
             // dismissed suggestions make room for the next ones
@@ -232,7 +327,8 @@ final class SuggestPatternsDialog extends Dialog {
                 }
             }
             TreeItem item = new TreeItem(tree, SWT.NONE);
-            item.setText(0, service.name() + (service.element() == null ? "" : "  (in the model)"));
+            item.setText(0, service.name() + (view != null ? (typed.contains(service) ? (service.element() == null ? "  (new)" : "  (in the model, not on the view)") : "")
+                    : service.element() == null ? "" : "  (in the model)"));
             item.setText(2, kept.isEmpty() ? "No application pattern shares a term with it." : result.unknownWords().isEmpty() ? ""
                     : "Words no pattern has: " + String.join(", ", new java.util.LinkedHashSet<>(result.unknownWords())));
             item.setData(service);
@@ -313,7 +409,17 @@ final class SuggestPatternsDialog extends Dialog {
         if(row == null || model == null) {
             return;
         }
-        PatternSuggestions.Accepted done = PatternSuggestions.accept(model, row.service(), row.suggestion().document());
+        boolean onView = view != null && drawOnView.getSelection();
+        PatternSuggestions.Accepted done;
+        try {
+            done = onView ? PatternSuggestions.acceptOnView(view, row.service(), row.suggestion().document())
+                    : PatternSuggestions.accept(model, row.service(), row.suggestion().document());
+        }
+        catch(Exception ex) {
+            ILog.of(SuggestPatternsDialog.class).error("Could not apply the application pattern", ex);
+            MessageDialog.openError(getShell(), TITLE, "Could not apply \"" + row.suggestion().document().name() + "\": " + ex.getMessage());
+            return;
+        }
         if(!done.edits().isEmpty()) {
             EditsCommand command = new EditsCommand("Accept application pattern", done.edits());
             if(model.getAdapter(CommandStack.class) instanceof CommandStack stack) {
@@ -324,6 +430,13 @@ final class SuggestPatternsDialog extends Dialog {
             }
         }
         accepted.add(key(row.service(), row.suggestion().document()));
+        if(onView && typed.contains(row.service())) {
+            // now drawn on the view: listed with the view's services
+            typed.remove(row.service());
+            if(!only.isEmpty()) {
+                only.add(done.service());
+            }
+        }
         refresh();
         status.setText(done.summary() + (done.edits().isEmpty() ? "" : " Edit > Undo removes it.") + "  " + status.getText());
     }

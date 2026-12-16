@@ -14,23 +14,40 @@ import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.ui.handlers.HandlerUtil;
 
 import com.archimatetool.editor.diagram.IDiagramModelEditor;
+import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IArchimateModelObject;
 import com.archimatetool.model.IArchimatePackage;
 import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IDiagramModelComponent;
 
 /**
  * Suggest application patterns... (top menu, and Archi Toolbox in the right-click menus): opens
- * {@link SuggestPatternsDialog} with the application services selected (elements, figures, or
- * those in selected folders and views), else every application service of the selected or open
- * model (also when the selection holds none), else nothing (type services in, or load the sample ones). Accept links in that model.
+ * {@link SuggestPatternsDialog}. On a view (figures or the background of an open view selected,
+ * or one view selected in the model tree): the application services drawn on it (the selected
+ * ones when figures are selected), new ones typed in, and Accept also draws the pattern on the
+ * view. Otherwise: the application services selected (elements, or those in selected folders
+ * and views), else every application service of the selected or open model (also when the
+ * selection holds none), else nothing (type services in, or load the sample ones). Accept links in that model.
  */
 public class SuggestPatternsHandler extends AbstractHandler {
 
     @Override
     public Object execute(ExecutionEvent event) {
         ISelection selection = HandlerUtil.getCurrentSelection(event);
+        IArchimateDiagramModel view = viewOf(selection);
+        if(view != null) {
+            // on a view: its services (the selected ones when figures are selected), and new ones typed in
+            Set<IArchimateElement> only = new LinkedHashSet<>();
+            for(Object item : ((IStructuredSelection)selection).toList()) {
+                if(item instanceof EditPart part && part.getModel() instanceof IDiagramModelArchimateObject figure) {
+                    add(figure.getArchimateElement(), only);
+                }
+            }
+            new SuggestPatternsDialog(HandlerUtil.getActiveShell(event), view, only).open();
+            return null;
+        }
         IArchimateModel model = null;
         Set<IArchimateElement> chosen = new LinkedHashSet<>();
         if(selection instanceof IStructuredSelection structured) {
@@ -57,6 +74,31 @@ public class SuggestPatternsHandler extends AbstractHandler {
         String lines = String.join("\n", services.stream().map(PatternSuggestions::line).toList());
         new SuggestPatternsDialog(HandlerUtil.getActiveShell(event), model, lines).open();
         return null;
+    }
+
+    /**
+     * The view the window works on: the diagram of the figures (or of the diagram's background)
+     * selected in a view, or the one view selected in the model tree; null otherwise.
+     */
+    static IArchimateDiagramModel viewOf(ISelection selection) {
+        if(!(selection instanceof IStructuredSelection structured) || structured.isEmpty()) {
+            return null;
+        }
+        List<?> items = structured.toList();
+        if(items.size() == 1 && items.get(0) instanceof IArchimateDiagramModel view) {
+            return view;
+        }
+        IArchimateDiagramModel view = null;
+        for(Object item : items) {
+            Object object = item instanceof EditPart part ? part.getModel() : null;
+            IArchimateDiagramModel diagram = object instanceof IArchimateDiagramModel d ? d
+                    : object instanceof IDiagramModelComponent c && c.getDiagramModel() instanceof IArchimateDiagramModel d ? d : null;
+            if(diagram == null || view != null && view != diagram) {
+                return null;
+            }
+            view = diagram;
+        }
+        return view;
     }
 
     /** The application services of a selected item: itself, its figure's element, or what a folder or view holds. */

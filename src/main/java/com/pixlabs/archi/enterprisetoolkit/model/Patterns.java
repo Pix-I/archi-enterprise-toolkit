@@ -386,6 +386,16 @@ public final class Patterns {
         return root(view(stack), stack.scopeId(), stack.name());
     }
 
+    /** What the application pattern is made of: its view, or its grouping on the view. */
+    public static IDiagramModelContainer root(ApplicationPattern pattern) throws Exception {
+        for(var it = model().eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IArchimateDiagramModel view && pattern.viewId().equals(view.getId())) {
+                return root(view, pattern.scopeId(), pattern.name());
+            }
+        }
+        throw new IllegalStateException("The view of the application pattern \"" + pattern.name() + "\" is missing from the patterns model.");
+    }
+
     /** The pattern's view in the patterns model. */
     public static IArchimateDiagramModel view(Pattern pattern) throws Exception {
         for(var it = model().eAllContents(); it.hasNext();) {

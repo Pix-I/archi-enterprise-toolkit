@@ -105,6 +105,55 @@ element it is made for: with `"copyProperties": ["access-channel"]`, a new `Paym
 component` gets the access-channel of the Payments service. Elements reused from the model
 are left as they are.
 
+### Application patterns in connect
+
+```json
+"connect": [
+  {
+    "elementType": "application-service",
+    "connectionType": "realization",
+    "source": "application-component",
+    "name": "{name} component",
+    "applicationPatterns": true
+  }
+]
+```
+
+With `"applicationPatterns": true` (or `{ "minScore": 0.35 }`), an element that has no
+relationship to reuse gets an [application pattern](patterns.md#application-patterns)
+before Generate falls back to `name`:
+
+1. the pattern the element **follows**: an association to a grouping with the
+   `application-pattern` property, as Accept in Suggest application patterns makes;
+2. else the pattern whose name and documentation are closest to the element's **name**, the
+   way Suggest application patterns ranks them (stemming, synonyms, stop words; see
+   [pattern-suggestions.md](pattern-suggestions.md)), when its score is at least `minScore`
+   (0.35 by default; from 0 to 1). With the sample patterns, *Document archiving* gets
+   *Document management* (0.47) and *Monthly reporting* gets *Reporting and analytics*
+   (0.36), while *Customer data* (0.32) and *Payments* get none.
+
+The pattern is applied with the element as its `{source}`: each other element drawn on the
+pattern is the model's one of that type and name (`{source}` in it replaced by the
+element's name, upper and lower case and extra spaces ignored), else a new one, which takes
+the `copyProperties` of the element; the pattern's relationships are added between them
+(an existing one is reused). The new figures go in the bottom row, under the element, as
+`connect`'s do; the pattern's groups and notes are not drawn. Generate's report says which
+pattern was applied to which element, and why.
+
+The pattern's **applications** are its elements realizing `{source}` (else those linked to
+it, else all it adds). When another element of `elementType` is drawn connected to the
+matched one (e.g. *Order intake* serving *Document archiving*), their applications are
+linked with a relationship of the same type and direction: *Order intake component*
+serving *Document repository*, the matched side being the application its pattern made.
+A relationship the model already has is reused; one ArchiMate doesn't allow is reported and
+skipped.
+
+The relationships the pattern adds count for `setOnLinked` and `addElements`' `trigger`
+like those `connect` adds. An element without a matching pattern gets the element named
+`name`, as without `applicationPatterns`. The synonym and stop-word lists are read when
+Generate runs, so a changed line counts without a rebuild; the patterns themselves are in
+the plugin (rebuild after changing the patterns model).
+
 ### Add elements
 
 `addElements` adds an element to the new view when some element on it has a property
@@ -325,8 +374,9 @@ as written; an invalid regex is listed after generating.
 | `Business to application.json` | Business Architecture Diagram | Application Architecture Diagram | Every business element except business actors and business objects |
 
 `Business to application.json` also connects each application service to the application
-components that realize it, or to a new `<service> component` (with the service's
-access-channel) when it has none. When a service has access-channel customer, it adds a
+components that realize it; when it has none, to the components of the application pattern
+it follows or matches by name (`applicationPatterns`), else to a new `<service> component`
+(with the service's access-channel). When a service has access-channel customer, it adds a
 Customer portal that serves the Customer actor and triggers the components of the
 customer services linked to a business process. Every element a new relationship joins
 gets Status Modified when it has no Status (`setOnLinked`).

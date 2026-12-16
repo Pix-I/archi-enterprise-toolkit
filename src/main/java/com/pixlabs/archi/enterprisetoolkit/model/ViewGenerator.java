@@ -415,6 +415,9 @@ public final class ViewGenerator {
                     figures.add(figure);
                 }
             }
+            ApplicationPatternApply patterns = connect.patternScore() == null ? null : applicationPatterns();
+            // the applications each element got from an application pattern
+            Map<IArchimateElement, List<IArchimateElement>> matched = new java.util.LinkedHashMap<>();
             for(IDiagramModelArchimateObject figure : figures) {
                 IArchimateElement element = figure.getArchimateElement();
                 List<IArchimateRelationship> existing = new ArrayList<>();
@@ -439,6 +442,25 @@ public final class ViewGenerator {
                         reused++;
                     }
                     continue;
+                }
+                if(patterns != null && !matched.containsKey(element)) {
+                    ApplicationPatternApply.Choice choice = ApplicationPatternApply.choose(element, patternSettings, connect.patternScore());
+                    if(choice != null) {
+                        List<IArchimateElement> applications = List.of();
+                        try {
+                            applications = patterns.apply(element, figure, choice.pattern(), Patterns.root(choice.pattern()), connect.copy(), choice.why());
+                        }
+                        catch(Exception ex) {
+                            notes.add("The application pattern \"" + choice.pattern().name() + "\" could not be applied to \"" + element.getName() + "\": " + ex.getMessage());
+                        }
+                        if(!applications.isEmpty()) {
+                            matched.put(element, applications);
+                            for(IArchimateElement application : applications) {
+                                link(element, application);
+                            }
+                            continue;
+                        }
+                    }
                 }
                 String name = connect.nameFor(element, notes);
                 IArchimateElement other = named(otherType, name);
@@ -491,6 +513,65 @@ public final class ViewGenerator {
                 }
                 drawNew(relationship, connect.otherIsSource() ? otherFigure : figure, connect.otherIsSource() ? figure : otherFigure);
             }
+            if(patterns != null) {
+                for(String applied : patterns.applied) {
+                    notes.add("Application pattern " + applied + ".");
+                }
+                patterns.applied.clear();
+            }
+            if(patterns != null && !matched.isEmpty()) {
+                // a service connected to a matched one: their applications are linked the same way,
+                // the matched side being the application its pattern made
+                Set<IArchimateRelationship> done = new HashSet<>();
+                for(IArchimateElement element : matched.keySet()) {
+                    for(EClass type : connect.types().stream().map(t -> (EClass)IArchimatePackage.eINSTANCE.getEClassifier(t)).filter(t -> t != null).toList()) {
+                        for(IArchimateRelationship between : patterns.drawnLinks(element, type)) {
+                            if(done.add(between) && between.getSource() instanceof IArchimateElement a && between.getTarget() instanceof IArchimateElement b) {
+                                patterns.linkApplications(between, applicationsOf(a, matched, otherType), applicationsOf(b, matched, otherType));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /** The application patterns' settings (lists and index), read once; null when they can't be read (a note says why). */
+        private PatternSuggestions.Settings patternSettings;
+        private boolean patternsRead;
+
+        /** The planner applying application patterns on this view, or null when they can't be read. */
+        private ApplicationPatternApply applicationPatterns() {
+            if(!patternsRead) {
+                patternsRead = true;
+                try {
+                    patternSettings = PatternSuggestions.load();
+                    if(patternSettings.patterns().isEmpty()) {
+                        notes.add("No application pattern was applied: the patterns model has none.");
+                        patternSettings = null;
+                    }
+                }
+                catch(Exception ex) {
+                    notes.add("The application patterns could not be read: " + ex.getMessage());
+                }
+            }
+            if(patternSettings == null) {
+                return null;
+            }
+            if(patternApply == null) {
+                patternApply = new ApplicationPatternApply(view, model, (element, anchor, n, w, h) -> place(element, anchor, n, w, h),
+                        edits, created, notes, made, newEnds);
+            }
+            return patternApply;
+        }
+
+        private ApplicationPatternApply patternApply;
+
+        /** The applications of an element: from its pattern, else the elements of otherType connect linked it to. */
+        private List<IArchimateElement> applicationsOf(IArchimateElement element, Map<IArchimateElement, List<IArchimateElement>> matched, EClass otherType) {
+            if(matched.containsKey(element)) {
+                return matched.get(element);
+            }
+            return linked.getOrDefault(element, Set.of()).stream().filter(e -> e.eClass() == otherType).toList();
         }
 
         /**
@@ -852,6 +933,12 @@ public final class ViewGenerator {
          * side by side), moved right when it would overlap one already placed in the row.
          */
         private IDiagramModelArchimateObject place(IArchimateElement element, IDiagramModelArchimateObject next, int n) {
+            IBounds b = next.getBounds();
+            return place(element, next, n, width(b), height(b));
+        }
+
+        /** As above, with the new figure's size. */
+        private IDiagramModelArchimateObject place(IArchimateElement element, IDiagramModelArchimateObject next, int n, int w, int h) {
             if(rowY < 0) {
                 int bottom = 0;
                 for(var it = view.eAllContents(); it.hasNext();) {
@@ -862,9 +949,6 @@ public final class ViewGenerator {
                 }
                 rowY = bottom + 2 * GAP;
             }
-            IBounds b = next.getBounds();
-            int w = width(b);
-            int h = height(b);
             int x = absolute(next)[0] + n * (w + 20);
             boolean moved = true;
             while(moved) {

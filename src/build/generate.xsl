@@ -35,7 +35,11 @@
                      "source": "application-component", "name": "{name} component" } ]
   written <connect types relationship end="source" otherType name/>. "copyProperties"
   (optional) names properties a created element takes from the element it is made for
-  (e.g. ["access-channel"]), written <copy key/>.
+  (e.g. ["access-channel"]), written <copy key/>. "applicationPatterns" (optional): true, or
+  { "minScore": 0.35 }: when the model has no such relationship, an application pattern of
+  the patterns model is applied instead of creating the element, when the element follows one
+  or its name matches one with at least minScore (default 0.35), written
+  applicationPatterns="<minScore>".
   "requiredProperties" (optional): the elements of these types the new view would copy must
   have these properties, not empty, or Generate stops and lists them:
       "requiredProperties": [ { "elementType": "application-service", "properties": ["access-channel"] } ]
@@ -202,9 +206,23 @@
                      <xsl:if test="not(. instance of map(*))">
                         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> must be an object.</xsl:with-param></xsl:call-template>
                      </xsl:if>
-                     <xsl:for-each select="map:keys(.)[not(. = ('elementType', 'connectionType', 'source', 'target', 'name', 'copyProperties'))]">
-                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> has an unknown field "<xsl:value-of select="."/>": use "elementType", "connectionType", "source" or "target", "name" and "copyProperties".</xsl:with-param></xsl:call-template>
+                     <xsl:for-each select="map:keys(.)[not(. = ('elementType', 'connectionType', 'source', 'target', 'name', 'copyProperties', 'applicationPatterns'))]">
+                        <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> has an unknown field "<xsl:value-of select="."/>": use "elementType", "connectionType", "source" or "target", "name", "copyProperties" and "applicationPatterns".</xsl:with-param></xsl:call-template>
                      </xsl:for-each>
+                     <xsl:variable name="ap" select=".?applicationPatterns"/>
+                     <xsl:variable name="minScore" as="xs:string?">
+                        <xsl:choose>
+                           <xsl:when test="empty($ap) or ($ap instance of xs:boolean and not($ap))"/>
+                           <xsl:when test="$ap instance of xs:boolean">0.35</xsl:when>
+                           <xsl:when test="$ap instance of map(*) and (every $k in map:keys($ap) satisfies $k = 'minScore')
+                                           and (empty($ap?minScore) or ($ap?minScore instance of xs:double and $ap?minScore gt 0 and $ap?minScore le 1))">
+                              <xsl:sequence select="if (exists($ap?minScore)) then string($ap?minScore) else '0.35'"/>
+                           </xsl:when>
+                           <xsl:otherwise>
+                              <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> "applicationPatterns" must be true, false or { "minScore": &lt;a number above 0, at most 1&gt; }, e.g. { "minScore": 0.35 }.</xsl:with-param></xsl:call-template>
+                           </xsl:otherwise>
+                        </xsl:choose>
+                     </xsl:variable>
                      <xsl:if test="count((.?source, .?target)) ne 1">
                         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$cwhere"/> needs "source" or "target" (not both): the type of the element at the other end, and which end of the relationship it is.</xsl:with-param></xsl:call-template>
                      </xsl:if>
@@ -223,6 +241,9 @@
                               end="{$end}"
                               otherType="{f:elementType(if ($end = 'source') then .?source else .?target, $cwhere || ' ' || $end)}"
                               name="{$label}">
+                        <xsl:if test="exists($minScore)">
+                           <xsl:attribute name="applicationPatterns" select="$minScore"/>
+                        </xsl:if>
                         <xsl:for-each select=".?copyProperties?*">
                            <copy key="{normalize-space(.)}"/>
                         </xsl:for-each>

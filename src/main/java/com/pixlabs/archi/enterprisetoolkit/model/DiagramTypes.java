@@ -157,9 +157,16 @@ public final class DiagramTypes {
      * Links each element of the types (EClass names) on the generated view to an element
      * of otherType through a relationship (an EClass name); otherIsSource says which end
      * the other element is. name is the name of an element to create, {name} being the
-     * element's name; a created element takes the copy properties of the element.
+     * element's name; a created element takes the copy properties of the element. With
+     * patternScore (not null), an application pattern is applied instead of creating the
+     * element when the element follows one, or when its name matches one with at least that score.
      */
-    public record Connect(Set<String> types, String relationship, boolean otherIsSource, String otherType, String name, List<String> copy) {
+    public record Connect(Set<String> types, String relationship, boolean otherIsSource, String otherType, String name, List<String> copy,
+            Double patternScore) {
+
+        public Connect(Set<String> types, String relationship, boolean otherIsSource, String otherType, String name, List<String> copy) {
+            this(types, relationship, otherIsSource, otherType, name, copy, null);
+        }
 
         public Connect(Set<String> types, String relationship, boolean otherIsSource, String otherType, String name) {
             this(types, relationship, otherIsSource, otherType, name, List.of());
@@ -353,7 +360,8 @@ public final class DiagramTypes {
                 for(Element c : children(g, "connect")) {
                     connects.add(new Connect(words(c.getAttribute("types")), c.getAttribute("relationship"),
                             "source".equals(c.getAttribute("end")), c.getAttribute("otherType"), c.getAttribute("name"),
-                            children(c, "copy").stream().map(e -> e.getAttribute("key")).toList()));
+                            children(c, "copy").stream().map(e -> e.getAttribute("key")).toList(),
+                            c.getAttribute("applicationPatterns").isBlank() ? null : Double.valueOf(c.getAttribute("applicationPatterns"))));
                 }
                 List<Required> required = new ArrayList<>();
                 for(Element r : children(g, "required")) {
