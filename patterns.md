@@ -73,6 +73,25 @@ which views each folder gives its kind to, warns when a folder's value is not on
 kinds (its views without their own are then skipped), and puts the property on each such view in the plugin's copy of the model (the model
 file is not changed). Keep drafts in a folder without the property.
 
+**The folder's other properties come too.** Such a view also takes every other property of the
+folder (a rule folder's `severity` or `diagramType`, a stack folder's matching rules...), and
+of each folder between it and that folder, the nearest folder's value winning for a key and the
+view's own values always winning. A view with its own `template` of the same kind takes them
+too; one with another kind takes none.
+
+**New views and folders get them written in.** In Archi, a view or folder created (or pasted,
+or moved) in such a folder, without its own `template`, gets the properties it takes from its
+folders added to its Properties tab, each one it doesn't have yet. They are then its own: a
+later change of the folder's values doesn't change them (edit them, or remove them to take the
+folder's again). On/off: Preferences... > Features > Template kind.
+
+**Right-click > Template.** On a view, a grouping (in the model tree or its figure) or a folder
+of the template project, **Template** lists the kinds: Technical pattern, Application pattern,
+Technology stack, View template (not for a grouping) and Validation rule. The kind every
+selected item has is ticked (✓), or marked "(from folder)" when they take it from their
+folder; choosing one sets the `template` property of all the selected items (one undo step),
+and **None** removes it.
+
 **Several patterns or stacks on one view: groupings.** Draw each one inside a Grouping
 element (Other folder) and give the grouping the `template` property (`technical-pattern`,
 `application-pattern` or `technology-stack`; select the grouping, Properties tab). Each such grouping is then a

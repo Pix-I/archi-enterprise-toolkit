@@ -187,6 +187,15 @@
                optional="true"/>
       </command>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.setTemplate"
+            name="%setTemplate.label">
+         <!-- The kind of template; absent means None (removes the "template" property) -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.setTemplate.kind"
+               name="Kind"
+               optional="true"/>
+      </command>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.setVital"
             name="%setVital.label">
          <!-- The value's name; absent means clear -->
@@ -214,12 +223,13 @@
             class="com.pixlabs.archi.enterprisetoolkit.model.StatusPropertyTester"/>
       <!-- Model: "inTemplateProject" is true for what belongs to a model saved as patterns.archimate,
            "templateGrouping" for a grouping of it that is not a validation rule (on a view or in the model tree),
-           "ruleCandidate" for a view or grouping of it that is a validation rule or no template yet -->
+           "ruleCandidate" for a view or grouping of it that is a validation rule or no template yet,
+           "templateTarget" for a view, grouping or folder (of the Views folder) of it -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.templateProject"
             type="java.lang.Object"
             namespace="com.pixlabs.archi.enterprisetoolkit"
-            properties="inTemplateProject,templateGrouping,ruleCandidate"
+            properties="inTemplateProject,templateGrouping,ruleCandidate,templateTarget"
             class="com.pixlabs.archi.enterprisetoolkit.model.TemplateViews"/>
       <!-- Model: "isView" is true for views (in the model tree, or a view's background), for Set diagram type -->
       <propertyTester
@@ -428,6 +438,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setStatus"
             class="com.pixlabs.archi.enterprisetoolkit.model.SetStatusHandler"/>
+      <!-- Model: Template > (kind), in the template project -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.setTemplate"
+            class="com.pixlabs.archi.enterprisetoolkit.model.SetTemplateHandler"/>
       <!-- Model: Set vital (config/model/vital.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setVital"
@@ -609,6 +623,24 @@
                </and>
             </visibleWhen>
          </command>
+         <!-- Template > (kind): views, groupings and folders of the template project (patterns.archimate) -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setTemplate.tree"
+               label="%setTemplate.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setTemplate" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.templateTarget" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setTemplate.tree.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.TemplateMenuItems"/>
+         </menu>
          <!-- Set diagram type: on views (config/model/diagram-types.json) -->
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.tree"
@@ -779,6 +811,24 @@
                </and>
             </visibleWhen>
          </command>
+         <!-- Template > (kind): views, groupings and folders of the template project (patterns.archimate) -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setTemplate.diagram"
+               label="%setTemplate.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setTemplate" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.templateTarget" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setTemplate.diagram.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.TemplateMenuItems"/>
+         </menu>
          <!-- Set diagram type: on views (config/model/diagram-types.json) -->
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.diagram"

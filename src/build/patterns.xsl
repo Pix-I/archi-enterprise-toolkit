@@ -46,6 +46,7 @@
 <xsl:stylesheet version="3.0"
       xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
       xmlns:xs="http://www.w3.org/2001/XMLSchema"
+      xmlns:map="http://www.w3.org/2005/xpath-functions/map"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xmlns:err="http://www.w3.org/2005/xqt-errors"
       xmlns:f="urn:local"
@@ -164,15 +165,16 @@
          <xsl:variable name="value" select="lower-case(normalize-space($values[1]/@value))"/>
          <xsl:variable name="folder" select="."/>
          <xsl:variable name="inheriting" select=".//element[@xsi:type = 'archimate:ArchimateDiagramModel']
-               [not(property[lower-case(normalize-space(@key)) = 'template'])]
                [ancestor::folder[property[lower-case(normalize-space(@key)) = 'template']][1] is $folder]
-               [not(.//child/@archimateElement = $cleanedGroupings)]"/>
+               [not(.//child/@archimateElement = $cleanedGroupings)]
+               [not(property[lower-case(normalize-space(@key)) = 'template'])
+                or property[lower-case(normalize-space(@key)) = 'template'][1]/lower-case(normalize-space(@value)) = $value]"/>
          <xsl:choose>
             <xsl:when test="not(f:validFolder($folder))">
                <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the folder "<xsl:value-of select="$folderName"/>" has <xsl:value-of select="if (count($values) != 1) then count($values) || ' &quot;template&quot; properties' else 'template = &quot;' || normalize-space($values[1]/@value) || '&quot;'"/>, which is not one of "technical-pattern", "application-pattern", "technology-stack", "view" or "rule": the views inside it without their own template are skipped<xsl:value-of select="if (exists($inheriting)) then ' (' || string-join(for $v in $inheriting return '&quot;' || normalize-space($v/@name) || '&quot;', ', ') || ')' else ''"/>. In Archi: select the folder, Properties tab, Properties.</xsl:with-param></xsl:call-template>
             </xsl:when>
             <xsl:otherwise>
-         <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the folder "<xsl:value-of select="$folderName"/>" gives template = <xsl:value-of select="$value"/> to <xsl:value-of select="count($inheriting)"/> view<xsl:value-of select="if (count($inheriting) = 1) then ' without its own' else 's without their own'"/><xsl:value-of select="if (exists($inheriting)) then ': ' || string-join(for $v in $inheriting return '&quot;' || normalize-space($v/@name) || '&quot;', ', ') else ''"/>.</xsl:with-param></xsl:call-template>
+         <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the folder "<xsl:value-of select="$folderName"/>" gives template = <xsl:value-of select="$value"/><xsl:value-of select="let $others := distinct-values($folder/property[not(lower-case(normalize-space(@key)) = 'template')]/normalize-space(@key)[. != '']) return if (exists($others)) then ' (and its propert' || (if (count($others) = 1) then 'y ' else 'ies ') || string-join($others, ', ') || ')' else ''"/> to <xsl:value-of select="count($inheriting)"/> view<xsl:value-of select="if (count($inheriting) = 1) then '' else 's'"/> inside it<xsl:value-of select="if (exists($inheriting)) then ': ' || string-join(for $v in $inheriting return '&quot;' || normalize-space($v/@name) || '&quot;', ', ') else ''"/>.</xsl:with-param></xsl:call-template>
             </xsl:otherwise>
          </xsl:choose>
       </xsl:for-each>
@@ -308,19 +310,60 @@
       <xsl:variable name="values" select="$folder/property[lower-case(normalize-space(@key)) = 'template']"/>
       <xsl:sequence select="count($values) = 1 and lower-case(normalize-space($values/@value)) = ('technical-pattern', 'application-pattern', 'technology-stack', 'view', 'rule', 'pattern')"/>
    </xsl:function>
-   <xsl:template match="element[@xsi:type = 'archimate:ArchimateDiagramModel'][not(property[lower-case(normalize-space(@key)) = 'template'])]
-         [ancestor::folder[property[lower-case(normalize-space(@key)) = 'template']]]" mode="inherit">
+   <!-- The properties a view or folder takes from the folders holding it: those of each folder
+        from its own up to the nearest one with a "template" property (that one included), the
+        nearest folder's value winning for a key; nothing when no folder above has a template, or
+        when that folder's template is not valid. Keys in lower case, values as written. -->
+   <xsl:function name="f:inherited" as="map(xs:string, element())">
+      <xsl:param name="node" as="element()"/>
+      <xsl:variable name="from" select="$node/ancestor::folder[property[lower-case(normalize-space(@key)) = 'template']][1]"/>
+      <xsl:choose>
+         <xsl:when test="empty($from) or not(f:validFolder($from))">
+            <xsl:sequence select="map { }"/>
+         </xsl:when>
+         <xsl:otherwise>
+            <!-- nearest first: the folders between the node and $from, then $from -->
+            <xsl:variable name="chain" select="reverse($node/ancestor::folder[exists(ancestor-or-self::folder intersect $from)])"/>
+            <xsl:sequence select="map:merge(for $f in $chain, $p in $f/property[normalize-space(@key) != '']
+                  return map { lower-case(normalize-space($p/@key)) : $p }, map { 'duplicates': 'use-first' })"/>
+         </xsl:otherwise>
+      </xsl:choose>
+   </xsl:function>
+
+   <!-- Whether the view takes its folders' properties: it holds no template grouping, and has no
+        "template" property of its own or the same one as its folders. -->
+   <xsl:function name="f:inherits" as="xs:boolean">
+      <xsl:param name="view" as="element()"/>
+      <xsl:param name="groupings" as="item()*"/>
+      <xsl:variable name="inherited" select="f:inherited($view)"/>
+      <xsl:variable name="own" select="$view/property[lower-case(normalize-space(@key)) = 'template'][1]/lower-case(normalize-space(@value))"/>
+      <xsl:sequence select="map:contains($inherited, 'template') and not($view//child/@archimateElement = $groupings)
+            and (empty($own) or $own = lower-case(normalize-space($inherited('template')/@value)))"/>
+   </xsl:function>
+
+   <!-- A view taking its folders' properties: each one it doesn't have (key case ignored) is added
+        after its own, in the plugin's copy. -->
+   <xsl:template match="element[@xsi:type = 'archimate:ArchimateDiagramModel'][ancestor::folder[property[lower-case(normalize-space(@key)) = 'template']]]" mode="inherit">
       <xsl:param name="groupings" tunnel="yes"/>
-      <xsl:variable name="from" select="ancestor::folder[property[lower-case(normalize-space(@key)) = 'template']][1]"/>
-      <xsl:copy>
-         <xsl:apply-templates select="@*" mode="inherit"/>
-         <!-- as Archi writes a view: its documentation, its properties, then its figures -->
-         <xsl:apply-templates select="node()[not(self::child or self::sourceConnection)]" mode="inherit"/>
-         <xsl:if test="not(.//child/@archimateElement = $groupings) and f:validFolder($from)">
-            <property key="template" value="{normalize-space($from/property[lower-case(normalize-space(@key)) = 'template'][1]/@value)}"/>
-         </xsl:if>
-         <xsl:apply-templates select="node()[self::child or self::sourceConnection]" mode="inherit"/>
-      </xsl:copy>
+      <xsl:choose>
+         <xsl:when test="f:inherits(., $groupings)">
+            <xsl:variable name="inherited" select="f:inherited(.)"/>
+            <xsl:variable name="ownKeys" select="property/lower-case(normalize-space(@key))"/>
+            <xsl:copy>
+               <xsl:apply-templates select="@*" mode="inherit"/>
+               <!-- as Archi writes a view: its documentation, its properties, then its figures -->
+               <xsl:apply-templates select="node()[not(self::child or self::sourceConnection)]" mode="inherit"/>
+               <!-- template first, then the others in the folders' order -->
+               <xsl:for-each select="(map:keys($inherited)[. = 'template'], sort(map:keys($inherited)[. != 'template'], (), function($k) { count($inherited($k)/preceding::*) }))[not(. = $ownKeys)]">
+                  <property key="{normalize-space($inherited(current())/@key)}" value="{$inherited(current())/@value}"/>
+               </xsl:for-each>
+               <xsl:apply-templates select="node()[self::child or self::sourceConnection]" mode="inherit"/>
+            </xsl:copy>
+         </xsl:when>
+         <xsl:otherwise>
+            <xsl:next-match/>
+         </xsl:otherwise>
+      </xsl:choose>
    </xsl:template>
    <xsl:template match="*[@id]" mode="clean">
       <xsl:param name="gone" tunnel="yes"/>

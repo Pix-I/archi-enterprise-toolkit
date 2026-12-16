@@ -74,6 +74,7 @@ public class TemplateViews extends PropertyTester {
             case "inTemplateProject" -> isTemplateProject(modelOf(receiver));
             case "templateGrouping" -> TemplateProperties.isTemplateGrouping(receiver);
             case "ruleCandidate" -> RuleProperties.isRuleCandidate(receiver);
+            case "templateTarget" -> TemplateKind.targetOf(receiver) != null;
             default -> false;
         };
     }

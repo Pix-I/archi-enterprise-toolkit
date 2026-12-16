@@ -34,6 +34,8 @@ public final class Features {
                 "Right-click a view or grouping in the template project (patterns.archimate) > Rule properties...: makes it a validation rule or edits one; Create new template view > Validation rule... starts a new one"),
         CREATE_TEMPLATE_VIEW("createTemplateView", "Create new template view", "Model",
                 "Right-click in the template project (patterns.archimate) in the model tree: a new technical pattern, application pattern, technology-stack or view template view"),
+        SET_TEMPLATE("setTemplate", "Template kind", "Model",
+                "Right-click a view, grouping or folder in the template project (patterns.archimate) > Template > (kind) or None; a new view or folder in a folder with a template gets its folders' properties"),
         TEMPLATE_PROPERTIES("templateProperties", "Template properties", "Model",
                 "Right-click a grouping in the template project (patterns.archimate) > Template properties...: a wizard making it a pattern or technology stack (template property and matching rules)"),
         GENERATE("generate", "Generate", "Model", "Archi Toolbox > Generate > (diagram type): creates a view of that type, built from the selected view by config/model/generate/, or empty"),

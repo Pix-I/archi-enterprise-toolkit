@@ -730,3 +730,10 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Broken validation rules skipped (model): a validation rule of the patterns model with a mistake (e.g. no `{source}`,
   an unknown severity, diagram type or element type) no longer stops the build: a configuration warning names the
   rule and the mistake, and the rule is left out of `rules.json` until it is fixed.
+* Template folder properties (model): a view in a folder of the patterns model with a `template` property takes all
+  of that folder's properties (and those of the folders in between, the nearest winning, its own always winning), not
+  only the kind; in Archi, a view or folder created in such a folder gets those properties written into its
+  Properties tab. See `patterns.md`.
+* Template menu (model): right-click a view, grouping or folder of the template project (`patterns.archimate`) >
+  Template > Technical pattern, Application pattern, Technology stack, View template or Validation rule sets its
+  `template` property (None removes it); the current kind is ticked, or marked "(from folder)" when inherited.
