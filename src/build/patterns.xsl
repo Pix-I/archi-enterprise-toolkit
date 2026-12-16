@@ -31,7 +31,10 @@
   patterns matches services against its name and documentation); it has no other rule.
   On a technical pattern view, one element
   must be named {source} and one {target}: they stand for the two ends of the relationship
-  the pattern is applied to. On a technology-stack view (or grouping), one element is named
+  the pattern is applied to. A pattern with several targets names them {target1}, {target2}...
+  instead (at least two, each once): it is written with <target key="target1" type="..."/>...,
+  its rules for one target with end="target1"... {source} may be drawn several times (each
+  figure with its own label); a target only once. On a technology-stack view (or grouping), one element is named
   {source} and none {target}; the matching rules are the view's (or grouping's) own
   properties besides "template" ({source}'s properties are copied onto the element it is
   applied to, not rules): "elementType" (a comma-separated list of
@@ -444,7 +447,8 @@
       <!-- the elements drawn in it -->
       <xsl:variable name="drawn" select="for $id in distinct-values($root//child/@archimateElement) return $model//element[@id = $id]"/>
       <xsl:variable name="sources" select="$drawn[normalize-space(@name) = '{source}']"/>
-      <xsl:variable name="targets" select="$drawn[normalize-space(@name) = '{target}']"/>
+      <!-- the targets: {target}, or {target1}, {target2}... (a technical pattern with several targets) -->
+      <xsl:variable name="targets" select="$drawn[matches(normalize-space(@name), '^\{target([1-9][0-9]*)?\}$')]"/>
       <xsl:variable name="templates" select="$owner/property[lower-case(normalize-space(@key)) = 'template']"/>
       <xsl:variable name="template" select="lower-case(normalize-space($templates[1]/@value))"/>
       <xsl:variable name="allowed" select="if ($scope = '') then ('technical-pattern', 'application-pattern', 'technology-stack', 'view', 'rule') else ('technical-pattern', 'application-pattern', 'technology-stack', 'rule')"/>
@@ -500,12 +504,33 @@
             </application-pattern>
          </xsl:when>
          <xsl:when test="$template = ('technical-pattern', 'pattern')">
-            <xsl:if test="count($sources) != 1 or count($targets) != 1">
-               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technical pattern) must have exactly one element named {source} and one named {target} (it has <xsl:value-of select="count($sources)"/> and <xsl:value-of select="count($targets)"/>).</xsl:with-param></xsl:call-template>
+            <!-- targets: one {target}, or {target1} to {targetN} (N at least 2), each once; their keys
+                 (target, target1, target2...) in order -->
+            <xsl:variable name="targetKeys" select="for $t in $targets return 'target' || replace(normalize-space($t/@name), '^\{target|\}$', '')"/>
+            <xsl:variable name="numbered" select="$targetKeys[. != 'target']"/>
+            <xsl:if test="count($sources) != 1">
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technical pattern) must have exactly one element named {source} (it has <xsl:value-of select="count($sources)"/>; one element can be drawn several times).</xsl:with-param></xsl:call-template>
             </xsl:if>
-            <xsl:if test="count($root//child[@archimateElement = $sources/@id]) > 1 or count($root//child[@archimateElement = $targets/@id]) > 1">
-               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> draws {source} or {target} more than once: draw each of them once.</xsl:with-param></xsl:call-template>
-            </xsl:if>
+            <xsl:choose>
+               <xsl:when test="empty($numbered)">
+                  <xsl:if test="count($targets) != 1">
+                     <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technical pattern) must have exactly one element named {target}, or {target1}, {target2}... for several targets (it has <xsl:value-of select="count($targets)"/>).</xsl:with-param></xsl:call-template>
+                  </xsl:if>
+               </xsl:when>
+               <xsl:when test="$targetKeys = 'target'">
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technical pattern) has {target} and numbered targets: name them {target1}, {target2}... only.</xsl:with-param></xsl:call-template>
+               </xsl:when>
+               <xsl:when test="count($numbered) = 1">
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technical pattern) has only {<xsl:value-of select="$numbered"/>}: name it {target}, or add {target2}.</xsl:with-param></xsl:call-template>
+               </xsl:when>
+               <xsl:when test="some $i in 1 to count($numbered) satisfies not(('target' || $i) = $numbered)">
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technical pattern): its targets must be {target1} to {target<xsl:value-of select="count($numbered)"/>}, each once (it has <xsl:value-of select="for $k in $numbered return '{' || $k || '}'" separator=", "/>).</xsl:with-param></xsl:call-template>
+               </xsl:when>
+            </xsl:choose>
+            <!-- {source} may be drawn several times (each figure with its own label); a target only once -->
+            <xsl:for-each select="$targets[count($root//child[@archimateElement = current()/@id]) > 1]">
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> draws <xsl:value-of select="normalize-space(@name)"/> more than once: draw each target once ({source} can be drawn several times).</xsl:with-param></xsl:call-template>
+            </xsl:for-each>
             <!-- matching rules (optional; Generate applies only patterns with some): the view's /
                  grouping's properties other than template: connectionType (relationship types,
                  comma-separated) and any other property the relationship itself must have (e.g.
@@ -537,7 +562,7 @@
             </xsl:variable>
             <pattern kind="technical" name="{$name}" view="{$view/@id}"
                   source="{substring-after($sources/@xsi:type, ':')}"
-                  target="{substring-after($targets/@xsi:type, ':')}">
+                  target="{substring-after(($targets[normalize-space(@name) = ('{target}', '{target1}')], $targets)[1]/@xsi:type, ':')}">
                <xsl:if test="$scope != ''">
                   <xsl:attribute name="scope" select="$scope"/>
                </xsl:if>
@@ -548,7 +573,20 @@
                   <xsl:variable name="key" select="normalize-space(@key)"/>
                   <xsl:variable name="end" select="lower-case(substring-before($key, '.'))"/>
                   <xsl:choose>
-                     <xsl:when test="$end = ('source', 'target') and normalize-space(substring-after($key, '.')) != ''">
+                     <xsl:when test="$end = 'source' and normalize-space(substring-after($key, '.')) != ''">
+                        <match end="{$end}" key="{normalize-space(substring-after($key, '.'))}" value="{normalize-space(@value)}"/>
+                     </xsl:when>
+                     <!-- target.<property>: for every target; target1.<property>...: for that one -->
+                     <xsl:when test="$end = 'target' and normalize-space(substring-after($key, '.')) != ''">
+                        <xsl:variable name="rule" select="."/>
+                        <xsl:for-each select="$targetKeys">
+                           <match end="{.}" key="{normalize-space(substring-after($key, '.'))}" value="{normalize-space($rule/@value)}"/>
+                        </xsl:for-each>
+                     </xsl:when>
+                     <xsl:when test="matches($end, '^target[1-9][0-9]*$') and normalize-space(substring-after($key, '.')) != ''">
+                        <xsl:if test="not($end = $targetKeys)">
+                           <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technical pattern): the rule "<xsl:value-of select="$key"/>" is for {<xsl:value-of select="$end"/>}, which the pattern doesn't have.</xsl:with-param></xsl:call-template>
+                        </xsl:if>
                         <match end="{$end}" key="{normalize-space(substring-after($key, '.'))}" value="{normalize-space(@value)}"/>
                      </xsl:when>
                      <xsl:otherwise>
@@ -561,17 +599,24 @@
                <xsl:for-each select="$sources/property[normalize-space(@key) != '' and normalize-space(@value) != '']">
                   <match end="source" key="{normalize-space(@key)}" value="{normalize-space(@value)}"/>
                </xsl:for-each>
-               <xsl:for-each select="$targets/property[normalize-space(@key) != '' and normalize-space(@value) != '']">
-                  <match end="target" key="{normalize-space(@key)}" value="{normalize-space(@value)}"/>
+               <xsl:for-each select="$targets">
+                  <xsl:variable name="key" select="'target' || replace(normalize-space(@name), '^\{target|\}$', '')"/>
+                  <xsl:for-each select="property[normalize-space(@key) != '' and normalize-space(@value) != '']">
+                     <match end="{$key}" key="{normalize-space(@key)}" value="{normalize-space(@value)}"/>
+                  </xsl:for-each>
                </xsl:for-each>
+               <!-- several targets: each with its key and type (target is then the first one's) -->
+               <xsl:if test="exists($numbered)">
+                  <xsl:for-each select="1 to count($numbered)">
+                     <xsl:variable name="t" select="$targets[normalize-space(@name) = '{target' || current() || '}'][1]"/>
+                     <target key="target{.}" type="{substring-after($t/@xsi:type, ':')}"/>
+                  </xsl:for-each>
+               </xsl:if>
             </pattern>
          </xsl:when>
          <xsl:otherwise>
             <xsl:if test="count($sources) != 1 or count($targets) != 0">
-               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technology stack) must have exactly one element named {source} and none named {target} (it has <xsl:value-of select="count($sources)"/> and <xsl:value-of select="count($targets)"/>).</xsl:with-param></xsl:call-template>
-            </xsl:if>
-            <xsl:if test="count($root//child[@archimateElement = $sources/@id]) > 1">
-               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> draws {source} more than once: draw it once.</xsl:with-param></xsl:call-template>
+               <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> (a technology stack) must have exactly one element named {source} (drawn once or more) and none named {target} (it has <xsl:value-of select="count($sources)"/> and <xsl:value-of select="count($targets)"/>).</xsl:with-param></xsl:call-template>
             </xsl:if>
             <!-- the matching rules are the view's / grouping's properties; {source}'s own properties
                  are not rules: they are copied onto each element the stack is applied to -->

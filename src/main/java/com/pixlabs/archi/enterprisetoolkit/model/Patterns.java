@@ -39,9 +39,27 @@ public final class Patterns {
     static final String CONFIG_NAME = "patterns.xml";
     static final String MODEL_NAME = "patterns.archimate";
 
-    /** A pattern: its view in the patterns model, and the element types of {source} and {target}. */
+    /**
+     * A pattern's target: key "target" for {target}, "target1", "target2"... for a pattern with
+     * several targets ({target1}, {target2}...), and its element type.
+     */
+    public record Target(String key, String type) {
+    }
+
+    /**
+     * A pattern: its view in the patterns model, the element type of {source}, and its targets:
+     * one ({target}: targetType) or several ({target1}, {target2}...: targets, targetType being
+     * the first one's). Several targets: the pattern is applied to as many relationships from one
+     * source, one to each target.
+     */
     public record Pattern(String name, String viewId, String sourceType, String targetType, String scopeId,
-            Set<String> relationships, List<EndRule> match) {
+            Set<String> relationships, List<EndRule> match, List<Target> targets) {
+
+        /** A pattern with one target ({target}). */
+        public Pattern(String name, String viewId, String sourceType, String targetType, String scopeId,
+                Set<String> relationships, List<EndRule> match) {
+            this(name, viewId, sourceType, targetType, scopeId, relationships, match, List.of(new Target("target", targetType)));
+        }
 
         /** A pattern made of a whole view. */
         public Pattern(String name, String viewId, String sourceType, String targetType) {
@@ -53,6 +71,11 @@ public final class Patterns {
             this(name, viewId, sourceType, targetType, scopeId, Set.of(), List.of());
         }
 
+        /** Whether it has several targets ({target1}, {target2}...). */
+        public boolean multi() {
+            return targets.size() > 1;
+        }
+
         /** How many matching rules it has (connectionType counts as one): Generate applies only patterns with some. */
         public int rules() {
             return (relationships == null || relationships.isEmpty() ? 0 : 1) + (match == null ? 0 : match.size());
@@ -62,23 +85,64 @@ public final class Patterns {
          * Whether the pattern fits the relationship: its ends have {source}'s and {target}'s
          * types, it is of one of the connectionType types (when given), and the relationship and
          * each end have the properties its rules ask for (case ignored, comma lists, access
-         * channel specifications).
+         * channel specifications). Never for a pattern with several targets: see {@link #assign}.
          */
         public boolean fits(IArchimateRelationship relationship) {
-            if(!relationship.getSource().eClass().getName().equals(sourceType) || !relationship.getTarget().eClass().getName().equals(targetType)) {
+            return !multi() && fits(relationship, targets.get(0), true);
+        }
+
+        /**
+         * Whether the relationship fits as the one to the target: the source's and the target's
+         * types, and with rules, the connectionType, the relationship's own rules and those of the
+         * source and of this target (another target's rules don't count).
+         */
+        public boolean fits(IArchimateRelationship relationship, Target target, boolean rules) {
+            if(!relationship.getSource().eClass().getName().equals(sourceType) || !relationship.getTarget().eClass().getName().equals(target.type())) {
                 return false;
+            }
+            if(!rules) {
+                return true;
             }
             if(relationships != null && !relationships.isEmpty() && !relationships.contains(relationship.eClass().getName())) {
                 return false;
             }
             for(EndRule rule : match == null ? List.<EndRule>of() : match) {
-                IArchimateConcept end = "target".equals(rule.end()) ? relationship.getTarget()
-                        : "relationship".equals(rule.end()) ? relationship : relationship.getSource();
-                if(!Channels.fitsRule(end.getProperties(), rule.key(), rule.value())) {
+                IArchimateConcept end = "source".equals(rule.end()) ? relationship.getSource()
+                        : "relationship".equals(rule.end()) ? relationship
+                        : rule.end().equals(target.key()) ? relationship.getTarget() : null;
+                if(end != null && !Channels.fitsRule(end.getProperties(), rule.key(), rule.value())) {
                     return false;
                 }
             }
             return true;
+        }
+
+        /**
+         * The relationships (all from one source) for each target, each relationship used once,
+         * or null when some target has none that fits. With rules, the matching rules count too
+         * (Generate); without, only the types (Apply pattern). The first fitting relationship is
+         * taken for each target, in the targets' order, trying others when the rest can't fit.
+         */
+        public java.util.Map<String, IArchimateRelationship> assign(List<IArchimateRelationship> fromSource, boolean rules) {
+            java.util.Map<String, IArchimateRelationship> chosen = new java.util.LinkedHashMap<>();
+            return assign(0, fromSource, rules, chosen) ? chosen : null;
+        }
+
+        private boolean assign(int index, List<IArchimateRelationship> candidates, boolean rules, java.util.Map<String, IArchimateRelationship> chosen) {
+            if(index == targets.size()) {
+                return true;
+            }
+            Target target = targets.get(index);
+            for(IArchimateRelationship relationship : candidates) {
+                if(!chosen.containsValue(relationship) && fits(relationship, target, rules)) {
+                    chosen.put(target.key(), relationship);
+                    if(assign(index + 1, candidates, rules, chosen)) {
+                        return true;
+                    }
+                    chosen.remove(target.key());
+                }
+            }
+            return false;
         }
     }
 
@@ -292,9 +356,19 @@ public final class Patterns {
                     rules.add(new EndRule(m.getAttribute("end"), m.getAttribute("key"), m.getAttribute("value")));
                 }
                 String relationships = pattern.getAttribute("relationships").strip();
+                // several targets: <target key="target1" type="..."/>...; one: the target attribute
+                List<Target> targets = new ArrayList<>();
+                NodeList listed = pattern.getElementsByTagName("target");
+                for(int j = 0; j < listed.getLength(); j++) {
+                    Element t = (Element)listed.item(j);
+                    targets.add(new Target(t.getAttribute("key"), t.getAttribute("type")));
+                }
+                if(targets.isEmpty()) {
+                    targets.add(new Target("target", pattern.getAttribute("target")));
+                }
                 result.add(new Pattern(pattern.getAttribute("name"), pattern.getAttribute("view"),
-                        pattern.getAttribute("source"), pattern.getAttribute("target"), pattern.getAttribute("scope"),
-                        relationships.isEmpty() ? Set.of() : Set.of(relationships.split("\\s+")), List.copyOf(rules)));
+                        pattern.getAttribute("source"), targets.get(0).type(), pattern.getAttribute("scope"),
+                        relationships.isEmpty() ? Set.of() : Set.of(relationships.split("\\s+")), List.copyOf(rules), List.copyOf(targets)));
             }
             return List.copyOf(result);
         }

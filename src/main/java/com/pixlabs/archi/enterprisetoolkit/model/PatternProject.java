@@ -146,6 +146,17 @@ public final class PatternProject {
         return drawn(root).stream().filter(e -> name.equals(String.valueOf(e.getName()).strip())).toList();
     }
 
+    /** How many figures of the element the template draws. */
+    static int figures(IDiagramModelContainer root, IArchimateElement element) {
+        int count = 0;
+        for(var it = root.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof com.archimatetool.model.IDiagramModelArchimateObject figure && figure.getArchimateElement() == element) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     /** The mistakes the build would skip the template for (empty: none found). */
     static List<String> problems(IProperties owner, IDiagramModelContainer root, String kind) {
         List<String> problems = new ArrayList<>();
@@ -171,11 +182,21 @@ public final class PatternProject {
             return problems;
         }
         int sources = named(root, "{source}").size();
-        int targets = named(root, "{target}").size();
+        List<IArchimateElement> targetElements = drawn(root).stream().filter(e -> TemplateViews.isTargetName(e.getName())).toList();
+        int targets = targetElements.size();
         switch(TemplateKind.normalize(kind)) {
             case TemplateViews.PATTERN, TemplateViews.LEGACY_PATTERN -> {
-                if(sources != 1 || targets != 1) {
-                    problems.add("needs one {source} and one {target} (has " + sources + " and " + targets + ")");
+                if(sources != 1) {
+                    problems.add("needs one {source} (has " + sources + ")");
+                }
+                String targetProblem = TemplateViews.targetProblem(targetElements.stream().map(IArchimateElement::getName).toList());
+                if(targetProblem != null) {
+                    problems.add(targetProblem);
+                }
+                for(IArchimateElement target : targetElements) {
+                    if(figures(root, target) > 1) {
+                        problems.add(String.valueOf(target.getName()).strip() + " is drawn more than once (only {source} can be)");
+                    }
                 }
             }
             case TemplateViews.APPLICATION_PATTERN -> {

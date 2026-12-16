@@ -41,7 +41,7 @@ final class TemplateProperties {
     }
 
     /** What the grouping's figures hold: how many {source} and {target} there are. */
-    record Ends(int sources, int targets, EClass sourceType) {
+    record Ends(int sources, int targets, EClass sourceType, List<String> targetNames) {
     }
 
     private TemplateProperties() {
@@ -64,8 +64,9 @@ final class TemplateProperties {
 
     /** The {source} and {target} drawn inside the grouping's figures (on every view). */
     static Ends ends(IGrouping grouping) {
-        int sources = 0;
-        int targets = 0;
+        // counted as elements: one element can be drawn several times ({source} with its own labels)
+        java.util.Set<com.archimatetool.model.IArchimateElement> sources = new java.util.LinkedHashSet<>();
+        java.util.Set<com.archimatetool.model.IArchimateElement> targets = new java.util.LinkedHashSet<>();
         EClass sourceType = null;
         IArchimateModel model = grouping.getArchimateModel();
         for(var it = model.eAllContents(); it.hasNext();) {
@@ -74,17 +75,18 @@ final class TemplateProperties {
                     if(inside.next() instanceof IDiagramModelArchimateObject child && child.getArchimateElement() != null) {
                         String name = String.valueOf(child.getArchimateElement().getName()).strip();
                         if(name.equals("{source}")) {
-                            sources++;
+                            sources.add(child.getArchimateElement());
                             sourceType = sourceType == null ? child.getArchimateElement().eClass() : sourceType;
                         }
-                        else if(name.equals("{target}")) {
-                            targets++;
+                        else if(TemplateViews.isTargetName(name)) {
+                            targets.add(child.getArchimateElement());
                         }
                     }
                 }
             }
         }
-        return new Ends(sources, targets, sourceType);
+        return new Ends(sources.size(), targets.size(), sourceType,
+                targets.stream().map(e -> String.valueOf(e.getName()).strip()).toList());
     }
 
     /** The rules the grouping has now, read both ways (as a stack and as a pattern). */

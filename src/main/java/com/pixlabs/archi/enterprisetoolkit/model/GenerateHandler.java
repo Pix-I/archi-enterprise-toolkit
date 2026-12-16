@@ -145,6 +145,12 @@ public class GenerateHandler extends AbstractHandler {
                     public Patterns.Pattern choosePattern(com.archimatetool.model.IArchimateRelationship relationship, List<Patterns.Pattern> fitting) {
                         return GenerateHandler.choosePattern(shell, TITLE + " " + type.name(), relationship, fitting);
                     }
+
+                    @Override
+                    public Patterns.Pattern choosePattern(com.archimatetool.model.IArchimateElement source, List<Patterns.Pattern> fitting,
+                            List<java.util.Map<String, com.archimatetool.model.IArchimateRelationship>> relationships) {
+                        return GenerateHandler.choosePattern(shell, TITLE + " " + type.name(), source, fitting, relationships);
+                    }
                 });
         }
         catch(java.util.concurrent.CancellationException ex) {
@@ -247,6 +253,24 @@ public class GenerateHandler extends AbstractHandler {
         int answer = new MessageDialog(shell, title, null, "Several patterns fit " + RuleFixes.label(relationship.getSource()) + " to "
                 + RuleFixes.label(relationship.getTarget()) + " (" + RuleFixes.type(relationship.eClass())
                 + "). Which one should be applied to it on the new view?", MessageDialog.QUESTION, best, buttons).open();
+        return answer >= 0 && answer < fitting.size() ? fitting.get(answer) : null;
+    }
+
+    /** Asks which pattern with several targets to apply to a source several fit (null: none); the one with the most rules is the default. */
+    static Patterns.Pattern choosePattern(Shell shell, String title, com.archimatetool.model.IArchimateElement source, List<Patterns.Pattern> fitting,
+            List<java.util.Map<String, com.archimatetool.model.IArchimateRelationship>> relationships) {
+        String[] buttons = new String[fitting.size() + 1];
+        StringBuilder which = new StringBuilder();
+        for(int i = 0; i < fitting.size(); i++) {
+            buttons[i] = fitting.get(i).name();
+            which.append("\n").append(fitting.get(i).name()).append(": to ").append(String.join(", ",
+                    relationships.get(i).values().stream().map(r -> RuleFixes.label(r.getTarget())).toList()));
+        }
+        buttons[fitting.size()] = "None";
+        int best = fitting.indexOf(ViewGenerator.mostRules(fitting));
+        int answer = new MessageDialog(shell, title, null, "Several patterns with several targets fit " + RuleFixes.label(source) + ":\n"
+                + which + "\n\nWhich one should be applied to it on the new view? (None: the patterns with one target are tried on its relationships.)",
+                MessageDialog.QUESTION, best, buttons).open();
         return answer >= 0 && answer < fitting.size() ? fitting.get(answer) : null;
     }
 

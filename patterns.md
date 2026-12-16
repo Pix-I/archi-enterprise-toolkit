@@ -167,16 +167,61 @@ The build stops with a message when:
 A template with a mistake doesn't stop the build: it prints a CONFIGURATION WARNING naming
 the template and the mistake, and leaves it out of the plugin until it is fixed. That is when:
 
-* a pattern view doesn't have exactly one `{source}` and one `{target}`, or draws one of
-  them twice;
-* a technology stack view doesn't have exactly one `{source}` and no `{target}`, draws
-  `{source}` twice, its `{source}` has no properties, or it has no matching rules (a
+* a pattern view doesn't have exactly one element named `{source}`, has no `{target}` (or
+  several), mixes `{target}` with numbered targets, has numbered targets that are not
+  `{target1}` to `{targetN}` (N at least 2) each once, or draws a target more than once
+  (`{source}` can be drawn several times, see [Several targets, and the source drawn
+  twice](#several-targets-and-the-source-drawn-twice));
+* a technology stack view doesn't have exactly one element named `{source}` and no
+  `{target}`, its `{source}` has no properties, or it has no matching rules (a
   technology stack in a folder with `template` = `technology-stack` still needs its own
   rules, or the folder's);
 * a view template has no `diagramType` property, one that is not a diagram type of
   `diagram-types.json`, a `{source}` or `{target}`, or shares its diagram type with
   another view template;
 * a validation rule has a mistake (see [rules.md](rules.md)).
+
+### Several targets, and the source drawn twice
+
+**Several targets.** A technical pattern can link one source to several targets at once: name
+them `{target1}`, `{target2}`... instead of `{target}` (each its own element, of its own type,
+drawn once). It is applied to as many relationships from one source, one to each target, e.g.
+an application component's flow to its database (`{target1}`, a Node) and to its message
+broker (`{target2}`, System Software), with a WAF in front of the database only.
+
+* `{target1}`, `{target1.cleanName}`, `{target2.<property>}`... work in names, documentation
+  and property values, as `{target}` does.
+* Matching rules: the properties of `{target1}` are rules for the relationship to `{target1}`;
+  on the view (or grouping), `target1.<property>` is a rule for that target only, and
+  `target.<property>` one for every target. `connectionType`, `source.<property>` and the
+  relationship's own rules (e.g. `protocol`) hold for each of the relationships.
+* Generate (`applyPatterns`) tries the patterns with several targets **first**: for each
+  source, the one whose every target has a relationship from it on the new view that fits
+  (the most targets first; when several with as many targets fit, it asks which, None
+  falling back to the others). The relationships a pattern takes are not matched again: the
+  **single-target patterns are then tried on the relationships left**, as before. A source
+  whose relationships don't cover every target of a pattern gets the single-target patterns
+  only.
+* Apply pattern by hand: select, for each source, a relationship to each target; they are
+  matched by type (the first that fits each target, in order). A relationship left over is
+  listed as not used; a source missing a target is skipped, saying which ones the pattern needs.
+* Technical patterns... lists such a pattern with its targets (`Node ({target1}), System
+  Software ({target2})`), and Apply template asks for each of them.
+
+**The source drawn twice.** A pattern (or technology stack) can draw `{source}` more than once:
+the same element, shown several times, each figure with **its own label** (Archi's Label tab,
+e.g. `${name} (front)` and `${name} (back)`), linked to different parts of the pattern. When it
+is applied:
+
+* the **first** `{source}` figure (top-most, then left-most) is the source's own figure: the
+  one already on the view (Generate, and Apply pattern when it is drawn there) is used, and
+  gets that figure's label unless it has one of its own; for a technology stack, the source's
+  figure moves there as before;
+* each **other** `{source}` figure is drawn as a new figure of the same element, with its own
+  label, and the template's connections from it go to it;
+* a relationship whose connection, on the template, starts from another `{source}` figure:
+  Generate takes its connection from the source's own figure off the new view (it is drawn
+  from the other figure instead), as when the pattern goes another way.
 
 A view or grouping whose `template` property is not `technical-pattern`,
 `application-pattern`, `technology-stack`, `view` (views only) or `rule` (or the older
@@ -355,7 +400,8 @@ it in the Models tree: **Create new template view**.
 * **Technical pattern...**: asks the name, the `{source}` type, the `{target}` type and the
   relationship between them (only the ones ArchiMate allows, Flow and Serving first). The
   new view has `template = technical-pattern`, `{source}` and `{target}` side by side and the
-  relationship: draw what goes between them.
+  relationship: draw what goes between them. For several targets, rename `{target}` to `{target1}` and
+  add `{target2}`...
 * **Application pattern...**: asks the name. The new view has `template =
   application-pattern`, a `{source}` application service (the service the pattern is
   suggested for) and documentation to replace with what the pattern is: Suggest application

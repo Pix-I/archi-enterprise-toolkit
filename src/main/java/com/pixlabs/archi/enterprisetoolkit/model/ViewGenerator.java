@@ -88,6 +88,15 @@ public final class ViewGenerator {
         default Patterns.Pattern choosePattern(IArchimateRelationship relationship, List<Patterns.Pattern> fitting) {
             return mostRules(fitting);
         }
+
+        /**
+         * Picks the pattern with several targets for a source several fit, each with its own
+         * relationships (null: none of them); by default the one with the most rules.
+         */
+        default Patterns.Pattern choosePattern(IArchimateElement source, List<Patterns.Pattern> fitting,
+                List<Map<String, IArchimateRelationship>> relationships) {
+            return mostRules(fitting);
+        }
     }
 
     /** The pattern with the most matching rules (the first of those on a tie). */
@@ -251,7 +260,13 @@ public final class ViewGenerator {
                             seen.add(c.getArchimateRelationship());
                         }
                     }
+                    // patterns with several targets first: for each source, the relationships from it
+                    // to all of a pattern's targets; the relationships they take are left out after
+                    Set<IArchimateRelationship> taken = applyMultiTargets(seen, ruled, apply, chooser);
                     for(IArchimateRelationship relationship : seen) {
+                        if(taken.contains(relationship)) {
+                            continue;
+                        }
                         List<Patterns.Pattern> fit = ruled.stream().filter(p -> p.fits(relationship)).toList();
                         Patterns.Pattern pattern = fit.isEmpty() ? null : fit.size() == 1 ? fit.get(0) : chooser.choosePattern(relationship, fit);
                         if(pattern != null) {
@@ -290,6 +305,65 @@ public final class ViewGenerator {
             return new Generated(view, removed, edits, created, reused, notes, missing, specialized, stacks, patterns);
         }
         return new Generated(view, removed);
+    }
+
+    /**
+     * Applies the patterns with several targets: for each source (in drawing order), the ones
+     * whose every target has a relationship from it on the view that fits; the most targets
+     * first, asking which one when several with as many fit (or none). A pattern takes its
+     * relationships: the next ones, and the single-target patterns, only see the others.
+     * Returns the relationships taken.
+     */
+    private static Set<IArchimateRelationship> applyMultiTargets(Set<IArchimateRelationship> seen, List<Patterns.Pattern> ruled, StackApply apply,
+            StackChooser chooser) throws Exception {
+        Set<IArchimateRelationship> taken = new java.util.HashSet<>();
+        List<Patterns.Pattern> multi = ruled.stream().filter(Patterns.Pattern::multi).toList();
+        if(multi.isEmpty()) {
+            return taken;
+        }
+        Map<IArchimateElement, List<IArchimateRelationship>> bySource = new java.util.LinkedHashMap<>();
+        for(IArchimateRelationship relationship : seen) {
+            if(relationship.getSource() instanceof IArchimateElement source) {
+                bySource.computeIfAbsent(source, k -> new ArrayList<>()).add(relationship);
+            }
+        }
+        for(Map.Entry<IArchimateElement, List<IArchimateRelationship>> group : bySource.entrySet()) {
+            List<IArchimateRelationship> left = new ArrayList<>(group.getValue());
+            Set<Patterns.Pattern> refused = new java.util.HashSet<>();
+            while(true) {
+                List<Patterns.Pattern> fit = new ArrayList<>();
+                List<Map<String, IArchimateRelationship>> found = new ArrayList<>();
+                for(Patterns.Pattern p : multi) {
+                    Map<String, IArchimateRelationship> chosen = refused.contains(p) ? null : p.assign(left, true);
+                    if(chosen != null) {
+                        fit.add(p);
+                        found.add(chosen);
+                    }
+                }
+                if(fit.isEmpty()) {
+                    break;
+                }
+                int most = fit.stream().mapToInt(p -> p.targets().size()).max().orElse(0);
+                List<Patterns.Pattern> top = new ArrayList<>();
+                List<Map<String, IArchimateRelationship>> topFound = new ArrayList<>();
+                for(int i = 0; i < fit.size(); i++) {
+                    if(fit.get(i).targets().size() == most) {
+                        top.add(fit.get(i));
+                        topFound.add(found.get(i));
+                    }
+                }
+                Patterns.Pattern pattern = top.size() == 1 ? top.get(0) : chooser.choosePattern(group.getKey(), top, topFound);
+                if(pattern == null) {
+                    refused.addAll(top); // None: not asked again for this source; fewer targets, then single ones
+                    continue;
+                }
+                Map<String, IArchimateRelationship> chosen = topFound.get(top.indexOf(pattern));
+                apply.applyPattern(group.getKey(), chosen, pattern, Patterns.root(pattern));
+                taken.addAll(chosen.values());
+                left.removeAll(chosen.values());
+            }
+        }
+        return taken;
     }
 
     /** The view properties listing what Generate applied. */

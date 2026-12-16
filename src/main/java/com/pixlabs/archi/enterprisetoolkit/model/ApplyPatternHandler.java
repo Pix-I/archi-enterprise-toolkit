@@ -55,7 +55,8 @@ public class ApplyPatternHandler extends AbstractHandler {
         List<IArchimateRelationship> relationships = new ArrayList<>(relationships(HandlerUtil.getCurrentSelection(event)));
         if(relationships.isEmpty()) {
             MessageDialog.openInformation(shell, TITLE, "Select the relationships to apply \"" + pattern.name()
-                    + "\" to (from " + RuleFixes.type(type(pattern.sourceType())) + " to " + RuleFixes.type(type(pattern.targetType())) + ").");
+                    + "\" to (from " + RuleFixes.type(type(pattern.sourceType())) + " to " + PatternApply.targetsText(pattern) + ")"
+                    + (pattern.multi() ? ": one from each source to each of its targets." : "."));
             return null;
         }
 

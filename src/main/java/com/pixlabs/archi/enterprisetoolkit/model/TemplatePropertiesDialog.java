@@ -242,14 +242,17 @@ final class TemplatePropertiesDialog extends TitleAreaDialog {
             return "The grouping holds no {source} yet: draw one inside it, or the build stops on this template.";
         }
         if(ends.sources() > 1) {
-            return "The grouping holds " + ends.sources() + " {source}: keep one, or the build stops on this template.";
+            return "The grouping holds " + ends.sources() + " elements named {source}: keep one (it can be drawn several times), or the build stops on this template.";
         }
         if(stack && ends.targets() > 0) {
             return "A technology stack has no {target}: remove it from the grouping, or choose Pattern.";
         }
-        if(!stack && ends.targets() != 1) {
-            return ends.targets() == 0 ? "A pattern needs a {target} inside the grouping, linked to {source}: draw one."
-                    : "The grouping holds " + ends.targets() + " {target}: keep one.";
+        if(!stack && ends.targets() == 0) {
+            return "A pattern needs a {target} (or {target1}, {target2}...) inside the grouping, linked to {source}: draw one.";
+        }
+        String targetProblem = stack ? null : TemplateViews.targetProblem(ends.targetNames());
+        if(targetProblem != null) {
+            return "The grouping's targets: " + targetProblem + ".";
         }
         return null;
     }

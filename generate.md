@@ -246,8 +246,13 @@ relationship itself such as `protocol`, on the pattern's view or grouping, see `
 pattern's elements are drawn and linked to the relationship's two ends, which stay where
 they are. When the pattern has no connection straight between `{source}` and `{target}`,
 the relationship's own connection is taken off the new view (not the model). When several
-fit a relationship, Generate asks which one to apply. Patterns without matching rules are
-never applied here. Leave it out (or `false`) to apply none.
+fit a relationship, Generate asks which one to apply. Patterns with **several targets**
+(`{target1}`, `{target2}`...) are tried first, on each source's relationships to all their
+targets; the single-target patterns are then tried on the relationships left. A pattern
+can draw `{source}` twice, each figure with its own label: the source's figure on the view is
+used for the first one, and a new figure of the source is drawn for each other one (see
+`patterns.md`, "Several targets, and the source drawn twice"). Patterns without matching rules
+are never applied here. Leave it out (or `false`) to apply none.
 
 ### Direct connections
 

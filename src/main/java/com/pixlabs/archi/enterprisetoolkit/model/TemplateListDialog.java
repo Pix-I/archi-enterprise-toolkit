@@ -63,10 +63,23 @@ final class TemplateListDialog extends Dialog {
      * One row: what it shows, and what it pastes; for a technology stack, the element types it
      * fits and its matching rules (what Import source element gives the new element).
      */
-    record Row(String[] cells, IDiagramModelContainer root, EClass sourceType, EClass targetType, List<EClass> types, List<Patterns.Match> rules) {
+    record Row(String[] cells, IDiagramModelContainer root, EClass sourceType, EClass targetType, List<EClass> types, List<Patterns.Match> rules,
+            java.util.LinkedHashMap<String, EClass> targets) {
+
+        Row(String[] cells, IDiagramModelContainer root, EClass sourceType, EClass targetType, List<EClass> types, List<Patterns.Match> rules) {
+            this(cells, root, sourceType, targetType, types, rules, targets(targetType));
+        }
 
         Row(String[] cells, IDiagramModelContainer root, EClass sourceType, EClass targetType) {
             this(cells, root, sourceType, targetType, sourceType == null ? List.of() : List.of(sourceType), List.of());
+        }
+
+        private static java.util.LinkedHashMap<String, EClass> targets(EClass targetType) {
+            java.util.LinkedHashMap<String, EClass> targets = new java.util.LinkedHashMap<>();
+            if(targetType != null) {
+                targets.put("target", targetType);
+            }
+            return targets;
         }
     }
 
@@ -99,8 +112,16 @@ final class TemplateListDialog extends Dialog {
         if(kind == Kind.PATTERNS) {
             for(Patterns.Pattern p : Patterns.get()) {
                 IDiagramModelContainer root = Patterns.root(p);
-                result.add(new Row(new String[] {p.name(), label(type(p.sourceType())), label(type(p.targetType())), adds(root)},
-                        root, type(p.sourceType()), type(p.targetType())));
+                // the targets: {target}, or {target1}, {target2}... each with its type
+                java.util.LinkedHashMap<String, EClass> targets = new java.util.LinkedHashMap<>();
+                for(Patterns.Target t : p.targets()) {
+                    targets.put(t.key(), type(t.type()));
+                }
+                String targetCell = p.multi() ? String.join(", ", p.targets().stream().map(t -> label(type(t.type())) + " ({" + t.key() + "})").toList())
+                        : label(type(p.targetType()));
+                EClass sourceType = type(p.sourceType());
+                result.add(new Row(new String[] {p.name(), label(sourceType), targetCell, adds(root)},
+                        root, sourceType, type(p.targetType()), sourceType == null ? List.of() : List.of(sourceType), List.of(), targets));
             }
         }
         else {
@@ -136,7 +157,7 @@ final class TemplateListDialog extends Dialog {
         for(var it = root.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null) {
                 String name = figure.getArchimateElement().getName() == null ? "" : figure.getArchimateElement().getName().strip();
-                if(!name.equals("{source}") && !name.equals("{target}") && !names.contains(name)) {
+                if(TemplateViews.endKey(name) == null && !names.contains(name)) {
                     names.add(name);
                 }
             }
@@ -374,18 +395,18 @@ final class TemplateListDialog extends Dialog {
             }
             IArchimateElement component = TemplateComponentDialog.ask(getShell(), row.cells()[0], candidates);
             if(component != null) {
-                paste(row, component, null);
+                paste(row, component, java.util.Map.of());
             }
             return;
         }
-        TemplateEndsDialog ends = new TemplateEndsDialog(getShell(), row.cells()[0], view, row.sourceType(), row.targetType());
+        TemplateEndsDialog ends = new TemplateEndsDialog(getShell(), row.cells()[0], view, row.sourceType(), row.targets());
         if(ends.open() != OK) {
             return;
         }
         IArchimateElement source = TemplatePaste.end(view.getArchimateModel(), row.sourceType(), ends.sourceName());
-        IArchimateElement target = row.targetType() == null ? null
-                : TemplatePaste.end(view.getArchimateModel(), row.targetType(), ends.targetName());
-        paste(row, source, target);
+        java.util.Map<String, IArchimateElement> targets = new java.util.LinkedHashMap<>();
+        row.targets().forEach((key, type) -> targets.put(key, TemplatePaste.end(view.getArchimateModel(), type, ends.targetNames().get(key))));
+        paste(row, source, targets);
     }
 
     /** Runs the paste as one undo step and says what it did. */
@@ -401,9 +422,9 @@ final class TemplateListDialog extends Dialog {
                 + "\n\nEdit > Undo removes it.");
     }
 
-    private void paste(Row row, IArchimateElement source, IArchimateElement target) {
+    private void paste(Row row, IArchimateElement source, java.util.Map<String, IArchimateElement> targets) {
         try {
-            run(TemplatePaste.plan(row.root(), view, source, target), row);
+            run(TemplatePaste.plan(row.root(), view, source, targets), row);
         }
         catch(java.util.concurrent.CancellationException ex) {
             // the user cancelled at a technology stack change: nothing pasted

@@ -780,3 +780,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `patterns-repository.json`), so one repository and one sign-in. Archi only reads the base and release branches and
   only pushes new branches starting with `branchPrefix`, so those branches can be protected on the git server; a
   push the server refuses (a protected branch, no right to create branches) is explained. See `patterns.md`.
+* Several targets and source drawn twice (model): a technical pattern can have several targets, `{target1}`,
+  `{target2}`... (each with its own type and matching rules, `target1.<property>`), applied to one relationship from
+  the source to each; Generate tries those patterns first, on each source's relationships, then the single-target
+  patterns on the relationships left; Apply pattern and Technical patterns... handle them too. A pattern or
+  technology stack can draw `{source}` several times, each figure with its own label: the source's figure is used
+  for the first, a new figure of the source is drawn for each other. See `patterns.md`.

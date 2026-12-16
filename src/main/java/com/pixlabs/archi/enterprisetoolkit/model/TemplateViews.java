@@ -215,10 +215,58 @@ public class TemplateViews extends PropertyTester {
     public static final String TARGET_FILL = "#C62828";
     public static final String END_FONT = "#FFFFFF";
 
-    /** Whether the figure is a template's {source} or {target}. */
+    /** A pattern's target: {target}, or {target1}, {target2}... for a pattern with several targets. */
+    private static final java.util.regex.Pattern TARGET_NAME = java.util.regex.Pattern.compile("\\{target(\\d*)\\}");
+
+    /**
+     * The end a template element's name stands for: "source" for {source}, "target" for
+     * {target}, "target1", "target2"... for {target1}, {target2}...; null for any other name.
+     */
+    public static String endKey(String name) {
+        String n = name == null ? "" : name.strip();
+        if(n.equals("{source}")) {
+            return "source";
+        }
+        java.util.regex.Matcher m = TARGET_NAME.matcher(n);
+        return m.matches() && !m.group(1).startsWith("0") ? "target" + m.group(1) : null;
+    }
+
+    /** Whether the name is {target}, {target1}, {target2}... */
+    public static boolean isTargetName(String name) {
+        String key = endKey(name);
+        return key != null && key.startsWith("target");
+    }
+
+    /**
+     * What is wrong with a technical pattern's targets, given the names of its target elements
+     * (one per element): null when it has one {target}, or {target1} to {targetN} (N at least 2)
+     * each once and no plain {target}.
+     */
+    public static String targetProblem(java.util.Collection<String> names) {
+        List<String> keys = names.stream().map(TemplateViews::endKey).toList();
+        long plain = keys.stream().filter("target"::equals).count();
+        List<String> numbered = keys.stream().filter(k -> k != null && !k.equals("target")).toList();
+        if(numbered.isEmpty()) {
+            return plain == 1 ? null : "needs one {target} (or {target1}, {target2}... for several targets); has " + plain;
+        }
+        if(plain > 0) {
+            return "has {target} and numbered targets: use {target1}, {target2}... only";
+        }
+        if(numbered.size() < 2) {
+            return "has only " + numbered.get(0).replace("target", "{target") + "}: name it {target}, or add {target2}";
+        }
+        for(int i = 1; i <= numbered.size(); i++) {
+            if(!numbered.contains("target" + i)) {
+                return "the numbered targets must be {target1} to {target" + numbered.size() + "}, each once";
+            }
+        }
+        return null;
+    }
+
+    /** Whether the figure is a template's {source} or one of its targets ({target}, {target1}...). */
     public static boolean isEnd(Object object) {
         return object instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null
-                && ("{source}".equals(figure.getArchimateElement().getName()) || "{target}".equals(figure.getArchimateElement().getName()));
+                && endKey(figure.getArchimateElement().getName()) != null;
     }
 
     /**
@@ -228,6 +276,11 @@ public class TemplateViews extends PropertyTester {
      * colours back. Null when the feature is off.
      */
     public static EditsCommand.Edit colourApplied(IDiagramModel view, IArchimateConcept source, IArchimateConcept target) {
+        return colourApplied(view, source, target == null ? List.of() : List.of(target));
+    }
+
+    /** As {@link #colourApplied(IDiagramModel, IArchimateConcept, IArchimateConcept)}, for several targets. */
+    public static EditsCommand.Edit colourApplied(IDiagramModel view, IArchimateConcept source, java.util.Collection<? extends IArchimateConcept> targets) {
         if(!Features.isEnabled(Features.Feature.COLOUR_APPLIED_ENDS)) {
             return null;
         }
@@ -236,7 +289,7 @@ public class TemplateViews extends PropertyTester {
             old.clear();
             for(var it = view.eAllContents(); it.hasNext();) {
                 if(it.next() instanceof IDiagramModelArchimateObject f && f.getArchimateElement() != null
-                        && (f.getArchimateElement() == source || f.getArchimateElement() == target)) {
+                        && (f.getArchimateElement() == source || targets.contains(f.getArchimateElement()))) {
                     old.put(f, new String[] {f.getFillColor(), f.getFontColor()});
                     f.setFillColor(f.getArchimateElement() == source ? SOURCE_FILL : TARGET_FILL);
                     f.setFontColor(END_FONT);
@@ -265,7 +318,8 @@ public class TemplateViews extends PropertyTester {
         b.view.setDocumentation("Technical pattern: Apply pattern adds what is drawn here between two linked elements, the {source} ("
                 + label(source) + ") and the {target} (" + label(target) + "). Draw what goes between them, "
                 + "keeping one {source} and one {target}; elements with fixed names are shared, a name holding {source} or "
-                + "{target} becomes one per pair (e.g. \"{source} gateway\").");
+                + "{target} becomes one per pair (e.g. \"{source} gateway\"). Several targets: rename {target} to {target1} and add "
+                + "{target2}...; {source} can be drawn more than once, each figure with its own label.");
         IArchimateElement s = b.element(source, "{source}");
         IArchimateElement t = b.element(target, "{target}");
         IDiagramModelArchimateObject fs = b.figure(b.view, s, 40, 40, 120, 55);

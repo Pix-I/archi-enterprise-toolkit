@@ -115,12 +115,31 @@ public final class PatternApply {
         PatternApply planner = new PatternApply(pattern, patternView, model);
         APPLYING.set("the pattern \"" + pattern.name() + "\"");
         planner.start();
-        for(IArchimateRelationship relationship : relationships) {
-            planner.apply(relationship);
-            EditsCommand.Edit colour = planner.view == null ? null
-                    : TemplateViews.colourApplied(planner.view, relationship.getSource(), relationship.getTarget());
-            if(colour != null) {
-                planner.edits.add(colour);
+        if(pattern.multi()) {
+            // several targets: the relationships from one source, one to each target (by type)
+            Map<IArchimateConcept, List<IArchimateRelationship>> bySource = new java.util.LinkedHashMap<>();
+            for(IArchimateRelationship relationship : relationships) {
+                bySource.computeIfAbsent(relationship.getSource(), k -> new ArrayList<>()).add(relationship);
+            }
+            for(Map.Entry<IArchimateConcept, List<IArchimateRelationship>> group : bySource.entrySet()) {
+                Map<String, IArchimateRelationship> chosen = pattern.assign(group.getValue(), false);
+                if(chosen == null) {
+                    planner.skipped.add(RuleFixes.label(group.getKey()) + ": the pattern needs a relationship from it to each of its targets ("
+                            + targetsText(pattern) + "); select one to each.");
+                    continue;
+                }
+                planner.apply(group.getKey(), chosen);
+                for(IArchimateRelationship left : group.getValue()) {
+                    if(!chosen.containsValue(left)) {
+                        planner.skipped.add(RuleFixes.label(left.getSource()) + " to " + RuleFixes.label(left.getTarget())
+                                + ": not used, the pattern's targets were already taken.");
+                    }
+                }
+            }
+        }
+        else {
+            for(IArchimateRelationship relationship : relationships) {
+                planner.apply(relationship);
             }
         }
         APPLYING.remove();
@@ -164,6 +183,15 @@ public final class PatternApply {
 
     // ---------------------------------------------------------------- one relationship
 
+    /** "Node (target1), Device (target2)": the targets' types, for messages. */
+    static String targetsText(Pattern pattern) {
+        List<String> parts = new ArrayList<>();
+        for(Patterns.Target t : pattern.targets()) {
+            parts.add(RuleFixes.type(type(t.type())) + (pattern.multi() ? " ({" + t.key() + "})" : ""));
+        }
+        return String.join(", ", parts);
+    }
+
     private void apply(IArchimateRelationship relationship) {
         IArchimateConcept source = relationship.getSource();
         IArchimateConcept target = relationship.getTarget();
@@ -173,7 +201,16 @@ public final class PatternApply {
                     + RuleFixes.type(type(pattern.targetType())) + ".");
             return;
         }
-        Ends ends = new Ends(name(source), name(target), (IProperties)source, (IProperties)target);
+        apply(source, Map.of("target", relationship));
+    }
+
+    /** Applies the pattern to the source and the relationships from it, one per target key. */
+    private void apply(IArchimateConcept source, Map<String, IArchimateRelationship> chosen) {
+        Map<String, IArchimateConcept> targets = new java.util.LinkedHashMap<>();
+        chosen.forEach((key, r) -> targets.put(key, r.getTarget()));
+        IArchimateConcept target = targets.getOrDefault("target", targets.get("target1"));
+        String what = RuleFixes.label(source) + " to " + String.join(", ", targets.values().stream().map(RuleFixes::label).toList());
+        Ends ends = pattern.multi() ? Ends.of(source, targets) : new Ends(name(source), name(target), (IProperties)source, (IProperties)target);
 
         // the elements: {source}, {target}, then the others (found by type and name, or added)
         Map<IArchimateConcept, IArchimateConcept> concepts = new HashMap<>();
@@ -184,11 +221,12 @@ public final class PatternApply {
                 IArchimateElement element = object.getArchimateElement();
                 String name = name(element);
                 // a pattern's {source} / {target} properties say which ends it fits: not copied
-                if(name.equals("{source}")) {
+                String end = TemplateViews.endKey(name);
+                if("source".equals(end)) {
                     concepts.put(element, source);
                 }
-                else if(name.equals("{target}")) {
-                    concepts.put(element, target);
+                else if(end != null && targets.containsKey(end)) {
+                    concepts.put(element, targets.get(end));
                 }
                 else {
                     String filled = ends.fill(element.getName());
@@ -242,13 +280,17 @@ public final class PatternApply {
                     found = add;
                     created.add(RuleFixes.label(from) + " " + RuleFixes.type(add.eClass()) + " " + RuleFixes.label(to));
                 }
-                else if(from == source && to == target) {
+                else if(from == source && targets.containsValue(to)) {
                     // the pattern's connection between {source} and {target}: its properties go on the real one
                     copyProperties(patternRelationship, found, ends, edits);
                 }
                 concepts.put(patternRelationship, found);
             }
         }
+
+        // {source} drawn more than once: the top-left figure is the source's figure (reused when the
+        // source is on the view already), each other one a figure of its own (with its own label)
+        extraSources = extraSources(patternView);
 
         // the view: below what is there, laid out as on the pattern view
         int[] box = box(patternView);
@@ -286,6 +328,10 @@ public final class PatternApply {
             }
         }
 
+        EditsCommand.Edit colour = view == null ? null : TemplateViews.colourApplied(view, source, targets.values());
+        if(colour != null) {
+            edits.add(colour);
+        }
         String line = what + ": ";
         line += created.isEmpty() ? "nothing new in the model" : "added " + String.join(", ", created);
         if(!reused.isEmpty()) {
@@ -300,11 +346,18 @@ public final class PatternApply {
         IDiagramModelObject there;
         if(object instanceof IDiagramModelArchimateObject archimate) {
             IArchimateElement element = (IArchimateElement)concepts.get(archimate.getArchimateElement());
-            there = drawn.get(element);
+            boolean extra = extraSources.contains(object);
+            there = extra ? null : drawn.get(element);
+            if(there != null && !extraSources.isEmpty() && there instanceof IDiagramModelArchimateObject own
+                    && object == firstSource(patternView)) {
+                labelFrom(archimate, own, edits);
+            }
             if(there == null) {
                 IDiagramModelArchimateObject copy = (IDiagramModelArchimateObject)copyLook(object, ends);
                 copy.setArchimateElement(element);
-                drawn.put(element, copy);
+                if(!extra) {
+                    drawn.put(element, copy);
+                }
                 there = add(copy, object, container, dx, dy, any);
             }
         }
@@ -335,6 +388,79 @@ public final class PatternApply {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /** The {source} figures of the template being applied other than its first one (see {@link #extraSources}). */
+    private Set<IDiagramModelObject> extraSources = Set.of();
+
+    /**
+     * The template's {source} figures but the first, top-left one (on the view: top-most, then
+     * left-most): {source} drawn several times shows the source several times, each figure
+     * with its own label; the first one is the source's own figure.
+     */
+    static Set<IDiagramModelObject> extraSources(IDiagramModelContainer template) {
+        List<IDiagramModelArchimateObject> figures = new ArrayList<>();
+        for(var it = template.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null
+                    && "source".equals(TemplateViews.endKey(figure.getArchimateElement().getName()))) {
+                figures.add(figure);
+            }
+        }
+        if(figures.size() < 2) {
+            return Set.of();
+        }
+        IDiagramModelArchimateObject first = firstSource(template);
+        Set<IDiagramModelObject> extra = new HashSet<>(figures);
+        extra.remove(first);
+        return extra;
+    }
+
+    static final String LABEL = "labelExpression";
+
+    /**
+     * {source} drawn several times on the template: the source's own figure gets the label of
+     * the template's first {source} figure, unless it has a label of its own. Done now (edits
+     * null) or as an edit.
+     */
+    static void labelFrom(IDiagramModelArchimateObject templateFigure, IDiagramModelArchimateObject figure, List<EditsCommand.Edit> edits) {
+        String label = templateFigure.getFeatures().getString(LABEL, "");
+        if(label.isBlank() || !figure.getFeatures().getString(LABEL, "").isBlank()) {
+            return;
+        }
+        if(edits == null) {
+            figure.getFeatures().putString(LABEL, label);
+        }
+        else {
+            edits.add(new EditsCommand.Edit(() -> figure.getFeatures().putString(LABEL, label), () -> figure.getFeatures().remove(LABEL)));
+        }
+    }
+
+    /** The template's first {source} figure: top-most, then left-most (on the view), or null. */
+    static IDiagramModelArchimateObject firstSource(IDiagramModelContainer template) {
+        IDiagramModelArchimateObject best = null;
+        int[] bestAt = null;
+        for(var it = template.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null
+                    && "source".equals(TemplateViews.endKey(figure.getArchimateElement().getName()))) {
+                int[] at = absolute(figure);
+                if(best == null || at[1] < bestAt[1] || at[1] == bestAt[1] && at[0] < bestAt[0]) {
+                    best = figure;
+                    bestAt = at;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** The figure's place on its view (its bounds are relative to what holds it). */
+    static int[] absolute(IDiagramModelObject figure) {
+        int x = 0;
+        int y = 0;
+        for(EObject o = figure; o instanceof IDiagramModelObject object; o = o.eContainer()) {
+            x += object.getBounds().getX();
+            y += object.getBounds().getY();
+        }
+        return new int[] {x, y};
+    }
 
     private record Added(IArchimateRelationship relationship, IArchimateConcept from, IArchimateConcept to) {
     }
@@ -430,28 +556,59 @@ public final class PatternApply {
      * when no property has it exactly). Without the element, or when it has no such
      * property, the placeholder is left as written.
      */
-    record Ends(String source, String target, IProperties sourceElement, IProperties targetElement) {
+    record Ends(String source, String target, IProperties sourceElement, IProperties targetElement, Map<String, IArchimateConcept> numbered) {
+
+        Ends(String source, String target, IProperties sourceElement, IProperties targetElement) {
+            this(source, target, sourceElement, targetElement, Map.of());
+        }
 
         Ends(String source, String target) {
             this(source, target, null, null);
         }
 
+        /** The ends of a pattern with several targets: {target1}, {target2}... are the given elements. */
+        static Ends of(IArchimateConcept source, Map<String, ? extends IArchimateConcept> targets) {
+            IArchimateConcept first = targets.get("target1");
+            return new Ends(name(source), first == null ? "" : name(first), (IProperties)source,
+                    first == null ? null : (IProperties)first, Map.copyOf(targets));
+        }
+
         /**
-         * Fills {source} and {target} (the ends' names), {source.cleanName} (the text in the
-         * name's brackets), {source.<property>}, and the same with a regex, e.g.
-         * {source:/^\(([A-Za-z]{4})/}. An unknown placeholder is left as written.
+         * Fills {source} and {target} (the ends' names), {target1}, {target2}... (a pattern with
+         * several targets), {source.cleanName} (the text in the name's brackets),
+         * {source.<property>}, and the same with a regex, e.g. {source:/^\(([A-Za-z]{4})/}. An
+         * unknown placeholder is left as written.
          */
         String fill(String text) {
             return com.pixlabs.archi.enterprisetoolkit.Placeholders.fill(text, '{', '}', this::resolve, null, null);
         }
 
+        private static final java.util.regex.Pattern END = java.util.regex.Pattern.compile("^(source|target[1-9][0-9]*|target)");
+
         private String resolve(String key) {
-            String end = key.startsWith("source") ? "source" : key.startsWith("target") ? "target" : null;
-            if(end == null) {
+            java.util.regex.Matcher m = END.matcher(key);
+            if(!m.find()) {
                 return null;
             }
-            String name = end.equals("source") ? source : target;
-            IProperties element = end.equals("source") ? sourceElement : targetElement;
+            String end = m.group(1);
+            String name;
+            IProperties element;
+            if(end.equals("source")) {
+                name = source;
+                element = sourceElement;
+            }
+            else if(end.equals("target")) {
+                name = target;
+                element = targetElement;
+            }
+            else {
+                IArchimateConcept concept = numbered == null ? null : numbered.get(end);
+                if(concept == null) {
+                    return null;
+                }
+                name = name(concept);
+                element = (IProperties)concept;
+            }
             String rest = key.substring(end.length());
             if(rest.isEmpty()) {
                 return name;

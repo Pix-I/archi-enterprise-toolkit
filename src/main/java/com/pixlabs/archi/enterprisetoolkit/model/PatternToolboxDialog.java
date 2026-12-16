@@ -280,11 +280,15 @@ public class PatternToolboxDialog extends Dialog {
             text.append("From its folder:\n");
             properties(text, new ArrayList<>(inherited.values()));
         }
-        for(String end : new String[] {"{source}", "{target}"}) {
-            for(IArchimateElement element : PatternProject.named(t.root(), end)) {
-                text.append('\n').append(end).append(" (").append(TemplateViews.label(element.eClass())).append("):\n");
-                properties(text, element.getProperties());
-            }
+        // the ends: {source} (how many times it is drawn when more than once), then {target} or {target1}, {target2}...
+        List<IArchimateElement> ends = new ArrayList<>(PatternProject.named(t.root(), "{source}"));
+        PatternProject.drawn(t.root()).stream().filter(e -> TemplateViews.isTargetName(e.getName()))
+                .sorted(java.util.Comparator.comparing(e -> String.valueOf(e.getName()).strip())).forEach(ends::add);
+        for(IArchimateElement element : ends) {
+            int figures = PatternProject.figures(t.root(), element);
+            text.append('\n').append(String.valueOf(element.getName()).strip()).append(" (").append(TemplateViews.label(element.eClass()))
+                    .append(figures > 1 ? ", drawn " + figures + " times" : "").append("):\n");
+            properties(text, element.getProperties());
         }
         String doc = t.owner() instanceof com.archimatetool.model.IDocumentable d ? d.getDocumentation() : null;
         documentation.set(doc == null || doc.isBlank() ? "*No documentation: describe the template (what it is for, how it works) "

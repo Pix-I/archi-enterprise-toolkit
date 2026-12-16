@@ -182,7 +182,7 @@ final class ApplicationPatternApply {
                     source = e;
                     concepts.put(e, service);
                 }
-                else if(!name(e).equals("{target}")) {
+                else if(!TemplateViews.isTargetName(name(e))) {
                     concepts.put(e, elementFor(e, ends, service, copy));
                 }
             }

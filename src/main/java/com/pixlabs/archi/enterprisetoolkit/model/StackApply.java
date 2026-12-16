@@ -101,11 +101,17 @@ final class StackApply {
     /** Applies the template to the element (drawn on the view). */
     void apply(IArchimateElement element, Stack stack, com.archimatetool.model.IDiagramModelContainer template) {
         PatternApply.APPLYING.set("the technology stack \"" + stack.name() + "\"");
-        if(paste(element, null, template, true)) {
+        if(paste(element, Map.of(), template, true)) {
             applied.add(stack.name() + " on \"" + name(element) + "\"");
             stackNames.add(stack.name());
         }
     }
+
+    /** The connections the patterns drew on the view (kept when a relationship's other connections leave it). */
+    private final List<IDiagramModelConnection> pasted = new ArrayList<>();
+
+    /** The template's {source} figures other than the first one: each drawn as a figure of its own. */
+    private java.util.Set<IDiagramModelObject> extraSources = java.util.Set.of();
 
     /** The patterns applied (Generate's applyPatterns), as "pattern on source to target". */
     final List<String> patterns = new ArrayList<>();
@@ -119,27 +125,55 @@ final class StackApply {
      * where they are).
      */
     void applyPattern(IArchimateRelationship relationship, Patterns.Pattern pattern, com.archimatetool.model.IDiagramModelContainer template) {
-        PatternApply.APPLYING.set("the pattern \"" + pattern.name() + "\"");
-        if(relationship.getSource() instanceof IArchimateElement source && relationship.getTarget() instanceof IArchimateElement target
-                && paste(source, target, template, false)) {
-            // the pattern goes another way (no connection drawn straight between {source} and
-            // {target}): the relationship's connection leaves the new view (not the model)
-            boolean direct = directLink(template);
-            int removed = direct ? 0 : removeConnections(relationship);
-            patternNames.add(pattern.name());
-            patterns.add(pattern.name() + " on \"" + name(source) + "\" to \"" + name(target) + "\""
-                    + (removed > 0 ? " (its direct connection taken off the view)" : ""));
+        if(relationship.getSource() instanceof IArchimateElement source) {
+            applyPattern(source, Map.of("target", relationship), pattern, template);
         }
     }
 
-    /** Whether the template draws a connection straight between {source} and {target} (either way). */
-    static boolean directLink(com.archimatetool.model.IDiagramModelContainer template) {
+    /**
+     * Applies the pattern to the source and the relationships from it, one per target key
+     * ("target", or "target1", "target2"... for a pattern with several targets), all ends drawn
+     * on the view.
+     */
+    void applyPattern(IArchimateElement source, Map<String, IArchimateRelationship> chosen, Patterns.Pattern pattern,
+            com.archimatetool.model.IDiagramModelContainer template) {
+        PatternApply.APPLYING.set("the pattern \"" + pattern.name() + "\"");
+        Map<String, IArchimateElement> targets = new java.util.LinkedHashMap<>();
+        for(Map.Entry<String, IArchimateRelationship> e : chosen.entrySet()) {
+            if(!(e.getValue().getTarget() instanceof IArchimateElement target)) {
+                return;
+            }
+            targets.put(e.getKey(), target);
+        }
+        if(paste(source, targets, template, false)) {
+            // the pattern goes another way to a target (no connection drawn straight between {source}
+            // and it): that relationship's connection leaves the new view (not the model)
+            int removed = 0;
+            for(Map.Entry<String, IArchimateRelationship> e : chosen.entrySet()) {
+                if(!directLink(template, e.getKey())) {
+                    removed += removeConnections(e.getValue());
+                }
+            }
+            patternNames.add(pattern.name());
+            patterns.add(pattern.name() + " on \"" + name(source) + "\" to "
+                    + String.join(", ", targets.values().stream().map(t -> "\"" + name(t) + "\"").toList())
+                    + (removed > 0 ? " (" + (removed == 1 ? "its direct connection" : removed + " direct connections") + " taken off the view)" : ""));
+        }
+    }
+
+    /**
+     * Whether the template draws a connection straight between {source}'s first figure (see
+     * {@link PatternApply#firstSource}) and the target with this key (either way): the
+     * relationship's connection on the view, from the source's figure, then stays.
+     */
+    static boolean directLink(com.archimatetool.model.IDiagramModelContainer template, String targetKey) {
+        IDiagramModelArchimateObject first = PatternApply.firstSource(template);
         for(var it = template.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IDiagramModelConnection c && c.getSource() instanceof IDiagramModelArchimateObject s
                     && c.getTarget() instanceof IDiagramModelArchimateObject t && s.getArchimateElement() != null && t.getArchimateElement() != null) {
-                String a = name(s.getArchimateElement());
-                String b = name(t.getArchimateElement());
-                if(a.equals("{source}") && b.equals("{target}") || a.equals("{target}") && b.equals("{source}")) {
+                String a = TemplateViews.endKey(s.getArchimateElement().getName());
+                String b = TemplateViews.endKey(t.getArchimateElement().getName());
+                if(s == first && targetKey.equals(b) || targetKey.equals(a) && t == first) {
                     return true;
                 }
             }
@@ -155,6 +189,8 @@ final class StackApply {
                 found.add(c);
             }
         }
+        // those the pattern just drew (from another {source} figure) stay
+        found.removeAll(pasted);
         for(IDiagramModelConnection c : found) {
             drop(c);
         }
@@ -180,31 +216,42 @@ final class StackApply {
      * with move, {source}'s own figure moves into the template's place for it (a stack),
      * otherwise the ends' figures stay and are linked to. False when an end isn't drawn.
      */
-    private boolean paste(IArchimateElement element, IArchimateElement target, com.archimatetool.model.IDiagramModelContainer template, boolean move) {
+    private boolean paste(IArchimateElement element, Map<String, IArchimateElement> targets, com.archimatetool.model.IDiagramModelContainer template, boolean move) {
         IDiagramModelArchimateObject figure = figureOf(element);
-        IDiagramModelArchimateObject targetOnView = target == null ? null : figureOf(target);
-        if(figure == null || target != null && targetOnView == null) {
+        if(figure == null) {
             return false;
         }
-        PatternApply.Ends ends = new PatternApply.Ends(name(element), target == null ? "" : name(target), element, target);
+        Map<String, IDiagramModelArchimateObject> targetsOnView = new HashMap<>();
+        for(Map.Entry<String, IArchimateElement> t : targets.entrySet()) {
+            IDiagramModelArchimateObject there = figureOf(t.getValue());
+            if(there == null) {
+                return false;
+            }
+            targetsOnView.put(t.getKey(), there);
+        }
+        IArchimateElement target = targets.getOrDefault("target", targets.get("target1"));
+        PatternApply.Ends ends = targets.size() > 1 || targets.containsKey("target1") ? PatternApply.Ends.of(element, targets)
+                : new PatternApply.Ends(name(element), target == null ? "" : name(target), element, target);
 
-        // the elements: {source} is the element ({target} the target), the others are found or added
+        // the elements: {source} is the element (the targets the targets), the others are found or added
         Map<IArchimateConcept, IArchimateConcept> concepts = new HashMap<>();
-        IDiagramModelArchimateObject sourceFigure = null;
-        IDiagramModelArchimateObject targetFigure = null;
+        // {source} drawn several times: the top-left figure is the element's own, the others figures of their own
+        IDiagramModelArchimateObject sourceFigure = PatternApply.firstSource(template);
+        extraSources = PatternApply.extraSources(template);
+        Map<IDiagramModelObject, IDiagramModelArchimateObject> targetFigures = new HashMap<>();
         for(var it = template.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IDiagramModelArchimateObject object && object.getArchimateElement() != null) {
                 IArchimateElement e = object.getArchimateElement();
-                if(name(e).equals("{source}")) {
-                    concepts.put(e, element);
-                    sourceFigure = object;
-                    if(target == null) { // a stack copies {source}'s properties; a pattern's only match
+                String end = TemplateViews.endKey(e.getName());
+                if("source".equals(end)) {
+                    if(!concepts.containsKey(e) && targets.isEmpty()) { // a stack copies {source}'s properties (once); a pattern's only match
                         PatternApply.copyProperties(e, element, ends, edits);
                     }
+                    concepts.put(e, element);
                 }
-                else if(target != null && name(e).equals("{target}")) {
-                    concepts.put(e, target);
-                    targetFigure = object;
+                else if(end != null && targets.containsKey(end)) {
+                    concepts.put(e, targets.get(end));
+                    targetFigures.put(object, targetsOnView.get(end));
                 }
                 else if(!concepts.containsKey(e)) {
                     concepts.put(e, elementFor(e, ends));
@@ -267,12 +314,12 @@ final class StackApply {
         rowBottom = Math.max(rowBottom, y + height);
 
         Map<IConnectable, IConnectable> objects = new HashMap<>();
-        Map<IDiagramModelObject, IDiagramModelArchimateObject> ends2 = new HashMap<>();
+        if(!extraSources.isEmpty() && sourceFigure != null) {
+            PatternApply.labelFrom(sourceFigure, figure, null);
+        }
+        Map<IDiagramModelObject, IDiagramModelArchimateObject> ends2 = new HashMap<>(targetFigures);
         if(!move && sourceFigure != null) {
             ends2.put(sourceFigure, figure);
-        }
-        if(targetFigure != null) {
-            ends2.put(targetFigure, targetOnView);
         }
         for(IDiagramModelObject child : template.getChildren()) {
             draw(child, view, dx, dy, concepts, objects, ends, move ? sourceFigure : null, figure, ends2);
@@ -300,10 +347,11 @@ final class StackApply {
                 else {
                     copy.connect(from, to);
                 }
+                pasted.add(copy);
             }
         }
         // the new view is not in the model yet: its figures are coloured straight away
-        EditsCommand.Edit colour = TemplateViews.colourApplied(view, element, target);
+        EditsCommand.Edit colour = TemplateViews.colourApplied(view, element, targets.values());
         if(colour != null) {
             colour.apply().run();
         }
@@ -333,7 +381,7 @@ final class StackApply {
         }
         else if(object instanceof IDiagramModelArchimateObject archimate) {
             IArchimateElement element = (IArchimateElement)concepts.get(archimate.getArchimateElement());
-            IDiagramModelArchimateObject already = archimate.getChildren().isEmpty() ? figureOf(element) : null;
+            IDiagramModelArchimateObject already = archimate.getChildren().isEmpty() && !extraSources.contains(object) ? figureOf(element) : null;
             if(already != null) {
                 there = already;
             }

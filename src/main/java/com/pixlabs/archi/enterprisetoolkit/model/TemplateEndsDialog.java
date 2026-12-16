@@ -21,7 +21,7 @@ import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IDiagramModelArchimateObject;
 
 /**
- * Asks which elements stand for {source} (and {target}) when a template is imported: a
+ * Asks which elements stand for {source} (and {target}, or {target1}, {target2}...) when a template is imported: a
  * list of the model's elements of the type (those on the view first), or a typed name for
  * a new one.
  */
@@ -30,26 +30,28 @@ final class TemplateEndsDialog extends Dialog {
     private final String template;
     private final IArchimateDiagramModel view;
     private final EClass sourceType;
-    private final EClass targetType;
+    /** The targets by key (target, or target1, target2...) and type; empty for a technology stack. */
+    private final java.util.Map<String, EClass> targetTypes;
     private Combo source;
-    private Combo target;
+    private final java.util.Map<String, Combo> targets = new java.util.LinkedHashMap<>();
     private String sourceName;
-    private String targetName;
+    private final java.util.Map<String, String> targetNames = new java.util.LinkedHashMap<>();
 
-    TemplateEndsDialog(Shell shell, String template, IArchimateDiagramModel view, EClass sourceType, EClass targetType) {
+    TemplateEndsDialog(Shell shell, String template, IArchimateDiagramModel view, EClass sourceType, java.util.Map<String, EClass> targetTypes) {
         super(shell);
         this.template = template;
         this.view = view;
         this.sourceType = sourceType;
-        this.targetType = targetType;
+        this.targetTypes = targetTypes;
     }
 
     String sourceName() {
         return sourceName;
     }
 
-    String targetName() {
-        return targetName;
+    /** The names given for the targets, by key. */
+    java.util.Map<String, String> targetNames() {
+        return targetNames;
     }
 
     @Override
@@ -66,9 +68,7 @@ final class TemplateEndsDialog extends Dialog {
         note.setText("Pick an element of the model, or type a name to create one.");
         note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1));
         source = combo(area, "{source} (" + TemplateListDialog.label(sourceType) + "):", sourceType);
-        if(targetType != null) {
-            target = combo(area, "{target} (" + TemplateListDialog.label(targetType) + "):", targetType);
-        }
+        targetTypes.forEach((key, type) -> targets.put(key, combo(area, "{" + key + "} (" + TemplateListDialog.label(type) + "):", type)));
         return area;
     }
 
@@ -115,14 +115,14 @@ final class TemplateEndsDialog extends Dialog {
 
     private void update() {
         if(getButton(IDialogConstants.OK_ID) != null) {
-            getButton(IDialogConstants.OK_ID).setEnabled(!source.getText().isBlank() && (target == null || !target.getText().isBlank()));
+            getButton(IDialogConstants.OK_ID).setEnabled(!source.getText().isBlank() && targets.values().stream().noneMatch(c -> c.getText().isBlank()));
         }
     }
 
     @Override
     protected void okPressed() {
         sourceName = source.getText().strip();
-        targetName = target == null ? null : target.getText().strip();
+        targets.forEach((key, combo) -> targetNames.put(key, combo.getText().strip()));
         super.okPressed();
     }
 }

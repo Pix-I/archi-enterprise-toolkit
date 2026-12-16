@@ -31,7 +31,7 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
  * view, as it is drawn on the template, below what the view holds (Patterns... and
  * Technology stacks... windows, Import):
  * <ul>
- * <li>{source} and {target} are the elements chosen for them: one of the model's elements
+ * <li>{source} and {target} ({target1}, {target2}... for several targets) are the elements chosen for them: one of the model's elements
  * of their type, or a new one with the typed name; their template properties are copied
  * onto it (added, or the value replaced when it differs);</li>
  * <li>the other elements are the model's element of the same type and (filled) name, or a
@@ -60,18 +60,21 @@ final class TemplatePaste {
     private final Map<List<Object>, IArchimateRelationship> createdLinks = new HashMap<>();
     private final Map<IArchimateElement, IArchimateElement> mapped = new HashMap<>();
     private final IArchimateElement source;
-    private final IArchimateElement target;
+    /** The targets by key (target, or target1, target2...); empty for a technology stack. */
+    private final Map<String, IArchimateElement> targets;
     /** Import template as is: nothing filled, {source} and {target} drawn as new copies. */
     private final boolean asIs;
 
-    private TemplatePaste(IArchimateDiagramModel view, IArchimateElement source, IArchimateElement target, boolean asIs) {
+    private TemplatePaste(IArchimateDiagramModel view, IArchimateElement source, Map<String, IArchimateElement> targets, boolean asIs) {
         this.view = view;
         this.model = view.getArchimateModel();
         this.source = source;
-        this.target = target;
+        this.targets = targets;
         this.asIs = asIs;
+        IArchimateElement target = targets.get("target");
         // as is, every placeholder is unknown, so left as written
         this.ends = asIs ? new PatternApply.Ends(null, null, null, null)
+                : target == null && !targets.isEmpty() ? PatternApply.Ends.of(source, targets)
                 : new PatternApply.Ends(name(source), target == null ? "" : name(target), source, target);
         for(var it = model.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IArchimateElement element) {
@@ -99,17 +102,24 @@ final class TemplatePaste {
 
     /** Pastes the template (root: its view or grouping) onto the view; target is null for a technology stack. */
     static Planned plan(IDiagramModelContainer root, IArchimateDiagramModel view, IArchimateElement source, IArchimateElement target) {
-        TemplatePaste paste = new TemplatePaste(view, source, target, false);
-        PatternApply.APPLYING.set((target == null ? "the technology stack \"" : "the pattern \"")
+        return plan(root, view, source, target == null ? Map.of() : Map.of("target", target));
+    }
+
+    /** As above, with the targets by key (target, or target1, target2...); empty for a technology stack. */
+    static Planned plan(IDiagramModelContainer root, IArchimateDiagramModel view, IArchimateElement source, Map<String, IArchimateElement> targets) {
+        TemplatePaste paste = new TemplatePaste(view, source, targets, false);
+        PatternApply.APPLYING.set((targets.isEmpty() ? "the technology stack \"" : "the pattern \"")
                 + (root instanceof com.archimatetool.model.INameable n ? n.getName() : "") + "\"");
         paste.addEnd(source);
-        if(target != null) {
-            paste.addEnd(target);
+        for(IArchimateElement target : new java.util.LinkedHashSet<>(targets.values())) {
+            if(target != source) {
+                paste.addEnd(target);
+            }
         }
         paste.copy(root);
         List<EditsCommand.Edit> all = new ArrayList<>(paste.edits);
         all.addAll(paste.viewEdits);
-        EditsCommand.Edit colour = TemplateViews.colourApplied(view, source, target);
+        EditsCommand.Edit colour = TemplateViews.colourApplied(view, source, targets.values());
         if(colour != null) {
             all.add(colour);
         }
@@ -123,7 +133,7 @@ final class TemplatePaste {
      * element of the same type and name, or a new one.
      */
     static Planned planAsIs(IDiagramModelContainer root, IArchimateDiagramModel view) {
-        TemplatePaste paste = new TemplatePaste(view, null, null, true);
+        TemplatePaste paste = new TemplatePaste(view, null, Map.of(), true);
         paste.copy(root);
         List<EditsCommand.Edit> all = new ArrayList<>(paste.edits);
         all.addAll(paste.viewEdits);
@@ -201,7 +211,7 @@ final class TemplatePaste {
                     if(relationship == null) {
                         relationship = add(a.getArchimateRelationship(), s, t);
                     }
-                    else if(target != null && s == source && t == target) {
+                    else if(!targets.isEmpty() && s == source && targets.containsValue(t)) {
                         // the pattern's connection between {source} and {target}: its properties go on the real one
                         PatternApply.copyProperties(a.getArchimateRelationship(), relationship, ends, edits);
                     }
@@ -255,12 +265,10 @@ final class TemplatePaste {
             edits.add(new EditsCommand.Edit(() -> folder.getElements().add(add), () -> folder.getElements().remove(add)));
             created.add(add.getName());
         }
-        else if(name.equals("{source}") || name.equals("{target}")) {
-            result = name.equals("{source}") ? source : target;
-            if(result == null) {
-                result = source;
-            }
-            else if(target == null && name.equals("{source}")) {
+        else if(TemplateViews.endKey(name) != null && ("source".equals(TemplateViews.endKey(name)) || targets.containsKey(TemplateViews.endKey(name)))) {
+            String end = TemplateViews.endKey(name);
+            result = end.equals("source") ? source : targets.get(end);
+            if(targets.isEmpty() && end.equals("source")) {
                 // a technology stack copies {source}'s properties; a pattern's only say which ends it fits
                 PatternApply.copyProperties(templateElement, result, ends, edits);
             }
