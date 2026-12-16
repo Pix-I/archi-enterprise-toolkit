@@ -141,8 +141,33 @@ public class TemplateViews extends PropertyTester {
         return PATTERN.equals(k) || LEGACY_PATTERN.equals(k);
     }
 
-    /** The value of the "template" property, or null. */
+    /**
+     * The value of the "template" property, or null. A view without one takes the one of the
+     * nearest folder holding it that has one, unless it holds template groupings (then only they
+     * count), as the build reads the patterns model.
+     */
     static String template(IProperties object) {
+        String own = ownTemplate(object);
+        if(own != null || !(object instanceof IArchimateDiagramModel view)) {
+            return own;
+        }
+        for(var it = view.eAllContents(); it.hasNext();) {
+            if(it.next() instanceof com.archimatetool.model.IDiagramModelArchimateObject figure && figure.getArchimateElement() instanceof IGrouping grouping
+                    && ownTemplate(grouping) != null) {
+                return null;
+            }
+        }
+        for(EObject at = view.eContainer(); at instanceof com.archimatetool.model.IFolder folder; at = folder.eContainer()) {
+            String inherited = ownTemplate(folder);
+            if(inherited != null) {
+                return inherited;
+            }
+        }
+        return null;
+    }
+
+    /** The value of the object's own "template" property, or null. */
+    static String ownTemplate(IProperties object) {
         for(IProperty property : object.getProperties()) {
             if("template".equalsIgnoreCase(String.valueOf(property.getKey()).strip())) {
                 return property.getValue();

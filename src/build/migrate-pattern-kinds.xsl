@@ -6,7 +6,7 @@
   config/model/patterns.json ($config) names and writes, as its result,
 
     model.path=<the model's file>
-    legacy.patterns=<how many views and groupings still have template = pattern>
+    legacy.patterns=<how many views, groupings and folders still have template = pattern>
 
   The build then turns those values into "technical-pattern" in the file itself (keeping a
   copy), and leaves the rest of the file as it is. Nothing is written when the model can't be
@@ -42,7 +42,7 @@
                if ($i = 1 and matches($parts[1], '^[A-Za-z]:$')) then $parts[1] else encode-for-uri($parts[$i]), '/')"/>
          <xsl:variable name="url" select="if (matches($file, '^(/|[A-Za-z]:[\\/])')) then 'file:' || (if (starts-with($file, '/')) then '' else '/') || $relative else resolve-uri($relative, $config)"/>
          <xsl:if test="doc-available($url)">
-            <xsl:variable name="legacy" select="doc($url)//(element[@xsi:type = ('archimate:ArchimateDiagramModel', 'archimate:Grouping')])
+            <xsl:variable name="legacy" select="doc($url)//(element[@xsi:type = ('archimate:ArchimateDiagramModel', 'archimate:Grouping')] | folder)
                   /property[lower-case(normalize-space(@key)) = 'template' and lower-case(normalize-space(@value)) = 'pattern']"/>
             <xsl:value-of select="'model.path=' || replace(replace(replace(replace($url, '^file:/+([A-Za-z]:)', '$1'), '^file:/*', '/'), '%20', ' '), '\\', '\\\\')"/>
             <xsl:text>&#10;</xsl:text>

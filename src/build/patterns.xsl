@@ -22,7 +22,9 @@
   "archimate.model" is an Archi model (.archimate), relative to the JSON file's folder
   (or absolute). Each ArchiMate view in it with a "template" property is a template, named
   after the view: "technical-pattern", "application-pattern", "technology-stack", "view" or
-  "rule". A view without the property is skipped (the build names it). "pattern" (what technical
+  "rule". A view without the property takes the one of the nearest folder holding it that has
+  it (unless it holds template groupings), written onto the view in the plugin's copy; one
+  without either is skipped (the build names it). "pattern" (what technical
   patterns were before 1.144.0) is still read as "technical-pattern": the build migrates the
   model's "pattern" values first (pom.xml, execution migrate-pattern-kinds).
   An application pattern is written with its documentation as text (Suggest application
@@ -143,11 +145,37 @@
       <xsl:for-each select="$raw//*[not(@id = $gone)][not(ancestor::*/@id = $gone)]/(@targetConnections | @profiles)[some $t in tokenize(.) satisfies not($t = $raw//@id) or $t = $gone]">
          <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: <xsl:value-of select="f:describe(..)"/> lists <xsl:value-of select="for $t in tokenize(.) return $t[not(. = $raw//@id) or . = $gone]" separator=", "/> in its <xsl:value-of select="local-name()"/>, which the model doesn't have: removed from the plugin's copy.</xsl:with-param></xsl:call-template>
       </xsl:for-each>
-      <xsl:variable name="model" as="document-node()">
+      <xsl:variable name="cleaned" as="document-node()">
          <xsl:document>
             <xsl:apply-templates select="$raw/node()" mode="clean">
                <xsl:with-param name="gone" select="$gone" tunnel="yes"/>
                <xsl:with-param name="ids" select="$raw//@id/string()" tunnel="yes"/>
+            </xsl:apply-templates>
+         </xsl:document>
+      </xsl:variable>
+
+      <!-- a folder's "template" property is the template of the views inside it (in its
+           subfolders too: the nearest folder with one counts) that have none of their own and
+           hold no template grouping; the plugin's copy gets it on each such view -->
+      <xsl:variable name="cleanedGroupings" select="$cleaned//element[@xsi:type = 'archimate:Grouping'][property[lower-case(normalize-space(@key)) = 'template']]/@id"/>
+      <xsl:for-each select="$cleaned//folder[property[lower-case(normalize-space(@key)) = 'template']]">
+         <xsl:variable name="folderName" select="normalize-space(@name)"/>
+         <xsl:variable name="values" select="property[lower-case(normalize-space(@key)) = 'template']"/>
+         <xsl:variable name="value" select="lower-case(normalize-space($values[1]/@value))"/>
+         <xsl:if test="count($values) != 1 or not($value = ('technical-pattern', 'application-pattern', 'technology-stack', 'view', 'rule', 'pattern'))">
+            <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the folder "<xsl:value-of select="$folderName"/>" needs one "template" property, "technical-pattern", "application-pattern", "technology-stack", "view" or "rule": the views inside it without their own take it (in Archi: select the folder, Properties tab, Properties). Remove the property for a folder of views that are not all templates of one kind.</xsl:with-param></xsl:call-template>
+         </xsl:if>
+         <xsl:variable name="folder" select="."/>
+         <xsl:variable name="inheriting" select=".//element[@xsi:type = 'archimate:ArchimateDiagramModel']
+               [not(property[lower-case(normalize-space(@key)) = 'template'])]
+               [ancestor::folder[property[lower-case(normalize-space(@key)) = 'template']][1] is $folder]
+               [not(.//child/@archimateElement = $cleanedGroupings)]"/>
+         <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the folder "<xsl:value-of select="$folderName"/>" gives template = <xsl:value-of select="$value"/> to <xsl:value-of select="count($inheriting)"/> view<xsl:value-of select="if (count($inheriting) = 1) then ' without its own' else 's without their own'"/><xsl:value-of select="if (exists($inheriting)) then ': ' || string-join(for $v in $inheriting return '&quot;' || normalize-space($v/@name) || '&quot;', ', ') else ''"/>.</xsl:with-param></xsl:call-template>
+      </xsl:for-each>
+      <xsl:variable name="model" as="document-node()">
+         <xsl:document>
+            <xsl:apply-templates select="$cleaned/node()" mode="inherit">
+               <xsl:with-param name="groupings" select="$cleanedGroupings" tunnel="yes"/>
             </xsl:apply-templates>
          </xsl:document>
       </xsl:variable>
@@ -265,6 +293,24 @@
    </xsl:function>
 
    <xsl:mode name="clean" on-no-match="shallow-copy"/>
+
+   <!-- A view without a "template" property, holding no template grouping, inside a folder with
+        one: the nearest such folder's property is copied onto it (first, before its others). -->
+   <xsl:mode name="inherit" on-no-match="shallow-copy"/>
+   <xsl:template match="element[@xsi:type = 'archimate:ArchimateDiagramModel'][not(property[lower-case(normalize-space(@key)) = 'template'])]
+         [ancestor::folder[property[lower-case(normalize-space(@key)) = 'template']]]" mode="inherit">
+      <xsl:param name="groupings" tunnel="yes"/>
+      <xsl:variable name="from" select="ancestor::folder[property[lower-case(normalize-space(@key)) = 'template']][1]"/>
+      <xsl:copy>
+         <xsl:apply-templates select="@*" mode="inherit"/>
+         <!-- as Archi writes a view: its documentation, its properties, then its figures -->
+         <xsl:apply-templates select="node()[not(self::child or self::sourceConnection)]" mode="inherit"/>
+         <xsl:if test="not(.//child/@archimateElement = $groupings)">
+            <property key="template" value="{normalize-space($from/property[lower-case(normalize-space(@key)) = 'template'][1]/@value)}"/>
+         </xsl:if>
+         <xsl:apply-templates select="node()[self::child or self::sourceConnection]" mode="inherit"/>
+      </xsl:copy>
+   </xsl:template>
    <xsl:template match="*[@id]" mode="clean">
       <xsl:param name="gone" tunnel="yes"/>
       <xsl:if test="not(@id = $gone)">

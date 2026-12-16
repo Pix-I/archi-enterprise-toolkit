@@ -713,3 +713,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   the service to the pattern and, with "Draw the pattern on the view" ticked, draws the pattern on the view: a new
   service is created (or the model's one of that name taken) and drawn first, the pattern's components realize it,
   and a service connected to it gets its components linked to them, all in one undo step. See `pattern-suggestions.md`.
+* Template folders (model): a folder of the patterns model's Views folder can have the `template` property
+  (`technical-pattern`, `application-pattern`, `technology-stack`, `view` or `rule`); every view inside it, in its
+  subfolders too, without a `template` property of its own takes that kind (the nearest such folder counts, a view's
+  own property wins). The build notes which views each folder gives its kind to and stops on an unknown value; Archi
+  Toolbox's template tools (Rule properties..., Create new template view's name check) read it the same way. See
+  `patterns.md`.

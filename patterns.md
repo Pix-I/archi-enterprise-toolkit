@@ -63,6 +63,16 @@ The templates still work; the model file itself is not changed, so fix it in Arc
 A view without a `template` property is skipped, so the patterns model can hold drafts and
 test views. The build names each view it skips.
 
+**A folder can give its views their kind.** Give a folder of the Views folder the `template`
+property (select the folder, Properties tab) and every view inside it, in its subfolders too,
+that has no `template` property of its own is a template of that kind: put the application
+patterns in a folder with `template` = `application-pattern` and new views drawn there need no
+property. The nearest folder with the property counts; a view's own property always wins; a
+view holding template groupings counts through its groupings only, as below. The build notes
+which views each folder gives its kind to, stops when a folder's value is not one of the five
+kinds, and puts the property on each such view in the plugin's copy of the model (the model
+file is not changed). Keep drafts in a folder without the property.
+
 **Several patterns or stacks on one view: groupings.** Draw each one inside a Grouping
 element (Other folder) and give the grouping the `template` property (`technical-pattern`,
 `application-pattern` or `technology-stack`; select the grouping, Properties tab). Each such grouping is then a
