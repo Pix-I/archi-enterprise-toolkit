@@ -103,11 +103,15 @@ final class StackApply {
         PatternApply.APPLYING.set("the technology stack \"" + stack.name() + "\"");
         if(paste(element, null, template, true)) {
             applied.add(stack.name() + " on \"" + name(element) + "\"");
+            stackNames.add(stack.name());
         }
     }
 
     /** The patterns applied (Generate's applyPatterns), as "pattern on source to target". */
     final List<String> patterns = new ArrayList<>();
+    /** The names of the technology stacks and patterns applied, each once, in order. */
+    final java.util.Set<String> stackNames = new java.util.LinkedHashSet<>();
+    final java.util.Set<String> patternNames = new java.util.LinkedHashSet<>();
 
     /**
      * Applies the pattern to the relationship, both ends drawn on the view: its other elements
@@ -122,6 +126,7 @@ final class StackApply {
             // {target}): the relationship's connection leaves the new view (not the model)
             boolean direct = directLink(template);
             int removed = direct ? 0 : removeConnections(relationship);
+            patternNames.add(pattern.name());
             patterns.add(pattern.name() + " on \"" + name(source) + "\" to \"" + name(target) + "\""
                     + (removed > 0 ? " (its direct connection taken off the view)" : ""));
         }

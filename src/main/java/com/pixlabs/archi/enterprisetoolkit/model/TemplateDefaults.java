@@ -23,8 +23,8 @@ import com.pixlabs.archi.enterprisetoolkit.Features;
  * In the template project (patterns.archimate): a view or folder created (or pasted, or moved)
  * in a folder with a "template" property, or inside one, gets the properties it takes from its
  * folders ({@link TemplateKind#inherited}), so they show in its Properties tab: each one it
- * doesn't have yet (key case ignored). One with its own "template" property is left as it is;
- * existing values are never changed.
+ * doesn't have yet (key case ignored), and a view status = new. One with its own "template"
+ * property is left as it is; existing values are never changed.
  */
 public final class TemplateDefaults {
 
@@ -84,11 +84,17 @@ public final class TemplateDefaults {
         Set<String> present = new HashSet<>();
         target.getProperties().forEach(p -> present.add(TemplateKind.normalize(p.getKey())));
         boolean any = false;
-        for(Map.Entry<String, IProperty> entry : TemplateKind.inherited((EObject)object).entrySet()) {
+        Map<String, IProperty> inherited = TemplateKind.inherited((EObject)object);
+        for(Map.Entry<String, IProperty> entry : inherited.entrySet()) {
             if(present.add(entry.getKey())) {
                 target.getProperties().add(IArchimateFactory.eINSTANCE.createProperty(entry.getValue().getKey(), entry.getValue().getValue()));
                 any = true;
             }
+        }
+        // a new template view starts as new (folders don't have a status)
+        if(object instanceof IArchimateDiagramModel && !inherited.isEmpty() && present.add(TemplateStatus.KEY)) {
+            target.getProperties().add(IArchimateFactory.eINSTANCE.createProperty(TemplateStatus.KEY, TemplateStatus.NEW));
+            any = true;
         }
         return any;
     }

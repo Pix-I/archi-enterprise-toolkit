@@ -103,6 +103,9 @@ final class TemplateProperties {
                 continue;
             }
             String lower = key.toLowerCase(Locale.ROOT);
+            if(TemplateStatus.isKey(key)) {
+                continue; // the status is not a rule
+            }
             if(lower.equals(TEMPLATE.toLowerCase(Locale.ROOT))) {
                 kind = kind == null ? value.toLowerCase(Locale.ROOT) : kind;
             }
@@ -157,6 +160,16 @@ final class TemplateProperties {
         List<IProperty> newProperties = new ArrayList<>();
         for(String[] p : properties) {
             newProperties.add(com.archimatetool.model.IArchimateFactory.eINSTANCE.createProperty(p[0], p[1]));
+        }
+        // the status stays, just after template
+        for(IProperty old : oldProperties) {
+            if(TemplateStatus.isKey(old.getKey()) && newProperties.stream().noneMatch(p -> TemplateStatus.isKey(p.getKey()))) {
+                int at = 0;
+                while(at < newProperties.size() && !TEMPLATE.equalsIgnoreCase(String.valueOf(newProperties.get(at).getKey()).strip())) {
+                    at++;
+                }
+                newProperties.add(Math.min(at + 1, newProperties.size()), com.archimatetool.model.IArchimateFactory.eINSTANCE.createProperty(old.getKey(), old.getValue()));
+            }
         }
         List<EditsCommand.Edit> edits = new ArrayList<>();
         if(!String.valueOf(oldName).equals(name)) {

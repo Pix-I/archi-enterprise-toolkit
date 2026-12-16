@@ -741,3 +741,18 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   matching rules, a pattern without its `{source}` or `{target}`, a view template with an unknown diagram type...) no
   longer stops the build: a configuration warning names it and the mistake, and it is left out of the plugin until
   it is fixed, as broken validation rules are.
+* Template status (model): a template of the patterns project can have a `status` (invalid, new, ready for review,
+  validated, published), set with right-click > Template status; invalid and new templates are not built into the
+  plugin, no status counts as published, new template views start as new, and the status is never a matching rule.
+  See `patterns.md`.
+* Archi Pattern Toolbox (model): a menu next to Archi Toolbox to view and manage the patterns project: Patterns by
+  status... (templates by status, kind and text with their picture, properties, `{source}`/`{target}` properties and
+  the problems the build would skip them for; Set status, Mark problems invalid, Open view), Ongoing requests...,
+  Request new pattern / technology stack and Open patterns project. See `patterns.md`.
+* Applied patterns on generated views (model): a view made by Generate lists the patterns and technology stacks it
+  applied in its properties ("Applied patterns", "Applied technology stacks"). See `generate.md`.
+* Pattern requests (model): Archi Toolbox > Request new pattern / technology stack draws a view with the template's
+  properties, its starting content and short notes on what to fill in; right-click it > Submit pattern request...
+  pushes it (as its own .archimate file with a request.json) to a new branch of the git repository of
+  `config/connectors/pattern-requests.json`; Archi Pattern Toolbox > Ongoing requests... lists the request branches
+  and opens them. See `patterns.md`.

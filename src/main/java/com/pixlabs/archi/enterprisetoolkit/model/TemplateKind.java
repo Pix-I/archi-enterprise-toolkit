@@ -109,7 +109,7 @@ public final class TemplateKind {
             Map<String, IProperty> own = new LinkedHashMap<>(); // the first of a key in a folder counts
             for(IProperty property : chain.get(i).getProperties()) {
                 String key = normalize(property.getKey());
-                if(!key.isEmpty()) {
+                if(!key.isEmpty() && !TemplateStatus.isKey(key)) { // the status is never passed on
                     own.putIfAbsent(key, property);
                 }
             }

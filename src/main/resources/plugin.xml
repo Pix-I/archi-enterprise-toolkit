@@ -187,6 +187,36 @@
                optional="true"/>
       </command>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.setTemplateStatus"
+            name="%setTemplateStatus.label">
+         <!-- The status; absent means None (removes the "status" property) -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.setTemplateStatus.status"
+               name="Status"
+               optional="true"/>
+      </command>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+            name="%requestPattern.label">
+         <!-- technical-pattern, application-pattern or technology-stack -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind"
+               name="Kind"
+               optional="false"/>
+      </command>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.submitPatternRequest"
+            name="%submitPatternRequest.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+            name="%patternToolbox.label">
+         <!-- status (Patterns by status), requests (Ongoing requests) or open (Open patterns project) -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action"
+               name="Action"
+               optional="true"/>
+      </command>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.setTemplate"
             name="%setTemplate.label">
          <!-- The kind of template; absent means None (removes the "template" property) -->
@@ -224,12 +254,14 @@
       <!-- Model: "inTemplateProject" is true for what belongs to a model saved as patterns.archimate,
            "templateGrouping" for a grouping of it that is not a validation rule (on a view or in the model tree),
            "ruleCandidate" for a view or grouping of it that is a validation rule or no template yet,
-           "templateTarget" for a view, grouping or folder (of the Views folder) of it -->
+           "templateTarget" for a view, grouping or folder (of the Views folder) of it,
+           "templateStatusTarget" for a view or grouping of it,
+           "patternRequest" for a pattern request view (any model) -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.templateProject"
             type="java.lang.Object"
             namespace="com.pixlabs.archi.enterprisetoolkit"
-            properties="inTemplateProject,templateGrouping,ruleCandidate,templateTarget"
+            properties="inTemplateProject,templateGrouping,ruleCandidate,templateTarget,templateStatusTarget,patternRequest"
             class="com.pixlabs.archi.enterprisetoolkit.model.TemplateViews"/>
       <!-- Model: "isView" is true for views (in the model tree, or a view's background), for Set diagram type -->
       <propertyTester
@@ -438,6 +470,19 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setStatus"
             class="com.pixlabs.archi.enterprisetoolkit.model.SetStatusHandler"/>
+      <!-- Model: Template status, Request new pattern, Submit pattern request, Archi Pattern Toolbox -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.setTemplateStatus"
+            class="com.pixlabs.archi.enterprisetoolkit.model.SetTemplateStatusHandler"/>
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+            class="com.pixlabs.archi.enterprisetoolkit.model.RequestPatternHandler"/>
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.submitPatternRequest"
+            class="com.pixlabs.archi.enterprisetoolkit.model.SubmitPatternRequestHandler"/>
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+            class="com.pixlabs.archi.enterprisetoolkit.model.PatternToolboxHandler"/>
       <!-- Model: Template > (kind), in the template project -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setTemplate"
@@ -529,6 +574,32 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patterns" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Request new pattern / technology stack: a view in the selected model asking for one, with notes -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.requestPattern.top"
+                  label="%requestPattern.label">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
+               </visibleWhen>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.pattern"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="technical-pattern"/>
+               </command>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.applicationPattern"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="application-pattern"/>
+               </command>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.stack"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="technology-stack"/>
+               </command>
+            </menu>
             <!-- Suggest application patterns: the application patterns closest to the selected (or the model's) application services -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
@@ -570,6 +641,67 @@
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="repairModel" forcePluginActivation="true"/>
                </visibleWhen>
+            </command>
+         </menu>
+      </menuContribution>
+
+      <!-- Top-level menu next to Archi Toolbox: Archi Pattern Toolbox, to view and manage the patterns project -->
+      <menuContribution
+            allPopups="false"
+            locationURI="menu:org.eclipse.ui.main.menu?after=com.pixlabs.archi.enterprisetoolkit.menu">
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.patternMenu"
+               label="%patternToolbox.menu">
+            <visibleWhen checkEnabled="false">
+               <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternToolbox" forcePluginActivation="true"/>
+            </visibleWhen>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+                  label="%patternToolbox.status"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="status"/>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+                  label="%patternToolbox.requests"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="requests"/>
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Request new pattern / technology stack: a view in the selected model asking for one, with notes -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.requestPattern.patternMenu"
+                  label="%requestPattern.label">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
+               </visibleWhen>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.pattern"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="technical-pattern"/>
+               </command>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.applicationPattern"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="application-pattern"/>
+               </command>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.stack"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="technology-stack"/>
+               </command>
+            </menu>
+            <separator name="project" visible="true"/>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+                  label="%patternToolbox.open"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="open"/>
             </command>
          </menu>
       </menuContribution>
@@ -641,6 +773,41 @@
                   id="com.pixlabs.archi.enterprisetoolkit.setTemplate.tree.items"
                   class="com.pixlabs.archi.enterprisetoolkit.model.TemplateMenuItems"/>
          </menu>
+         <!-- Template status > (status): views and groupings of the template project -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setTemplateStatus.tree"
+               label="%setTemplateStatus.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setTemplate" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.templateStatusTarget" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setTemplateStatus.tree.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.TemplateStatusMenuItems"/>
+         </menu>
+         <!-- Submit pattern request: a pattern request view (any model) -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.submitPatternRequest"
+               label="%submitPatternRequest.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.patternRequest" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
          <!-- Set diagram type: on views (config/model/diagram-types.json) -->
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.tree"
@@ -829,6 +996,41 @@
                   id="com.pixlabs.archi.enterprisetoolkit.setTemplate.diagram.items"
                   class="com.pixlabs.archi.enterprisetoolkit.model.TemplateMenuItems"/>
          </menu>
+         <!-- Template status > (status): views and groupings of the template project -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setTemplateStatus.diagram"
+               label="%setTemplateStatus.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setTemplate" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.templateStatusTarget" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setTemplateStatus.diagram.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.TemplateStatusMenuItems"/>
+         </menu>
+         <!-- Submit pattern request: a pattern request view (any model) -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.submitPatternRequest"
+               label="%submitPatternRequest.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.patternRequest" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
          <!-- Set diagram type: on views (config/model/diagram-types.json) -->
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.diagram"
@@ -1184,6 +1386,32 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeImages" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Request new pattern / technology stack: a view in the selected model asking for one, with notes -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.requestPattern.diagram"
+                  label="%requestPattern.label">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
+               </visibleWhen>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.pattern"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="technical-pattern"/>
+               </command>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.applicationPattern"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="application-pattern"/>
+               </command>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.stack"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="technology-stack"/>
+               </command>
+            </menu>
             <!-- Suggest application patterns: the application patterns closest to the selected (or the model's) application services -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
@@ -1423,6 +1651,32 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeImages" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Request new pattern / technology stack: a view in the selected model asking for one, with notes -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.requestPattern.tree"
+                  label="%requestPattern.label">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
+               </visibleWhen>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.pattern"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="technical-pattern"/>
+               </command>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.applicationPattern"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="application-pattern"/>
+               </command>
+               <command
+                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
+                     label="%requestPattern.stack"
+                     style="push">
+                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="technology-stack"/>
+               </command>
+            </menu>
             <!-- Suggest application patterns: the application patterns closest to the selected (or the model's) application services -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"

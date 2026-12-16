@@ -162,6 +162,9 @@ public final class ViewGenerator {
             }
             removed = filter(view, generation, selected);
             IArchimateModel model = source.getArchimateModel();
+            // the names of what was applied, written onto the new view's properties
+            java.util.Set<String> appliedPatterns = new java.util.LinkedHashSet<>();
+            java.util.Set<String> appliedStacks = new java.util.LinkedHashSet<>();
             // the elements copied from the source view (before connect adds others)
             Set<IArchimateElement> copied = new LinkedHashSet<>();
             for(var it = view.eAllContents(); it.hasNext();) {
@@ -198,6 +201,7 @@ public final class ViewGenerator {
                 connector.setOnLinked(generation.setOnLinked());
                 edits.addAll(connector.edits);
                 notes.addAll(connector.notes);
+                appliedPatterns.addAll(connector.patternNames);
                 created = connector.created;
                 reused = connector.reused;
             }
@@ -224,6 +228,7 @@ public final class ViewGenerator {
                 created = new ArrayList<>(created);
                 created.addAll(apply.created);
                 stacks = apply.applied;
+                appliedStacks.addAll(apply.stackNames);
             }
             // then the patterns with matching rules, on the relationships drawn on the new view
             if(generation.patterns() && model != null) {
@@ -279,10 +284,40 @@ public final class ViewGenerator {
                     }
                 }
                 patterns = apply.patterns;
+                appliedPatterns.addAll(apply.patternNames);
             }
+            edits.addAll(appliedProperties(view, appliedPatterns, appliedStacks));
             return new Generated(view, removed, edits, created, reused, notes, missing, specialized, stacks, patterns);
         }
         return new Generated(view, removed);
+    }
+
+    /** The view properties listing what Generate applied. */
+    static final String APPLIED_PATTERNS = "Applied patterns";
+    static final String APPLIED_STACKS = "Applied technology stacks";
+
+    /**
+     * The edits writing the names of the patterns (technical and application) and technology
+     * stacks applied onto the new view, as comma-separated lists ("Applied patterns", "Applied
+     * technology stacks"), replacing those it had (from the view it was built from).
+     */
+    static List<EditsCommand.Edit> appliedProperties(IArchimateDiagramModel view, java.util.Collection<String> patterns, java.util.Collection<String> stacks) {
+        List<com.archimatetool.model.IProperty> before = List.copyOf(view.getProperties());
+        List<com.archimatetool.model.IProperty> after = new ArrayList<>(before);
+        after.removeIf(p -> APPLIED_PATTERNS.equalsIgnoreCase(String.valueOf(p.getKey()).strip())
+                || APPLIED_STACKS.equalsIgnoreCase(String.valueOf(p.getKey()).strip()));
+        if(!patterns.isEmpty()) {
+            after.add(com.archimatetool.model.IArchimateFactory.eINSTANCE.createProperty(APPLIED_PATTERNS, String.join(", ", patterns)));
+        }
+        if(!stacks.isEmpty()) {
+            after.add(com.archimatetool.model.IArchimateFactory.eINSTANCE.createProperty(APPLIED_STACKS, String.join(", ", stacks)));
+        }
+        if(after.equals(before)) {
+            return List.of();
+        }
+        return List.of(new EditsCommand.Edit(
+                () -> { view.getProperties().clear(); view.getProperties().addAll(after); },
+                () -> { view.getProperties().clear(); view.getProperties().addAll(before); }));
     }
 
     /** "Name (ApplicationService): key" for each copied element that misses a required property. */
@@ -518,6 +553,7 @@ public final class ViewGenerator {
                     notes.add("Application pattern " + applied + ".");
                 }
                 patterns.applied.clear();
+                patternNames.addAll(patterns.names);
             }
             if(patterns != null && !matched.isEmpty()) {
                 // a service connected to a matched one: their applications are linked the same way,
@@ -565,6 +601,8 @@ public final class ViewGenerator {
         }
 
         private ApplicationPatternApply patternApply;
+        /** The names of the application patterns applied, each once. */
+        final java.util.Set<String> patternNames = new java.util.LinkedHashSet<>();
 
         /** The applications of an element: from its pattern, else the elements of otherType connect linked it to. */
         private List<IArchimateElement> applicationsOf(IArchimateElement element, Map<IArchimateElement, List<IArchimateElement>> matched, EClass otherType) {

@@ -183,6 +183,71 @@ naming it and its value, and leaves it out of the plugin. The same goes for a fo
 a value: the views inside it without their own `template` are left out, and the warning names
 them.
 
+## Template status
+
+Each template (view or grouping) can have a `status` property, one of: `invalid`, `new`,
+`ready for review`, `validated`, `published`. Set it with right-click > **Template status**
+(several selected at once), or in Archi Pattern Toolbox > Patterns by status...
+
+* **invalid** and **new** templates are not built into the plugin: the build notes each one it
+  leaves out. Ready for review, validated and published ones are built.
+* A template without a status counts as published (the templates made before statuses).
+* A new template view starts as `new` (Create new template view, a new view in a folder with
+  a `template`, a pattern request): set it to ready for review or published to build it.
+* The status is never a matching rule (a technology stack's `Status` property is not a
+  condition on elements), and folders don't pass it on to their views.
+* An unknown value prints a CONFIGURATION WARNING and leaves the template out.
+
+## Archi Pattern Toolbox
+
+The **Archi Pattern Toolbox vX.Y.Z** menu, next to Archi Toolbox, views and manages the
+patterns project (the model saved as `patterns.archimate`; when it isn't open, the one of the
+build's config folder is opened):
+
+* **Patterns by status...**: every template with its kind, status, folder and the problems the
+  build would skip it for (no `{source}`, no matching rules, an unknown status...). Filter by
+  status (or "Not built"), kind and text. The selected template's picture shows on the right,
+  with its properties, those it takes from its folder, the properties of its `{source}` and
+  `{target}`, and its documentation. **Set status** changes the selected templates (one undo
+  step), **Mark problems invalid** sets every template with a problem to `invalid`, **Open
+  view** (or a double-click) opens it.
+* **Ongoing requests...**: the pattern requests waiting on the server (see below).
+* **Request new pattern / technology stack**: as in Archi Toolbox (see below).
+* **Open patterns project**.
+
+## Pattern requests
+
+Anyone can ask for a new pattern or technology stack from their own model: Archi Toolbox (or
+Archi Pattern Toolbox) > **Request new pattern / technology stack** > Technical pattern...,
+Application pattern... or Technology stack.... It draws, in Views > Pattern requests, a view
+with the template's properties (`template`, `status` = new, its matching rules), the
+request's (`patternRequest` = when, `requestedBy`), the starting content of such a template
+and short notes saying what to fill in.
+
+Right-click the view > **Submit pattern request...** pushes it to a new branch of the git
+repository of `config/connectors/pattern-requests.json`, signing in with a username and
+password or personal access token (not kept):
+
+```json
+{
+  "repository": "https://github.com/my-org/patterns.git",
+  "baseBranch": "main",
+  "branchPrefix": "pattern-request/",
+  "folder": "pattern-requests"
+}
+```
+
+The branch (`pattern-request/<name>-<date>`, which you can change) holds
+`pattern-requests/<name>-<date>/<name>.archimate` (a model with the view alone, its elements,
+relationships and notes) and a `request.json` (name, kind, who asked, when, the view's
+documentation). The view then gets `requestBranch` = the branch. Without a `repository`,
+requests can be drawn but not submitted.
+
+Archi Pattern Toolbox > **Ongoing requests...** lists the branches starting with the prefix
+(a branch merged and deleted is no longer listed), with each request's name, kind, who asked
+and when. **Open in Archi** downloads its `.archimate` and opens it, to copy the view into the
+patterns project; **Copy branch name**.
+
 ## Creating a template view
 
 Open the patterns model in Archi (the template project: the menu shows only for a model

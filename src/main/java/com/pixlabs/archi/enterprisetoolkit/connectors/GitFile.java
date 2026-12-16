@@ -204,6 +204,121 @@ public final class GitFile {
         }
     }
 
+    /** Files to commit on a new branch: paths (with /) to their bytes. */
+    public record Push(String url, String baseBranch, String branch, Map<String, byte[]> files, String message,
+            String author, String email, String username, char[] password) {
+    }
+
+    /**
+     * Creates the branch from the base branch (the repository's default one when empty) with
+     * the files added in one commit, and pushes it. Only the base branch's last commit is
+     * fetched, into a temporary folder that is then deleted; the password is never kept.
+     * Returns the commit id. Fails when the branch already exists on the server.
+     */
+    public static String push(Push push, Consumer<String> progress, BooleanSupplier cancelled) throws GitFileException {
+        return push(push, progress, cancelled, true);
+    }
+
+    /** As {@link #push(Push, Consumer, BooleanSupplier)}; checkAddress false allows a local repository (tests). */
+    static String push(Push push, Consumer<String> progress, BooleanSupplier cancelled, boolean checkAddress) throws GitFileException {
+        String url = push.url() == null ? "" : push.url().strip();
+        if(checkAddress) {
+            checkUrl(url);
+        }
+        CredentialsProvider credentials = credentials(push.username(), push.password());
+        Path folder = null;
+        try {
+            progress.accept("Looking up the branches of " + url + " ...");
+            Map<String, Ref> refs = Git.lsRemoteRepository().setRemote(url).setCredentialsProvider(credentials)
+                    .setHeads(false).setTags(false).setTimeout(60).callAsMap();
+            if(refs.containsKey(Constants.R_HEADS + push.branch())) {
+                throw new GitFileException("The branch \"" + push.branch() + "\" already exists on " + url + ".");
+            }
+            Ref base = chooseRef(refs, push.baseBranch() == null ? "" : push.baseBranch().strip());
+            if(cancelled.getAsBoolean()) {
+                throw new GitFileException("Cancelled.");
+            }
+            progress.accept("Fetching the last commit of " + Repository.shortenRefName(base.getName()) + " ...");
+            folder = Files.createTempDirectory("archi-git-push-");
+            try(Git git = Git.cloneRepository().setURI(url).setDirectory(folder.toFile())
+                    .setCloneAllBranches(false).setBranchesToClone(List.of(base.getName())).setBranch(base.getName())
+                    .setDepth(1).setCredentialsProvider(credentials).setTimeout(60)
+                    .setProgressMonitor(new Monitor(progress, cancelled)).call()) {
+                git.checkout().setCreateBranch(true).setName(push.branch()).call();
+                for(Map.Entry<String, byte[]> file : push.files().entrySet()) {
+                    String path = normalPath(file.getKey());
+                    Path target = folder.resolve(path).normalize();
+                    if(!target.startsWith(folder)) {
+                        throw new GitFileException("\"" + file.getKey() + "\" is outside the repository.");
+                    }
+                    Files.createDirectories(target.getParent());
+                    Files.write(target, file.getValue());
+                    git.add().addFilepattern(path).call();
+                }
+                String author = push.author() == null || push.author().isBlank() ? "Archi" : push.author().strip();
+                RevCommit commit = git.commit().setMessage(push.message()).setAuthor(author, push.email() == null ? "" : push.email().strip())
+                        .setCommitter(author, push.email() == null ? "" : push.email().strip()).call();
+                if(cancelled.getAsBoolean()) {
+                    throw new GitFileException("Cancelled.");
+                }
+                progress.accept("Pushing " + push.branch() + " ...");
+                String spec = Constants.R_HEADS + push.branch();
+                for(var result : git.push().setRemote("origin").setRefSpecs(new org.eclipse.jgit.transport.RefSpec(spec + ":" + spec))
+                        .setCredentialsProvider(credentials).setTimeout(60).call()) {
+                    var update = result.getRemoteUpdate(spec);
+                    if(update != null && update.getStatus() != org.eclipse.jgit.transport.RemoteRefUpdate.Status.OK
+                            && update.getStatus() != org.eclipse.jgit.transport.RemoteRefUpdate.Status.UP_TO_DATE) {
+                        throw new GitFileException("The server refused the branch \"" + push.branch() + "\": " + update.getStatus()
+                                + (update.getMessage() == null ? "" : " (" + update.getMessage() + ")") + ".");
+                    }
+                }
+                return commit.getName();
+            }
+        }
+        catch(GitFileException ex) {
+            throw ex;
+        }
+        catch(Exception ex) {
+            if(cancelled.getAsBoolean()) {
+                throw new GitFileException("Cancelled.", ex);
+            }
+            throw new GitFileException(explain(url, ex), ex);
+        }
+        finally {
+            if(credentials instanceof UsernamePasswordCredentialsProvider provider) {
+                provider.clear();
+            }
+            delete(folder);
+        }
+    }
+
+    /** The short names of the server's branches starting with the prefix, sorted. */
+    public static List<String> branches(String url, String prefix, String username, char[] password) throws GitFileException {
+        String address = url == null ? "" : url.strip();
+        checkUrl(address);
+        CredentialsProvider credentials = credentials(username, password);
+        try {
+            List<String> result = new ArrayList<>();
+            for(Ref ref : Git.lsRemoteRepository().setRemote(address).setCredentialsProvider(credentials)
+                    .setHeads(true).setTags(false).setTimeout(60).call()) {
+                String name = Repository.shortenRefName(ref.getName());
+                if(ref.getName().startsWith(Constants.R_HEADS) && name.startsWith(prefix == null ? "" : prefix)) {
+                    result.add(name);
+                }
+            }
+            result.sort(Comparator.naturalOrder());
+            return result;
+        }
+        catch(Exception ex) {
+            throw new GitFileException(explain(address, ex), ex);
+        }
+        finally {
+            if(credentials instanceof UsernamePasswordCredentialsProvider provider) {
+                provider.clear();
+            }
+        }
+    }
+
     private static void checkUrl(String url) throws GitFileException {
         if(url.isEmpty()) {
             throw new GitFileException("Give the repository's URL, e.g. https://github.com/my-org/my-repo.git.");

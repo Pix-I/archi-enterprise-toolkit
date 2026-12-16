@@ -81,6 +81,8 @@ final class ApplicationPatternApply {
     final Set<IArchimateElement> newEnds;
     /** "Pattern on "service" (why)" for each pattern applied. */
     final List<String> applied = new ArrayList<>();
+    /** The names of the patterns applied, each once, in order. */
+    final java.util.Set<String> names = new java.util.LinkedHashSet<>();
 
     /** Figures added by edits not run yet (live), by element. */
     private final Map<IArchimateElement, IDiagramModelArchimateObject> planned = new HashMap<>();
@@ -278,6 +280,7 @@ final class ApplicationPatternApply {
             }
         }
         applied.add(pattern.name() + " on \"" + name(service) + "\"" + (why == null ? "" : " (" + why + ")"));
+        names.add(pattern.name());
         return applications;
     }
 

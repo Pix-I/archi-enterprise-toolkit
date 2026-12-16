@@ -75,6 +75,8 @@ public class TemplateViews extends PropertyTester {
             case "templateGrouping" -> TemplateProperties.isTemplateGrouping(receiver);
             case "ruleCandidate" -> RuleProperties.isRuleCandidate(receiver);
             case "templateTarget" -> TemplateKind.targetOf(receiver) != null;
+            case "templateStatusTarget" -> TemplateKind.targetOf(receiver) != null && !(TemplateKind.targetOf(receiver) instanceof com.archimatetool.model.IFolder);
+            case "patternRequest" -> PatternRequests.isRequest(receiver);
             default -> false;
         };
     }
@@ -401,6 +403,7 @@ public class TemplateViews extends PropertyTester {
             this.folder = folder;
             view.setName(name.strip());
             view.getProperties().add(F.createProperty("template", template));
+            view.getProperties().add(F.createProperty(TemplateStatus.KEY, TemplateStatus.NEW));
         }
 
         IArchimateElement element(EClass type, String name) {

@@ -68,6 +68,8 @@
         types-common.xsl, whose archi-elements.xsl gives $allElements for elementType -->
    <xsl:include href="rules.xsl"/>
    <xsl:variable name="diagramTypes" select="f:diagramTypes($diagramTypesFile)"/>
+   <!-- a template's "status", in order: invalid and new ones are not built -->
+   <xsl:variable name="templateStatuses" select="('invalid', 'new', 'ready for review', 'validated', 'published')"/>
 
    <xsl:template match="/">
       <xsl:variable name="json" as="item()?">
@@ -174,7 +176,7 @@
                <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the folder "<xsl:value-of select="$folderName"/>" has <xsl:value-of select="if (count($values) != 1) then count($values) || ' &quot;template&quot; properties' else 'template = &quot;' || normalize-space($values[1]/@value) || '&quot;'"/>, which is not one of "technical-pattern", "application-pattern", "technology-stack", "view" or "rule": the views inside it without their own template are skipped<xsl:value-of select="if (exists($inheriting)) then ' (' || string-join(for $v in $inheriting return '&quot;' || normalize-space($v/@name) || '&quot;', ', ') || ')' else ''"/>. In Archi: select the folder, Properties tab, Properties.</xsl:with-param></xsl:call-template>
             </xsl:when>
             <xsl:otherwise>
-         <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the folder "<xsl:value-of select="$folderName"/>" gives template = <xsl:value-of select="$value"/><xsl:value-of select="let $others := distinct-values($folder/property[not(lower-case(normalize-space(@key)) = 'template')]/normalize-space(@key)[. != '']) return if (exists($others)) then ' (and its propert' || (if (count($others) = 1) then 'y ' else 'ies ') || string-join($others, ', ') || ')' else ''"/> to <xsl:value-of select="count($inheriting)"/> view<xsl:value-of select="if (count($inheriting) = 1) then '' else 's'"/> inside it<xsl:value-of select="if (exists($inheriting)) then ': ' || string-join(for $v in $inheriting return '&quot;' || normalize-space($v/@name) || '&quot;', ', ') else ''"/>.</xsl:with-param></xsl:call-template>
+         <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the folder "<xsl:value-of select="$folderName"/>" gives template = <xsl:value-of select="$value"/><xsl:value-of select="let $others := distinct-values($folder/property[not(lower-case(normalize-space(@key)) = ('template', 'status'))]/normalize-space(@key)[. != '']) return if (exists($others)) then ' (and its propert' || (if (count($others) = 1) then 'y ' else 'ies ') || string-join($others, ', ') || ')' else ''"/> to <xsl:value-of select="count($inheriting)"/> view<xsl:value-of select="if (count($inheriting) = 1) then '' else 's'"/> inside it<xsl:value-of select="if (exists($inheriting)) then ': ' || string-join(for $v in $inheriting return '&quot;' || normalize-space($v/@name) || '&quot;', ', ') else ''"/>.</xsl:with-param></xsl:call-template>
             </xsl:otherwise>
          </xsl:choose>
       </xsl:for-each>
@@ -324,7 +326,7 @@
          <xsl:otherwise>
             <!-- nearest first: the folders between the node and $from, then $from -->
             <xsl:variable name="chain" select="reverse($node/ancestor::folder[exists(ancestor-or-self::folder intersect $from)])"/>
-            <xsl:sequence select="map:merge(for $f in $chain, $p in $f/property[normalize-space(@key) != '']
+            <xsl:sequence select="map:merge(for $f in $chain, $p in $f/property[normalize-space(@key) != '' and lower-case(normalize-space(@key)) != 'status']
                   return map { lower-case(normalize-space($p/@key)) : $p }, map { 'duplicates': 'use-first' })"/>
          </xsl:otherwise>
       </xsl:choose>
@@ -393,6 +395,18 @@
       <xsl:param name="scope" as="xs:string"/>
       <xsl:param name="where" as="xs:string"/>
       <xsl:variable name="kind" select="lower-case(normalize-space($owner/property[lower-case(normalize-space(@key)) = 'template'][1]/@value))"/>
+      <!-- its status (the "status" property, never a matching rule): invalid and new templates
+           stay out of the plugin; no status counts as published (templates made before statuses) -->
+      <xsl:variable name="statuses" select="$owner/property[lower-case(normalize-space(@key)) = 'status']"/>
+      <xsl:variable name="status" select="lower-case(normalize-space($statuses[1]/@value))"/>
+      <xsl:choose>
+         <xsl:when test="count($statuses) gt 1 or (exists($statuses) and not($status = $templateStatuses))">
+            <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$where"/> is skipped: its "status" must be one of <xsl:value-of select="for $s in $templateStatuses return '&quot;' || $s || '&quot;'" separator=", "/>; it has <xsl:value-of select="string-join(for $s in $statuses return '&quot;' || normalize-space($s/@value) || '&quot;', ', ')"/>.</xsl:with-param></xsl:call-template>
+         </xsl:when>
+         <xsl:when test="$status = ('invalid', 'new')">
+            <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$where"/> is left out: its status is "<xsl:value-of select="$status"/>" (only ready for review, validated and published templates are built).</xsl:with-param></xsl:call-template>
+         </xsl:when>
+         <xsl:otherwise>
       <xsl:try>
          <xsl:variable name="built" as="document-node()">
             <xsl:document>
@@ -409,9 +423,11 @@
          </xsl:variable>
          <xsl:sequence select="$built/node()"/>
          <xsl:catch errors="tk:ConfigurationError" xmlns:tk="urn:pixlabs:archi-enterprise-toolkit">
-            <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="replace($err:description, '^Configuration error: ', '')"/><xsl:value-of select="if ($kind = 'rule') then ' This rule is skipped: Validate won''t check it until it is fixed.' else ' This template is skipped: it is left out of the plugin until it is fixed.'"/></xsl:with-param></xsl:call-template>
+            <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="replace($err:description, '^Configuration error: ', '')"/><xsl:value-of select="if ($kind = 'rule') then ' This rule is skipped: Validate won''t check it until it is fixed.' else ' This template is skipped: it is left out of the plugin until it is fixed.'"/> (Archi Pattern Toolbox > Check templates... can mark it invalid.)</xsl:with-param></xsl:call-template>
          </xsl:catch>
       </xsl:try>
+         </xsl:otherwise>
+      </xsl:choose>
    </xsl:template>
 
    <xsl:template name="template-checked">
@@ -496,7 +512,7 @@
                  protocol = REST); then {source}'s properties for the relationship's source and
                  {target}'s for its target (source.<property> / target.<property> on the view or
                  grouping work too) -->
-            <xsl:variable name="rules" select="$owner/property[normalize-space(@key) != '' and lower-case(normalize-space(@key)) != 'template']"/>
+            <xsl:variable name="rules" select="$owner/property[normalize-space(@key) != '' and not(lower-case(normalize-space(@key)) = ('template', 'status'))]"/>
             <xsl:variable name="typeRules" select="$rules[lower-case(normalize-space(@key)) = 'connectiontype']"/>
             <xsl:variable name="match" select="$rules except $typeRules"/>
             <!-- source.<property> / target.<property> are on the ends; any other is on the relationship itself (e.g. protocol) -->
@@ -559,7 +575,7 @@
             </xsl:if>
             <!-- the matching rules are the view's / grouping's properties; {source}'s own properties
                  are not rules: they are copied onto each element the stack is applied to -->
-            <xsl:variable name="rules" select="$owner/property[normalize-space(@key) != '' and lower-case(normalize-space(@key)) != 'template']"/>
+            <xsl:variable name="rules" select="$owner/property[normalize-space(@key) != '' and not(lower-case(normalize-space(@key)) = ('template', 'status'))]"/>
             <xsl:variable name="typeRules" select="$rules[lower-case(normalize-space(@key)) = 'elementtype']"/>
             <xsl:variable name="match" select="$rules except $typeRules"/>
             <xsl:if test="count($typeRules) > 1">

@@ -230,6 +230,10 @@ Generate asks which one to apply. Once the stacks and patterns are applied, Gene
 is laid out (linked figures close by, few crossing connections). Leave it out (or
 `false`) to apply none.
 
+The new view's properties list what was applied: **Applied patterns** (the technical and
+application patterns, comma-separated) and **Applied technology stacks**. They replace those
+of the view it was built from, and are left out when nothing was applied.
+
 ### Patterns
 
 ```json

@@ -37,7 +37,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.152.0</version>
+  <version>1.153.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -70,6 +70,7 @@
     <swagger.import.file>${config.dir}/connectors/swagger-import.json</swagger.import.file>
     <swagger.samples.dir>${config.dir}/connectors/swagger</swagger.samples.dir>
     <repository.connector.file>${config.dir}/connectors/repository-connector.json</repository.connector.file>
+    <pattern.requests.file>${config.dir}/connectors/pattern-requests.json</pattern.requests.file>
     <!-- Archi's plugins folder, compiled against (default: macOS install) -->
     <!-- Folder searched for the newest Archi install -->
     <archi.home>/Applications/Archi.app</archi.home>
@@ -612,6 +613,25 @@
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="connector" expression="${repository.connector.url}"/>
                   <param name="statusFile" expression="${status.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/connectors/pattern-requests.json into pattern-requests.xml in the jar -->
+          <execution>
+            <id>pattern-requests</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${pattern.requests.file}" property="pattern.requests.url" validate="false"/>
+                <xslt in="${project.basedir}/src/build/pattern-requests.xsl"
+                      out="${project.build.outputDirectory}/pattern-requests.xml"
+                      style="${project.basedir}/src/build/pattern-requests.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="config" expression="${pattern.requests.url}"/>
                 </xslt>
               </target>
             </configuration>

@@ -44,7 +44,7 @@
    <xsl:include href="types-common.xsl"/>
 
    <!-- The rule properties the build knows (lower case); source.*, target.* and relationship.* are conditions -->
-   <xsl:variable name="ruleKeys" select="('template', 'severity', 'diagramtype', 'active', 'link', 'elementtype', 'targetelementtype',
+   <xsl:variable name="ruleKeys" select="('template', 'status', 'severity', 'diagramtype', 'active', 'link', 'elementtype', 'targetelementtype',
          'connectiontype', 'requiredproperties', 'requiredlink.connectiontype', 'requiredlink.elementtype', 'realname', 'min', 'max',
          'fix', 'fix.element', 'fix.key', 'fix.value', 'fix.relationship', 'fix.name', 'fix.elementtype', 'fix.source', 'fix.target')"/>
 
