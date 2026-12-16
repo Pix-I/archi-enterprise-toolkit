@@ -393,10 +393,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.autoUpdate"
             class="com.pixlabs.archi.enterprisetoolkit.AutoUpdateHandler"/>
-      <!-- Features window (switches the Java features on and off) -->
+      <!-- Preferences window: Features (switches the Java features on and off) and Pattern matching (synonym and stop-word lists) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.features"
-            class="com.pixlabs.archi.enterprisetoolkit.FeaturesHandler"/>
+            class="com.pixlabs.archi.enterprisetoolkit.PreferencesHandler"/>
       <!-- Model: Apply frameworks (config/model/frameworks.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
@@ -441,7 +441,7 @@
                   commandId="com.pixlabs.archi.enterprisetoolkit.showVersion"
                   label="%command.label"
                   style="push"/>
-            <!-- Opens the window to switch the plugin's Java features on and off -->
+            <!-- Opens the Preferences window: Features and Pattern matching tabs -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.features"
                   label="%features.label"

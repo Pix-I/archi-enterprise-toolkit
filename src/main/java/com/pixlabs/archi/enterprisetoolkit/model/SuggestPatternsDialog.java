@@ -45,6 +45,7 @@ final class SuggestPatternsDialog extends Dialog {
     static final String TITLE = "Suggest application patterns";
     private static final int TOP = 3;
     private static final int REFRESH_ID = IDialogConstants.CLIENT_ID + 1;
+    private static final int LISTS_ID = IDialogConstants.CLIENT_ID + 2;
 
     /** One suggestion row: the service, the pattern and how it scored. */
     private record Row(Service service, Suggestion<ApplicationPattern> suggestion) {
@@ -176,6 +177,7 @@ final class SuggestPatternsDialog extends Dialog {
 
     @Override
     protected void createButtonsForButtonBar(Composite parent) {
+        createButton(parent, LISTS_ID, "Edit lists...", false).setToolTipText("Preferences > Pattern matching: edit the synonym and stop-word lists");
         createButton(parent, REFRESH_ID, "Refresh", false).setToolTipText("Reads the synonym and stop-word files again and matches the services anew");
         createButton(parent, IDialogConstants.CLOSE_ID, IDialogConstants.CLOSE_LABEL, true);
     }
@@ -184,6 +186,12 @@ final class SuggestPatternsDialog extends Dialog {
     protected void buttonPressed(int id) {
         if(id == REFRESH_ID) {
             refresh();
+        }
+        else if(id == LISTS_ID) {
+            if(new com.pixlabs.archi.enterprisetoolkit.PreferencesDialog(getShell(), com.pixlabs.archi.enterprisetoolkit.PreferencesDialog.PATTERN_MATCHING)
+                    .open() == org.eclipse.jface.window.Window.OK) {
+                refresh();
+            }
         }
         else if(id == IDialogConstants.CLOSE_ID) {
             close();

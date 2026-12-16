@@ -8,7 +8,7 @@ import org.eclipse.core.runtime.preferences.IEclipsePreferences;
 import org.eclipse.core.runtime.preferences.InstanceScope;
 
 /**
- * The plugin's Java features, and whether each one is switched on ("Features..." in
+ * The plugin's Java features, and whether each one is switched on (Preferences... > Features in
  * the plugin's top menu). Every feature is on by default, except the few marked otherwise
  * (e.g. the Search repository Debug entry).
  * <p>
@@ -97,7 +97,7 @@ public final class Features {
             this.onByDefault = onByDefault;
         }
 
-        /** Whether the feature is on until the user changes it in "Features...". */
+        /** Whether the feature is on until the user changes it in Preferences... > Features. */
         public boolean onByDefault() {
             return onByDefault;
         }

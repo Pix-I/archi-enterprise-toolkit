@@ -88,7 +88,26 @@ Both are plain text files, in `config/model/pattern-suggestions/` (samples in
 
 They are read when the window opens and at each Refresh, from the config folder the plugin
 was built from, so a changed line counts without a rebuild. On a computer without that
-folder, the copies built into the plugin are used (the status line says which).
+folder, the lists saved there by Preferences are used, else the copies built into the plugin
+(the status line says which).
+
+### Editing them in Archi
+
+Preferences... (the plugin's top menu) > **Pattern matching**, or **Edit lists...** in the
+Suggest application patterns window, has a sub-tab for each list:
+
+* **Synonyms** and **Stop words**: the file's text, with a live check under it (how many
+  groups or words; a term in two groups; a group of a single term) and where it was read from.
+  **Reload from file** drops the changes, **Use the plugin's copy** puts back the copy built
+  into the plugin.
+* **Try a text**, under the sub-tabs: type a service's name or documentation to see the terms
+  it is matched with, with the lists as edited (e.g. `archiving -> archive (synonym)`), and
+  the words left out.
+
+OK saves the lists that changed, in `config/model/pattern-suggestions/` when the build's
+config folder is on this computer, else in Archi's workspace (for this computer only).
+Cancel, or closing the window, asks before dropping changes. Opened from Suggest application
+patterns, OK also refreshes the suggestions.
 
 ## Not in this version
 

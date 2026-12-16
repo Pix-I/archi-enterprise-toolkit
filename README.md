@@ -692,3 +692,10 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   are text files in `config/model/pattern-suggestions/`, read again at each Refresh without a rebuild. Ships with
   ten sample application patterns and a sample model of ten services (`samples/application-services.archimate`).
   See `pattern-suggestions.md`.
+* Preferences (plugin): "Features..." in the plugin's top menu is now "Preferences...", a window in tabs. The Features
+  tab switches the plugin's features on and off as before. The Pattern matching tab edits the lists of Suggest
+  application patterns in two sub-tabs, Synonyms and Stop words, with a live count of groups and words, warnings
+  (a term in two groups, a group of one term), "Reload from file", "Use the plugin's copy", and a "Try a text" line
+  showing how a text is read with the lists as edited. OK saves them in `config/model/pattern-suggestions/` (or in
+  Archi's workspace when the build's config folder is not on the computer); Suggest application patterns uses them
+  at its next Refresh, and its "Edit lists..." button opens this tab.

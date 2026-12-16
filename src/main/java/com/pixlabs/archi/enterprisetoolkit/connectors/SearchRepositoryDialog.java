@@ -31,7 +31,7 @@ import com.pixlabs.archi.enterprisetoolkit.Features;
  * The results are listed by name (each entry's itemName, metadata.name by default); clicking
  * one shows it below. An answer without a list is shown as it is.
  * <p>
- * "Debug" (switched off by default in "Features...") sends any text after the source and
+ * "Debug" (switched off by default in Preferences > Features) sends any text after the source and
  * shows the whole answer. "Curl" (also off by default) is a simple HTTP client: any method,
  * URL, headers and body, and the whole answer with its headers. The window stays open for
  * further searches.

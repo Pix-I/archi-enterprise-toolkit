@@ -31,8 +31,9 @@ import com.pixlabs.archi.enterprisetoolkit.model.Patterns.ApplicationPattern;
  * into the plugin; each is matched by its name and documentation.</li>
  * <li>The synonym and stop-word lists, config/model/pattern-suggestions/synonyms.txt and
  * stop-words.txt, read at runtime from the config folder the plugin was built from (so a
- * changed line counts at the next Refresh, without a rebuild), else the copies built into
- * the plugin.</li>
+ * changed line counts at the next Refresh, without a rebuild), else from Archi's workspace
+ * (where Preferences > Pattern matching saves them when that folder isn't on this computer),
+ * else the copies built into the plugin.</li>
  * <li>The services: one per line, "name: documentation" (the documentation is optional; a
  * service of the model with that name brings its own).</li>
  * </ul>
@@ -100,12 +101,49 @@ final class PatternSuggestions {
         }
     }
 
-    /** A list file from the config folder, else the plugin's copy, else nothing. */
-    private static Source read(String name) throws Exception {
-        Path folder = configFolder();
-        if(folder != null && Files.isRegularFile(folder.resolve(name))) {
-            Path file = folder.resolve(name);
-            return new Source(file.toString(), Files.readAllLines(file, StandardCharsets.UTF_8));
+    /**
+     * Where Preferences > Pattern matching saves the lists: the config folder of the build when
+     * it is on this computer (so the build and git-ignored config keep them), else the plugin's
+     * own folder in Archi's workspace.
+     */
+    static Path editableFolder() {
+        Path config = configFolder();
+        return config != null ? config : localFolder();
+    }
+
+    /** The plugin's folder in Archi's workspace (.metadata/.plugins/...), or null outside Archi. */
+    static Path localFolder() {
+        try {
+            var bundle = org.osgi.framework.FrameworkUtil.getBundle(PatternSuggestions.class);
+            return bundle == null ? null : org.eclipse.core.runtime.Platform.getStateLocation(bundle).toFile().toPath().resolve(FOLDER);
+        }
+        catch(RuntimeException ex) {
+            return null;
+        }
+    }
+
+    /** Saves a list file in {@link #editableFolder()}, creating the folder. Returns where. */
+    static Path write(String name, String text) throws Exception {
+        Path folder = editableFolder();
+        if(folder == null) {
+            throw new IllegalStateException("There is no folder to save " + name + " in.");
+        }
+        Files.createDirectories(folder);
+        Path file = folder.resolve(name);
+        Files.writeString(file, text.endsWith("\n") ? text : text + "\n", StandardCharsets.UTF_8);
+        return file;
+    }
+
+    /**
+     * A list file: from the config folder of the build, else the one saved by Preferences in
+     * Archi's workspace, else the plugin's copy, else nothing.
+     */
+    static Source read(String name) throws Exception {
+        for(Path folder : new Path[] {configFolder(), localFolder()}) {
+            if(folder != null && Files.isRegularFile(folder.resolve(name))) {
+                Path file = folder.resolve(name);
+                return new Source(file.toString(), Files.readAllLines(file, StandardCharsets.UTF_8));
+            }
         }
         try(InputStream in = PatternSuggestions.class.getResourceAsStream("/" + FOLDER + "/" + name)) {
             if(in == null) {
