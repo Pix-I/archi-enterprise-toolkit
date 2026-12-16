@@ -66,7 +66,22 @@ public final class PatternRequests {
             TemplateViews.STACK, "technology stack");
 
     /** Where requests go: repository empty means they can't be submitted. */
-    public record Config(String repository, String baseBranch, String branchPrefix, String folder) {
+    public record Config(String repository, String baseBranch, String branchPrefix, String folder,
+            String releaseBranch, String releaseFolder, boolean checkAtStartup) {
+
+        /** Whether Archi may push this branch: a new request branch, never the base or release one. */
+        public String branchProblem(String branch) {
+            if(branch.isEmpty() || branch.matches(".*[\\s~^:?*\\[\\\\].*") || branch.contains("..") || branch.endsWith("/")) {
+                return "Give a valid branch name (no spaces, ~ ^ : ? * [ \\ or ..).";
+            }
+            if(!branch.startsWith(branchPrefix) || branch.length() == branchPrefix.length()) {
+                return "The branch must start with \"" + branchPrefix + "\": requests go only to their own branches.";
+            }
+            if(branch.equals(baseBranch) || branch.equals(releaseBranch)) {
+                return "\"" + branch + "\" is a protected branch: give the request its own branch.";
+            }
+            return null;
+        }
     }
 
     /**
@@ -92,14 +107,18 @@ public final class PatternRequests {
                 DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
                 factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
                 Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+                String release = root.getAttribute("releaseBranch").strip();
                 return new Config(root.getAttribute("repository").strip(), root.getAttribute("baseBranch").strip(),
-                        root.getAttribute("branchPrefix").strip(), root.getAttribute("folder").strip());
+                        root.getAttribute("branchPrefix").strip(), root.getAttribute("folder").strip(),
+                        release.isEmpty() ? "release" : release,
+                        root.hasAttribute("releaseFolder") ? root.getAttribute("releaseFolder").strip() : "plugin-patterns",
+                        !"false".equals(root.getAttribute("checkAtStartup").strip()));
             }
         }
         catch(Exception ex) {
             org.eclipse.core.runtime.ILog.of(PatternRequests.class).warn("Could not read " + CONFIG, ex);
         }
-        return new Config("", "", "pattern-request/", "pattern-requests");
+        return new Config("", "", "pattern-request/", "pattern-requests", "release", "plugin-patterns", true);
     }
 
     /** The request view selected (in the model tree, or its background), or null. */

@@ -37,7 +37,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.155.0</version>
+  <version>1.156.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -71,7 +71,6 @@
     <swagger.samples.dir>${config.dir}/connectors/swagger</swagger.samples.dir>
     <repository.connector.file>${config.dir}/connectors/repository-connector.json</repository.connector.file>
     <pattern.requests.file>${config.dir}/connectors/pattern-requests.json</pattern.requests.file>
-    <patterns.repository.file>${config.dir}/connectors/patterns-repository.json</patterns.repository.file>
     <!-- Where the build writes the patterns to publish on the patterns repository's release branch
          (patterns.xml, patterns.archimate, rules.json, release.json): set it to that folder of a
          clone of the release branch to update it directly -->
@@ -661,25 +660,6 @@
                       classpathref="maven.plugin.classpath">
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="config" expression="${pattern.requests.url}"/>
-                </xslt>
-              </target>
-            </configuration>
-          </execution>
-          <!-- Expands config/connectors/patterns-repository.json into patterns-repository.xml in the jar (Sync patterns) -->
-          <execution>
-            <id>patterns-repository</id>
-            <phase>process-resources</phase>
-            <goals><goal>run</goal></goals>
-            <configuration>
-              <target>
-                <makeurl file="${patterns.repository.file}" property="patterns.repository.url" validate="false"/>
-                <xslt in="${project.basedir}/src/build/patterns-repository.xsl"
-                      out="${project.build.outputDirectory}/patterns-repository.xml"
-                      style="${project.basedir}/src/build/patterns-repository.xsl"
-                      force="true"
-                      classpathref="maven.plugin.classpath">
-                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
-                  <param name="config" expression="${patterns.repository.url}"/>
                 </xslt>
               </target>
             </configuration>

@@ -655,7 +655,7 @@
             <visibleWhen checkEnabled="false">
                <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternToolbox" forcePluginActivation="true"/>
             </visibleWhen>
-            <!-- Sync patterns: downloads the patterns of the release branch (config/connectors/patterns-repository.json) -->
+            <!-- Sync patterns: downloads the patterns of the release branch (of the repository of config/connectors/pattern-requests.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
                   label="%patternToolbox.sync"

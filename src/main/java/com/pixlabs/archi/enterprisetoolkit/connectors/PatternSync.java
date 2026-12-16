@@ -1,6 +1,5 @@
 package com.pixlabs.archi.enterprisetoolkit.connectors;
 
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -10,8 +9,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -25,7 +22,6 @@ import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.ui.PlatformUI;
 import org.osgi.framework.FrameworkUtil;
-import org.w3c.dom.Element;
 
 import com.pixlabs.archi.enterprisetoolkit.Features;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules;
@@ -35,7 +31,7 @@ import com.pixlabs.archi.enterprisetoolkit.model.Patterns;
 
 /**
  * Sync patterns: downloads the patterns published on the release branch of the repository of
- * config/connectors/patterns-repository.json (what the build writes into target/patterns-release:
+ * config/connectors/pattern-requests.json (what the build writes into target/patterns-release:
  * patterns.xml, patterns.archimate, rules.json, release.json), keeps them in Archi's settings
  * ({@link PatternFiles}) and makes the plugin use them at once. Runs in the background: when
  * Archi starts (checkAtStartup), and from the toolbar button or the Archi Pattern Toolbox menu.
@@ -46,7 +42,6 @@ import com.pixlabs.archi.enterprisetoolkit.model.Patterns;
 public final class PatternSync {
 
     static final String TITLE = "Sync patterns";
-    private static final String CONFIG = "/patterns-repository.xml";
     private static final String NODE = "com.pixlabs.archi.enterprisetoolkit";
     /** Set when the sign-in was cancelled at startup: Archi then doesn't ask again at startup. */
     private static final String SKIPPED = "patternSync.signInSkipped";
@@ -68,30 +63,10 @@ public final class PatternSync {
     private PatternSync() {
     }
 
-    /** The configuration built into the plugin; the repository defaults to pattern-requests.json's. */
+    /** Where the patterns are published: the git configuration of the pattern requests (pattern-requests.json). */
     public static Config config() {
-        String repository = "";
-        String branch = "release";
-        String folder = "plugin-patterns";
-        boolean atStartup = true;
-        try(InputStream in = PatternSync.class.getResourceAsStream(CONFIG)) {
-            if(in != null) {
-                DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-                factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-                Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
-                repository = root.getAttribute("repository").strip();
-                branch = root.getAttribute("branch").isBlank() ? branch : root.getAttribute("branch").strip();
-                folder = root.getAttribute("folder").strip();
-                atStartup = !"false".equals(root.getAttribute("checkAtStartup").strip());
-            }
-        }
-        catch(Exception ex) {
-            ILog.of(PatternSync.class).warn("Could not read " + CONFIG, ex);
-        }
-        if(repository.isEmpty()) {
-            repository = PatternRequests.config().repository();
-        }
-        return new Config(repository, branch, folder, atStartup);
+        PatternRequests.Config requests = PatternRequests.config();
+        return new Config(requests.repository(), requests.releaseBranch(), requests.releaseFolder(), requests.checkAtStartup());
     }
 
     /** Called when the progress or the result changes (on any thread). */
@@ -156,8 +131,8 @@ public final class PatternSync {
         }
         Config config = config();
         if(config.repository().isEmpty()) {
-            inform("No repository is set for the patterns. Set \"repository\" in config/connectors/patterns-repository.json "
-                    + "(or in pattern-requests.json), then rebuild the plugin. Until then the plugin uses the patterns it was built with.", false);
+            inform("No repository is set for the patterns. Set \"repository\" in config/connectors/pattern-requests.json, "
+                    + "then rebuild the plugin. Until then the plugin uses the patterns it was built with.", false);
             return;
         }
         if(org.eclipse.core.runtime.Platform.getBundle("org.eclipse.jgit") == null) {
@@ -248,7 +223,7 @@ public final class PatternSync {
     public static void changeSignIn(Shell shell) {
         Config config = config();
         if(config.repository().isEmpty()) {
-            inform("No repository is set for the patterns: set \"repository\" in config/connectors/patterns-repository.json, then rebuild the plugin.", false);
+            inform("No repository is set for the patterns: set \"repository\" in config/connectors/pattern-requests.json, then rebuild the plugin.", false);
             return;
         }
         try {

@@ -354,6 +354,19 @@ public final class GitFile {
         return push(push, progress, cancelled, true);
     }
 
+    /** Why the server refused a pushed branch, in words; protected branches (hooks, rules) said plainly. */
+    static String refusedPush(String branch, String status, String message) {
+        String detail = message == null ? "" : message.strip();
+        String lower = detail.toLowerCase(java.util.Locale.ROOT);
+        if(lower.contains("protected") || lower.contains("hook declined") || lower.contains("permission") || lower.contains("not allowed")
+                || lower.contains("rule")) {
+            return "The server does not let you push the branch \"" + branch + "\": it is protected, or your account may not create "
+                    + "branches there" + (detail.isEmpty() ? "" : " (" + detail + ")") + ". Ask the repository's owners which branches "
+                    + "pattern requests may use.";
+        }
+        return "The server refused the branch \"" + branch + "\": " + status + (detail.isEmpty() ? "" : " (" + detail + ")") + ".";
+    }
+
     /** As {@link #push(Push, Consumer, BooleanSupplier)}; checkAddress false allows a local repository (tests). */
     static String push(Push push, Consumer<String> progress, BooleanSupplier cancelled, boolean checkAddress) throws GitFileException {
         String url = push.url() == null ? "" : push.url().strip();
@@ -403,8 +416,7 @@ public final class GitFile {
                     var update = result.getRemoteUpdate(spec);
                     if(update != null && update.getStatus() != org.eclipse.jgit.transport.RemoteRefUpdate.Status.OK
                             && update.getStatus() != org.eclipse.jgit.transport.RemoteRefUpdate.Status.UP_TO_DATE) {
-                        throw new GitFileException("The server refused the branch \"" + push.branch() + "\": " + update.getStatus()
-                                + (update.getMessage() == null ? "" : " (" + update.getMessage() + ")") + ".");
+                        throw new GitFileException(refusedPush(push.branch(), update.getStatus().toString(), update.getMessage()));
                     }
                 }
                 return commit.getName();

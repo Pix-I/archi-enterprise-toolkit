@@ -79,11 +79,7 @@ public class SubmitPatternRequestHandler extends AbstractHandler {
         InputDialog branchDialog = new InputDialog(shell, TITLE, (views.size() == 1 ? "Pushes \"" + views.get(0).getName() + "\""
                 : "Pushes the " + views.size() + " requests") + " (each view alone as an .archimate file, with its description) to a new branch of\n"
                 + config.repository() + (config.baseBranch().isEmpty() ? "" : " (from " + config.baseBranch() + ")") + ".\n\nBranch:",
-                PatternRequests.branchName(config, views), text -> {
-                    String chosen = text.strip();
-                    return chosen.isEmpty() || chosen.matches(".*[\\s~^:?*\\[\\\\].*") || chosen.contains("..")
-                            ? "Give a valid branch name (no spaces, ~ ^ : ? * [ \\ or ..)." : null;
-                });
+                PatternRequests.branchName(config, views), text -> config.branchProblem(text.strip()));
         if(branchDialog.open() != Window.OK) {
             return null;
         }

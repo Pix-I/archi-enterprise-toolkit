@@ -241,7 +241,8 @@ Right-click the view (or several request views at once) > **Submit pattern reque
    or technology stack. It is saved as the view's documentation (one undo step), so a second
    submit starts from it. A description still as the template asks whether to edit it first.
 2. **Choose the branch** (`pattern-request/<name>-<date>`, or `<first name>-and-N-more-<date>`
-   for several requests; you can change it).
+   for several requests; you can change it, but it must start with `branchPrefix` and be new:
+   requests never go to the base or release branch).
 3. **Push.** The requests go to a new branch of the git repository of
    `config/connectors/pattern-requests.json`, with the git sign-in kept for it (asked the first
    time, see [Git sign-in](#git-sign-in)):
@@ -251,9 +252,21 @@ Right-click the view (or several request views at once) > **Submit pattern reque
   "repository": "https://github.com/my-org/patterns.git",
   "baseBranch": "main",
   "branchPrefix": "pattern-request/",
-  "folder": "pattern-requests"
+  "folder": "pattern-requests",
+  "releaseBranch": "release",
+  "releaseFolder": "plugin-patterns",
+  "checkAtStartup": true
 }
 ```
+
+The same file is the git configuration of [Sync patterns](#sync-patterns) (`releaseBranch`,
+`releaseFolder`, `checkAtStartup`): one repository, one sign-in.
+
+**Protected branches.** Archi only reads `baseBranch` and `releaseBranch`, and only pushes new
+branches starting with `branchPrefix`, so the base and release branches can be protected on the
+git server (only reviewers merge into them): users then need no more than the right to create
+branches. Neither may start with `branchPrefix` (the build refuses it). When the server refuses
+a request branch (a protection rule, an account without the right to push), Submit says so.
 
 Each request gets its own folder on the branch, `pattern-requests/<branch name>/<name>/`, with
 `<name>.archimate` (a model with the view alone, its elements, relationships and notes),
@@ -305,22 +318,15 @@ view templates and validation rules. They are kept across restarts, and used wit
 * Downloaded patterns that can't be read (no `patterns.xml`, a broken file) are not used: the
   patterns in use are kept and the sync says why.
 
-`config/connectors/patterns-repository.json` says where they are published:
+They come from the repository of `config/connectors/pattern-requests.json` (see [Pattern
+requests](#pattern-requests)), with the same git sign-in:
 
-```json
-{
-  "repository": "",
-  "branch": "release",
-  "folder": "plugin-patterns",
-  "checkAtStartup": true
-}
-```
-
-* `repository`: the https:// address of the patterns repository. Empty: the repository of
-  `pattern-requests.json`; empty there too, the plugin uses the patterns it was built with.
-* `branch` (default `release`): the branch holding the published patterns.
-* `folder` (default `plugin-patterns`): the folder of that branch holding them.
+* `releaseBranch` (default `release`): the branch holding the published patterns. Archi only
+  reads it, so it can be protected.
+* `releaseFolder` (default `plugin-patterns`): the folder of that branch holding them.
 * `checkAtStartup` (default `true`): whether Archi looks for newer patterns when it starts.
+
+Without a `repository`, the plugin uses the patterns it was built with.
 
 On/off: Preferences... > Features > Sync patterns (it hides the button and the menu item and
 stops the check at startup).
@@ -335,7 +341,7 @@ every build writes it into `target/patterns-release/`:
 * `release.json` (the plugin version that built them, and when).
 
 To publish: build the plugin with the patterns model to publish, then commit those four files
-into the `folder` of the release branch and push. Build with
+into the `releaseFolder` of the release branch and push. Build with
 `-Dpatterns.release.dir=<that folder of a clone of the release branch>` to have the build
 write them there directly. Patterns built by a newer plugin than the one running are still used,
 with a note to update the plugin.

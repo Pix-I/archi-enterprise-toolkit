@@ -2,5 +2,8 @@
   "repository": "",
   "baseBranch": "main",
   "branchPrefix": "pattern-request/",
-  "folder": "pattern-requests"
+  "folder": "pattern-requests",
+  "releaseBranch": "release",
+  "releaseFolder": "plugin-patterns",
+  "checkAtStartup": true
 }

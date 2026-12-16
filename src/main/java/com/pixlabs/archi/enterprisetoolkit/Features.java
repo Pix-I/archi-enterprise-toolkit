@@ -41,7 +41,7 @@ public final class Features {
         PATTERN_REQUESTS("patternRequests", "Pattern requests", "Model",
                 "Archi Toolbox > Request new pattern / technology stack: a view with notes to fill in; right-click it > Submit pattern request... asks a Markdown description of each request (one per pattern or stack, from a template) and pushes them to a branch of the repository of pattern-requests.json; Archi Pattern Toolbox > Ongoing requests... lists them with their descriptions"),
         PATTERN_SYNC("patternSync", "Sync patterns", "Model",
-                "Sync patterns button in the toolbar (and Archi Pattern Toolbox > Sync patterns): downloads the patterns of the release branch of patterns-repository.json, also in the background when Archi starts; the git sign-in is asked once and kept in Archi's secure storage"),
+                "Sync patterns button in the toolbar (and Archi Pattern Toolbox > Sync patterns): downloads the patterns of the release branch of the repository of pattern-requests.json, also in the background when Archi starts; the git sign-in is asked once and kept in Archi's secure storage"),
         TEMPLATE_PROPERTIES("templateProperties", "Template properties", "Model",
                 "Right-click a grouping in the template project (patterns.archimate) > Template properties...: a wizard making it a pattern or technology stack (template property and matching rules)"),
         GENERATE("generate", "Generate", "Model", "Archi Toolbox > Generate > (diagram type): creates a view of that type, built from the selected view by config/model/generate/, or empty"),
