@@ -49,8 +49,15 @@
 
    <xsl:template name="config-error">
       <xsl:param name="text"/>
+      <!-- soft (tunnel): the caller catches the error and turns it into a warning, so no "not
+           built" block is printed. A validation rule's mistakes are always caught that way
+           (patterns.xsl skips the rule with a warning): their messages, raised in templates or in
+           the functions the rule calls (where tunnel parameters don't reach), all name it
+           "... (a validation rule)", which counts as soft too. -->
+      <xsl:param name="soft" tunnel="yes" as="xs:boolean" select="false()"/>
       <xsl:variable name="message" select="normalize-space(string-join($text, ''))"/>
-      <xsl:message>
+      <xsl:if test="not($soft or contains($message, ' (a validation rule)'))">
+         <xsl:message>
 ================================================================================
 CONFIGURATION ERROR: the plugin was not built.
 
@@ -58,6 +65,7 @@ CONFIGURATION ERROR: the plugin was not built.
 
 Fix the configuration file named above (in config/), then build again.
 ================================================================================</xsl:message>
+      </xsl:if>
       <xsl:sequence select="error(QName('urn:pixlabs:archi-enterprise-toolkit', 'ConfigurationError'), 'Configuration error: ' || $message)"/>
    </xsl:template>
 

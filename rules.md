@@ -14,8 +14,11 @@ technology layer".
 
 When the plugin is built, the rules are checked and written into **`rules.json`**, inside
 the plugin (and a copy in `target/rules.json`): rebuild and reinstall the plugin after a
-change. The build stops with a clear message (naming the rule) when a rule has a mistake,
-and prints how many rules it found: `rules.json: 17 validation rules (16 active)`.
+change. A rule with a mistake (something missing, such as its `{source}`, or a wrong value,
+such as an unknown severity or diagram type) doesn't stop the build: it prints a
+CONFIGURATION WARNING naming the rule and the mistake, and leaves that rule out of
+`rules.json` (Validate doesn't check it until it is fixed). The build then prints how many
+rules it kept: `rules.json: 17 validation rules (16 active)`.
 
 ## Creating a rule
 

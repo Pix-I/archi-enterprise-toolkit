@@ -142,7 +142,6 @@ The build stops with a message when:
 * the file is missing or is not an Archi model;
 * the model has no views;
 * two templates (views or groupings) have the same name (case ignored);
-* a validation rule has a mistake (see [rules.md](rules.md));
 * a pattern view doesn't have exactly one `{source}` and one `{target}`, or draws one of
   them twice;
 * a technology stack view doesn't have exactly one `{source}` and no `{target}`, draws
@@ -156,7 +155,8 @@ A view or grouping whose `template` property is not `technical-pattern`,
 `pattern`), or that has it twice, doesn't stop the build: it prints a CONFIGURATION WARNING
 naming it and its value, and leaves it out of the plugin. The same goes for a folder with such
 a value: the views inside it without their own `template` are left out, and the warning names
-them.
+them. A validation rule with a mistake is left out the same way, with a warning naming the
+mistake (see [rules.md](rules.md)).
 
 ## Creating a template view
 

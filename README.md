@@ -727,3 +727,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   list, e.g. `customer, employee`, in the order of `access-channel.json`; an element keeps the specification it has
   for a ticked channel (`customer.app` stays); none ticked clears it. One undo step. The submenu ticks each channel
   all the selected elements have in their list; choosing a single channel still replaces the whole value.
+* Broken validation rules skipped (model): a validation rule of the patterns model with a mistake (e.g. no `{source}`,
+  an unknown severity, diagram type or element type) no longer stops the build: a configuration warning names the
+  rule and the mistake, and the rule is left out of `rules.json` until it is fixed.

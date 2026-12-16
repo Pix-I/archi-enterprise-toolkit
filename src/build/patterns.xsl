@@ -366,15 +366,28 @@
             <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$where"/> is skipped: it needs one "template" property, <xsl:value-of select="for $a in $allowed return '&quot;' || $a || '&quot;'" separator=" or "/>, and has <xsl:value-of select="if (count($templates) != 1) then count($templates) || ' (' || string-join(for $t in $templates return '&quot;' || normalize-space($t/@value) || '&quot;', ', ') || ')' else 'template = &quot;' || normalize-space($templates[1]/@value) || '&quot;'"/> (in Archi: select it, Properties tab, Properties). Fix the value, or remove the property to skip it without this warning.</xsl:with-param></xsl:call-template>
          </xsl:when>
          <xsl:when test="$template = 'rule'">
-            <xsl:call-template name="rule">
-               <xsl:with-param name="root" select="$root"/>
-               <xsl:with-param name="name" select="$name"/>
-               <xsl:with-param name="owner" select="$owner"/>
-               <xsl:with-param name="view" select="$view"/>
-               <xsl:with-param name="scope" select="$scope"/>
-               <xsl:with-param name="where" select="$where"/>
-               <xsl:with-param name="diagramTypes" select="$diagramTypes"/>
-            </xsl:call-template>
+            <!-- a validation rule with a mistake (something missing, an unknown value...) doesn't
+                 stop the build: it is left out of rules.json, with a warning saying why -->
+            <xsl:try>
+               <xsl:variable name="built" as="document-node()">
+                  <xsl:document>
+                     <xsl:call-template name="rule">
+                        <xsl:with-param name="root" select="$root"/>
+                        <xsl:with-param name="name" select="$name"/>
+                        <xsl:with-param name="owner" select="$owner"/>
+                        <xsl:with-param name="view" select="$view"/>
+                        <xsl:with-param name="scope" select="$scope"/>
+                        <xsl:with-param name="where" select="$where"/>
+                        <xsl:with-param name="diagramTypes" select="$diagramTypes"/>
+                        <xsl:with-param name="soft" select="true()" tunnel="yes"/>
+                     </xsl:call-template>
+                  </xsl:document>
+               </xsl:variable>
+               <xsl:sequence select="$built/node()"/>
+               <xsl:catch errors="tk:ConfigurationError" xmlns:tk="urn:pixlabs:archi-enterprise-toolkit">
+                  <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="replace($err:description, '^Configuration error: ', '')"/> This rule is skipped: Validate won't check it until it is fixed.</xsl:with-param></xsl:call-template>
+               </xsl:catch>
+            </xsl:try>
          </xsl:when>
          <xsl:when test="$template = 'view'">
             <xsl:if test="exists($sources) or exists($targets)">
