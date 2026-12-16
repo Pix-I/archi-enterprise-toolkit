@@ -27,15 +27,17 @@ import com.archimatetool.model.util.ArchimateResourceFactory;
  * The templates of config/model/patterns.json: technical patterns (template =
  * technical-pattern), application patterns, technology stacks and view templates of the
  * patterns model ("archimate.model"), each named after its view or grouping. The build checks the model and
- * puts it in the jar as patterns.archimate, with the list of patterns in patterns.xml.
+ * puts it in the jar as patterns.archimate, with the list of patterns in patterns.xml. Sync patterns
+ * replaces them with those of the patterns repository's release branch ({@link PatternFiles}),
+ * then {@link #reload()} makes them read again.
  * <p>
  * On a pattern view, the elements named {source} and {target} stand for the two ends of
  * the relationship the pattern is applied to (see {@link PatternApply}).
  */
 public final class Patterns {
 
-    static final String CONFIG = "/patterns.xml";
-    static final String MODEL = "/patterns.archimate";
+    static final String CONFIG_NAME = "patterns.xml";
+    static final String MODEL_NAME = "patterns.archimate";
 
     /** A pattern: its view in the patterns model, and the element types of {source} and {target}. */
     public record Pattern(String name, String viewId, String sourceType, String targetType, String scopeId,
@@ -143,6 +145,15 @@ public final class Patterns {
     private Patterns() {
     }
 
+    /** Forgets what was read, so the next use reads the patterns again (after Sync patterns). */
+    public static synchronized void reload() {
+        patterns = null;
+        stacks = null;
+        viewTemplates = null;
+        applicationPatterns = null;
+        model = null;
+    }
+
     /** The patterns built into this bundle, in the model's order (read once). */
     public static synchronized List<Pattern> get() throws Exception {
         if(patterns == null) {
@@ -163,7 +174,7 @@ public final class Patterns {
     public static synchronized List<ViewTemplate> viewTemplates() throws Exception {
         if(viewTemplates == null) {
             List<ViewTemplate> result = new ArrayList<>();
-            try(InputStream in = Patterns.class.getResourceAsStream(CONFIG)) {
+            try(InputStream in = PatternFiles.open(CONFIG_NAME)) {
                 if(in != null) {
                     DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
                     factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -183,7 +194,7 @@ public final class Patterns {
     public static synchronized List<ApplicationPattern> applicationPatterns() throws Exception {
         if(applicationPatterns == null) {
             List<ApplicationPattern> result = new ArrayList<>();
-            try(InputStream in = Patterns.class.getResourceAsStream(CONFIG)) {
+            try(InputStream in = PatternFiles.open(CONFIG_NAME)) {
                 if(in != null) {
                     DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
                     factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -231,7 +242,7 @@ public final class Patterns {
     }
 
     static List<Stack> loadStacks() throws Exception {
-        try(InputStream in = Patterns.class.getResourceAsStream(CONFIG)) {
+        try(InputStream in = PatternFiles.open(CONFIG_NAME)) {
             if(in == null) {
                 return List.of();
             }
@@ -264,7 +275,7 @@ public final class Patterns {
     }
 
     static List<Pattern> load() throws Exception {
-        try(InputStream in = Patterns.class.getResourceAsStream(CONFIG)) {
+        try(InputStream in = PatternFiles.open(CONFIG_NAME)) {
             if(in == null) {
                 return List.of();
             }
@@ -302,9 +313,11 @@ public final class Patterns {
     /** The patterns model, read once from the jar. It is never opened in Archi's model tree. */
     public static synchronized IArchimateModel model() throws Exception {
         if(model == null) {
-            try(InputStream in = Patterns.class.getResourceAsStream(MODEL)) {
+            try(InputStream in = PatternFiles.open(MODEL_NAME)) {
                 if(in == null) {
-                    throw new IllegalStateException("The patterns model is missing from the plugin: check config/model/patterns.json and rebuild."
+                    throw new IllegalStateException(PatternFiles.source() != null
+                            ? "The patterns model is missing from the patterns downloaded from the release branch: run Sync patterns again, or ask the patterns team to publish patterns.archimate."
+                            : "The patterns model is missing from the plugin: check config/model/patterns.json and rebuild."
                             + " If the build warned that it can't read the patterns model, run Archi Toolbox > Remove images from project... on it, save it and rebuild.");
                 }
                 model = load(in);

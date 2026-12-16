@@ -37,7 +37,9 @@ The patterns are drawn in an ordinary Archi model. `config/model/patterns.json` 
 ```
 
 The path is relative to `config/model/` (an absolute path also works). The model is put
-into the plugin when it is built, so rebuild and reinstall the plugin after changing it.
+into the plugin when it is built, so rebuild and reinstall the plugin after changing it, or
+publish it on the patterns repository's release branch so every Archi gets it without a new
+plugin (see [Sync patterns](#sync-patterns)).
 The sample is `sampleconfig/model/patterns.archimate`: open it in Archi to see how a
 pattern is drawn.
 
@@ -204,15 +206,20 @@ The **Archi Pattern Toolbox vX.Y.Z** menu, next to Archi Toolbox, views and mana
 patterns project (the model saved as `patterns.archimate`; when it isn't open, the one of the
 build's config folder is opened):
 
+* **Sync patterns**: gets the latest patterns from the release branch (see
+  [Sync patterns](#sync-patterns)); the same as the toolbar button.
 * **Patterns by status...**: every template with its kind, status, folder and the problems the
   build would skip it for (no `{source}`, no matching rules, an unknown status...). Filter by
   status (or "Not built"), kind and text. The selected template's picture shows on the right,
   with its properties, those it takes from its folder, the properties of its `{source}` and
-  `{target}`, and its documentation. **Set status** changes the selected templates (one undo
+  `{target}`, and its documentation shown as Markdown (a pattern request's description, for
+  reviewers). **Set status** changes the selected templates (one undo
   step), **Mark problems invalid** sets every template with a problem to `invalid`, **Open
   view** (or a double-click) opens it.
 * **Ongoing requests...**: the pattern requests waiting on the server (see below).
 * **Request new pattern / technology stack**: as in Archi Toolbox (see below).
+* **Patterns repository sign-in...**: replaces the git sign-in kept for the patterns repository
+  (see [Git sign-in](#git-sign-in)).
 * **Open patterns project**.
 
 ## Pattern requests
@@ -224,10 +231,20 @@ with the template's properties (`template`, `status` = new, its matching rules),
 request's (`patternRequest` = when, `requestedBy`), the starting content of such a template
 and short notes saying what to fill in.
 
-Right-click the view > **Submit pattern request...** pushes it to a new branch of the git
-repository of `config/connectors/pattern-requests.json`, signing in with a username and
-password or personal access token. Tick **Remember password** to keep it in Archi's secure
-storage (see below):
+Right-click the view (or several request views at once) > **Submit pattern request...**:
+
+1. **Describe each request.** The Markdown editor opens on each request in turn (Next, then Save
+   and continue for the last one), with a description to fill in: the kind's template of
+   `config/model/pattern-request-templates/` (`technical-pattern.md`, `application-pattern.md`,
+   `technology-stack.md`), where `{name}`, `{kind}`, `{requestedBy}`, `{requested}` and
+   `{description}` (the view's documentation so far) are filled in. One description per pattern
+   or technology stack. It is saved as the view's documentation (one undo step), so a second
+   submit starts from it. A description still as the template asks whether to edit it first.
+2. **Choose the branch** (`pattern-request/<name>-<date>`, or `<first name>-and-N-more-<date>`
+   for several requests; you can change it).
+3. **Push.** The requests go to a new branch of the git repository of
+   `config/connectors/pattern-requests.json`, with the git sign-in kept for it (asked the first
+   time, see [Git sign-in](#git-sign-in)):
 
 ```json
 {
@@ -238,23 +255,90 @@ storage (see below):
 }
 ```
 
-The branch (`pattern-request/<name>-<date>`, which you can change) holds
-`pattern-requests/<name>-<date>/<name>.archimate` (a model with the view alone, its elements,
-relationships and notes) and a `request.json` (name, kind, who asked, when, the view's
-documentation). The view then gets `requestBranch` = the branch. Without a `repository`,
-requests can be drawn but not submitted.
+Each request gets its own folder on the branch, `pattern-requests/<branch name>/<name>/`, with
+`<name>.archimate` (a model with the view alone, its elements, relationships and notes),
+`<name>.md` (its description) and a `request.json` (name, kind, who asked, when, the
+description and the names of the two files). Each view then gets `requestBranch` = the branch.
+Without a `repository`, requests can be drawn but not submitted.
 
-Archi Pattern Toolbox > **Ongoing requests...** lists the branches starting with the prefix
-(a branch merged and deleted is no longer listed), with each request's name, kind, who asked
-and when. **Open in Archi** downloads its `.archimate` and opens it, to copy the view into the
-patterns project; **Copy branch name**.
+Archi Pattern Toolbox > **Ongoing requests...** lists, as soon as it opens, the requests of the
+branches starting with the prefix (a branch merged and deleted is no longer listed; a branch
+holds one or several requests; those sent before 1.155.0, with their files at the top of the
+branch's folder, are listed too), with each request's name, kind, who asked and when. The
+selected request's description shows below as Markdown, for the reviewers. **Open in Archi**
+downloads its `.archimate` and opens it, to copy the view into the patterns project; **Copy
+branch name**; **Refresh**.
 
-**Remember password.** Submit pattern request, Ongoing requests and Load file from git have a
-**Remember password** box: once signing in works with it ticked, the username and password
-are kept, encrypted, in Archi's secure storage (Eclipse Secure Storage: the macOS Keychain,
-your Windows account, or a master password on Linux), one per host, and filled in next time.
-**Forget** removes them; Archi's Preferences > General > Security > Secure Storage lists them.
-Without secure storage the box doesn't show and nothing is kept.
+### Git sign-in
+
+Sync patterns, Submit pattern request and Ongoing requests sign in to the patterns repository
+with a username and password or personal access token, **asked once**: the first time it is
+needed (when Archi first starts with the plugin, for Sync patterns). Once the server accepts it,
+it is kept, encrypted, in Archi's secure storage (Eclipse Secure Storage: the macOS Keychain,
+your Windows account, or a master password on Linux), one per host, and used without asking.
+
+When the server refuses it (the password or token **expired or was changed**), it is forgotten
+and the sign-in is asked again, saying why. Archi Pattern Toolbox > **Patterns repository
+sign-in...** replaces it at any time; Archi's Preferences > General > Security > Secure Storage
+lists and deletes it. A repository anyone may read is read without asking. Without secure
+storage the sign-in is kept until Archi closes.
+
+Load file from git keeps its own **Remember password** box (any repository): it uses the same
+storage, so a host signed in once is filled in there too.
+
+## Sync patterns
+
+The patterns can come from git instead of the plugin itself: the plugin downloads those
+published on the **release** branch of the patterns repository, keeps them in Archi's settings
+(the workspace's `.metadata/.plugins/com.pixlabs.archi.enterprisetoolkit/patterns`), and uses
+them in place of those it was built with: technical and application patterns, technology stacks,
+view templates and validation rules. They are kept across restarts, and used without a network.
+
+* **When Archi starts**, it looks for newer patterns **in the background**: when the branch has
+  a new commit, its patterns are downloaded and used at once; when nothing changed, nothing is
+  downloaded. A failure at startup (no network, VPN off) is only noted in the button's tooltip
+  and Archi's log.
+* The **Sync patterns** button in Archi's toolbar does the same now, and says how it went. A
+  small bar next to it shows how far a sync is. Its tooltip says where the patterns in use come
+  from (`release @ <commit>`, when they were synced, the plugin version that built them) and how
+  the last sync went. Also in Archi Pattern Toolbox > Sync patterns.
+* Downloaded patterns that can't be read (no `patterns.xml`, a broken file) are not used: the
+  patterns in use are kept and the sync says why.
+
+`config/connectors/patterns-repository.json` says where they are published:
+
+```json
+{
+  "repository": "",
+  "branch": "release",
+  "folder": "plugin-patterns",
+  "checkAtStartup": true
+}
+```
+
+* `repository`: the https:// address of the patterns repository. Empty: the repository of
+  `pattern-requests.json`; empty there too, the plugin uses the patterns it was built with.
+* `branch` (default `release`): the branch holding the published patterns.
+* `folder` (default `plugin-patterns`): the folder of that branch holding them.
+* `checkAtStartup` (default `true`): whether Archi looks for newer patterns when it starts.
+
+On/off: Preferences... > Features > Sync patterns (it hides the button and the menu item and
+stops the check at startup).
+
+### Publishing patterns
+
+The release branch holds what the build makes of the patterns model, not the model as drawn:
+every build writes it into `target/patterns-release/`:
+
+* `patterns.xml` (the list of templates), `patterns.archimate` (the checked copy of the
+  model), `rules.json` (the validation rules);
+* `release.json` (the plugin version that built them, and when).
+
+To publish: build the plugin with the patterns model to publish, then commit those four files
+into the `folder` of the release branch and push. Build with
+`-Dpatterns.release.dir=<that folder of a clone of the release branch>` to have the build
+write them there directly. Patterns built by a newer plugin than the one running are still used,
+with a note to update the plugin.
 
 ## Creating a template view
 

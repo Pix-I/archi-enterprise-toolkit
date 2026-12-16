@@ -72,14 +72,36 @@ public final class GitFile {
     /** A reading that went wrong, with a message meant for the user. */
     public static final class GitFileException extends Exception {
         private static final long serialVersionUID = 1L;
+        private final boolean authentication;
 
         GitFileException(String message) {
             super(message);
+            this.authentication = false;
         }
 
         GitFileException(String message, Throwable cause) {
             super(message, cause);
+            this.authentication = cause != null && refusedSignIn(cause);
         }
+
+        /**
+         * Whether the server refused the sign-in (401: wrong, expired or changed password or
+         * token, or none given), so asking for it again may help.
+         */
+        public boolean authentication() {
+            return authentication;
+        }
+    }
+
+    /** Whether JGit's error says the server refused (or wanted) the sign-in. */
+    static boolean refusedSignIn(Throwable error) {
+        StringBuilder all = new StringBuilder();
+        for(Throwable cause = error; cause != null; cause = cause.getCause()) {
+            all.append(' ').append(cause.getMessage());
+        }
+        String text = all.toString().toLowerCase(Locale.ROOT);
+        return text.contains("not authorized") || text.contains("authentication is required") || text.contains(" 401")
+                || text.contains("no credentialsprovider");
     }
 
     /** A file address copied from a git host's web page, split into repository, branch and path. */
@@ -201,6 +223,119 @@ public final class GitFile {
                 provider.clear();
             }
             delete(folder);
+        }
+    }
+
+    /** The files of a folder on a branch, and the commit they were read from. */
+    public record Folder(String url, String ref, String commit, Map<String, byte[]> files) {
+    }
+
+    /**
+     * The id of the last commit of the branch (or tag) on the server, without fetching
+     * anything: what tells whether something changed since the last download.
+     */
+    public static String head(String url, String branch, String username, char[] password) throws GitFileException {
+        String address = url == null ? "" : url.strip();
+        checkUrl(address);
+        CredentialsProvider credentials = credentials(username, password);
+        try {
+            Map<String, Ref> refs = Git.lsRemoteRepository().setRemote(address).setCredentialsProvider(credentials)
+                    .setHeads(false).setTags(false).setTimeout(60).callAsMap();
+            Ref ref = chooseRef(refs, branch == null ? "" : branch.strip());
+            Ref peeled = refs.get(ref.getName() + "^{}");
+            ObjectId id = peeled != null ? peeled.getObjectId() : ref.getPeeledObjectId() != null ? ref.getPeeledObjectId() : ref.getObjectId();
+            return id == null ? "" : id.getName();
+        }
+        catch(GitFileException ex) {
+            throw ex;
+        }
+        catch(Exception ex) {
+            throw new GitFileException(explain(address, ex), ex);
+        }
+        finally {
+            if(credentials instanceof UsernamePasswordCredentialsProvider provider) {
+                provider.clear();
+            }
+        }
+    }
+
+    /**
+     * Reads every file of a folder (and its sub-folders) on the branch, by path relative to the
+     * folder (with /); an empty folder means the whole repository. Only the branch's last commit
+     * is fetched, into a temporary folder that is then deleted. A folder missing on the branch
+     * gives no files. Files larger than {@value #MAX_SIZE} bytes fail the reading.
+     */
+    public static Folder loadFolder(String url, String branch, String folder, String username, char[] password,
+            Consumer<String> progress, BooleanSupplier cancelled) throws GitFileException {
+        String address = url == null ? "" : url.strip();
+        String base = normalPath(folder == null ? "" : folder);
+        String wanted = branch == null ? "" : branch.strip();
+        checkUrl(address);
+        CredentialsProvider credentials = credentials(username, password);
+        Path temp = null;
+        try {
+            progress.accept("Looking up " + (wanted.isEmpty() ? "the default branch" : "\"" + wanted + "\"") + " on " + address + " ...");
+            Map<String, Ref> refs = Git.lsRemoteRepository().setRemote(address).setCredentialsProvider(credentials)
+                    .setHeads(false).setTags(false).setTimeout(60).callAsMap();
+            Ref ref = chooseRef(refs, wanted);
+            if(cancelled.getAsBoolean()) {
+                throw new GitFileException("Cancelled.");
+            }
+            progress.accept("Fetching the last commit of " + Repository.shortenRefName(ref.getName()) + " ...");
+            temp = Files.createTempDirectory("archi-git-");
+            try(Git git = Git.cloneRepository().setURI(address).setDirectory(temp.toFile()).setBare(true).setNoCheckout(true)
+                    .setCloneAllBranches(false).setBranchesToClone(List.of(ref.getName())).setBranch(ref.getName())
+                    .setDepth(1).setCredentialsProvider(credentials).setTimeout(60)
+                    .setProgressMonitor(new Monitor(progress, cancelled)).call()) {
+                Repository repository = git.getRepository();
+                ObjectId start = repository.resolve(ref.getName());
+                if(start == null) {
+                    throw new GitFileException("The server sent no commit for " + Repository.shortenRefName(ref.getName()) + ".");
+                }
+                try(RevWalk walk = new RevWalk(repository)) {
+                    RevCommit commit = walk.parseCommit(start);
+                    Map<String, byte[]> files = new java.util.LinkedHashMap<>();
+                    ObjectId root = commit.getTree();
+                    if(!base.isEmpty()) {
+                        try(TreeWalk find = TreeWalk.forPath(repository, base, commit.getTree())) {
+                            root = find == null || find.getFileMode(0) != FileMode.TREE ? null : find.getObjectId(0);
+                        }
+                    }
+                    if(root != null) {
+                        try(TreeWalk tree = new TreeWalk(repository)) {
+                            tree.addTree(root);
+                            tree.setRecursive(true);
+                            while(tree.next()) {
+                                if(tree.getFileMode(0) == FileMode.GITLINK) {
+                                    continue;
+                                }
+                                ObjectLoader loader = repository.open(tree.getObjectId(0));
+                                if(loader.getSize() > MAX_SIZE) {
+                                    throw new GitFileException("\"" + (base.isEmpty() ? "" : base + "/") + tree.getPathString() + "\" is more than "
+                                            + MAX_SIZE / (1024 * 1024) + " MB.");
+                                }
+                                files.put(tree.getPathString(), loader.getBytes());
+                            }
+                        }
+                    }
+                    return new Folder(address, ref.getName(), commit.getName(), files);
+                }
+            }
+        }
+        catch(GitFileException ex) {
+            throw ex;
+        }
+        catch(Exception ex) {
+            if(cancelled.getAsBoolean()) {
+                throw new GitFileException("Cancelled.", ex);
+            }
+            throw new GitFileException(explain(address, ex), ex);
+        }
+        finally {
+            if(credentials instanceof UsernamePasswordCredentialsProvider provider) {
+                provider.clear();
+            }
+            delete(temp);
         }
     }
 
@@ -491,8 +626,7 @@ public final class GitFile {
         if(unknownHost || text.contains("unknownhost")) {
             return "Could not reach the server of " + url + ": unknown host. Check the URL and the network (VPN, proxy).";
         }
-        if(text.contains("not authorized") || text.contains("authentication is required") || text.contains(" 401")
-                || text.contains("no credentialsprovider")) {
+        if(refusedSignIn(error)) {
             return "The server refused the sign-in for " + url + ". Check the username and password. GitHub, GitLab, "
                     + "Bitbucket and Azure DevOps want a personal access token (or app password) in place of the password.";
         }

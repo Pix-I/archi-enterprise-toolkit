@@ -37,7 +37,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.154.0</version>
+  <version>1.155.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -71,6 +71,11 @@
     <swagger.samples.dir>${config.dir}/connectors/swagger</swagger.samples.dir>
     <repository.connector.file>${config.dir}/connectors/repository-connector.json</repository.connector.file>
     <pattern.requests.file>${config.dir}/connectors/pattern-requests.json</pattern.requests.file>
+    <patterns.repository.file>${config.dir}/connectors/patterns-repository.json</patterns.repository.file>
+    <!-- Where the build writes the patterns to publish on the patterns repository's release branch
+         (patterns.xml, patterns.archimate, rules.json, release.json): set it to that folder of a
+         clone of the release branch to update it directly -->
+    <patterns.release.dir>${project.build.directory}/patterns-release</patterns.release.dir>
     <!-- Archi's plugins folder, compiled against (default: macOS install) -->
     <!-- Folder searched for the newest Archi install -->
     <archi.home>/Applications/Archi.app</archi.home>
@@ -107,6 +112,15 @@
         <includes>
           <include>synonyms.txt</include>
           <include>stop-words.txt</include>
+        </includes>
+      </resource>
+      <!-- The descriptions a pattern request starts with (Submit pattern request), one per kind -->
+      <resource>
+        <directory>${config.dir}/model/pattern-request-templates</directory>
+        <targetPath>pattern-request-templates</targetPath>
+        <filtering>false</filtering>
+        <includes>
+          <include>*.md</include>
         </includes>
       </resource>
       <!-- The sample services of Suggest application patterns (its Sample services button) -->
@@ -446,6 +460,21 @@
                   <param name="rulesOut" expression="${rules.json.url}"/>
                 </xslt>
                 <copy file="${project.build.outputDirectory}/rules.json" todir="${project.build.directory}" overwrite="true"/>
+                <!-- What Sync patterns downloads: the same files, for the patterns repository's release branch -->
+                <tstamp><format property="patterns.release.built" pattern="yyyy-MM-dd HH:mm"/></tstamp>
+                <mkdir dir="${patterns.release.dir}"/>
+                <delete quiet="true">
+                  <fileset dir="${patterns.release.dir}" includes="patterns.xml,patterns.archimate,rules.json,release.json"/>
+                </delete>
+                <copy todir="${patterns.release.dir}" overwrite="true">
+                  <fileset dir="${project.build.outputDirectory}" includes="patterns.xml,patterns.archimate,rules.json"/>
+                </copy>
+                <echo file="${patterns.release.dir}/release.json" encoding="UTF-8">{
+  "pluginVersion": "${project.version}",
+  "built": "${patterns.release.built}"
+}
+</echo>
+                <echo level="info" message="Patterns to publish (commit them to the release branch of the patterns repository): ${patterns.release.dir}"/>
               </target>
             </configuration>
           </execution>
@@ -632,6 +661,25 @@
                       classpathref="maven.plugin.classpath">
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="config" expression="${pattern.requests.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/connectors/patterns-repository.json into patterns-repository.xml in the jar (Sync patterns) -->
+          <execution>
+            <id>patterns-repository</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${patterns.repository.file}" property="patterns.repository.url" validate="false"/>
+                <xslt in="${project.basedir}/src/build/patterns-repository.xsl"
+                      out="${project.build.outputDirectory}/patterns-repository.xml"
+                      style="${project.basedir}/src/build/patterns-repository.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="config" expression="${patterns.repository.url}"/>
                 </xslt>
               </target>
             </configuration>

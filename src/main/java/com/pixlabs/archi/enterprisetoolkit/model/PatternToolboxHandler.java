@@ -12,8 +12,9 @@ import com.archimatetool.editor.model.IEditorModelManager;
 import com.archimatetool.model.IArchimateModel;
 
 /**
- * The Archi Pattern Toolbox menu: Patterns by status... (action "status"), Ongoing requests...
- * ("requests") and Open patterns project ("open"). The patterns project is the model saved as
+ * The Archi Pattern Toolbox menu: Sync patterns ("sync"), Patterns by status... (action "status"),
+ * Ongoing requests... ("requests"), Patterns repository sign-in... ("signin") and Open patterns
+ * project ("open"). The patterns project is the model saved as
  * patterns.archimate open in Archi, else the one of the build's config folder, opened on demand.
  */
 public class PatternToolboxHandler extends AbstractHandler {
@@ -26,6 +27,12 @@ public class PatternToolboxHandler extends AbstractHandler {
         Shell shell = HandlerUtil.getActiveShell(event);
         String action = String.valueOf(event.getParameter(ACTION_PARAMETER));
         switch(action) {
+            case "sync" -> com.pixlabs.archi.enterprisetoolkit.connectors.PatternSync.start(true);
+            case "signin" -> {
+                if(SubmitPatternRequestHandler.hasGit(shell, TITLE)) {
+                    com.pixlabs.archi.enterprisetoolkit.connectors.PatternSync.changeSignIn(shell);
+                }
+            }
             case "requests" -> {
                 if(!SubmitPatternRequestHandler.hasGit(shell, TITLE)) {
                     return null;

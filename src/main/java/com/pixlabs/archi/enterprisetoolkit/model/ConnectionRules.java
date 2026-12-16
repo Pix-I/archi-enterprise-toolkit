@@ -557,7 +557,12 @@ public final class ConnectionRules {
         this.all = List.copyOf(all);
     }
 
-    /** The rules built into this bundle (read once). */
+    /** Forgets the rules read, so the next use reads them again (after Sync patterns). */
+    public static synchronized void reload() {
+        instance = null;
+    }
+
+    /** The rules built into this bundle, or synced from the release branch (read once). */
     public static synchronized ConnectionRules get() throws Exception {
         if(instance == null) {
             instance = load();
@@ -566,7 +571,7 @@ public final class ConnectionRules {
     }
 
     static ConnectionRules load() throws Exception {
-        try(InputStream in = ConnectionRules.class.getResourceAsStream(CONFIG)) {
+        try(InputStream in = PatternFiles.open("rules.json")) {
             if(in == null) {
                 return new ConnectionRules(List.of());
             }

@@ -43,9 +43,12 @@ import com.pixlabs.archi.enterprisetoolkit.connectors.Json;
  * pattern or technology stack (Archi Toolbox > Request new pattern / technology stack). It has
  * the template's properties (template, status = new, its matching rules), the request's
  * (patternRequest = when, requestedBy), the starting content of such a template and short notes
- * saying what to fill in. Submit pattern request (right-click the view) pushes it, as its own
- * .archimate file with a request.json, to a new branch of the git repository of
- * config/connectors/pattern-requests.json; Ongoing requests lists those branches.
+ * saying what to fill in. Submit pattern request (right-click one or more request views) asks a
+ * Markdown description of each one (from the kind's template of
+ * config/model/pattern-request-templates/, kept as the view's documentation) and pushes them
+ * together to a new branch of the git repository of config/connectors/pattern-requests.json, each
+ * in its own folder with its .archimate file, its description (.md) and a request.json; Ongoing
+ * requests lists the requests of those branches.
  */
 public final class PatternRequests {
 
@@ -66,10 +69,18 @@ public final class PatternRequests {
     public record Config(String repository, String baseBranch, String branchPrefix, String folder) {
     }
 
-    /** A request found on the server: its branch and what its request.json says (empty when unread). */
+    /**
+     * A request found on the server: its branch and what its request.json says (empty when unread),
+     * its description (the .md file, else request.json's) and the path of its .archimate file.
+     */
     public record Request(String branch, String name, String kind, String requestedBy, String requested, String description,
             String path, String problem) {
     }
+
+    /** The folder (in the jar) of the descriptions a request starts with, one per kind. */
+    static final String TEMPLATES = "/pattern-request-templates/";
+    /** Shown in {description} when the view has no documentation yet. */
+    static final String NO_DESCRIPTION = "One or two sentences: what it is for and why it is needed.";
 
     private PatternRequests() {
     }
@@ -130,7 +141,7 @@ public final class PatternRequests {
                 notes.add("4. Rename the zone and the node, and add what the stack is made of.");
             }
         }
-        notes.add("Done? Right-click the view > Submit pattern request.");
+        notes.add("Done? Right-click the view > Submit pattern request: you then describe it, from a template.");
         return notes;
     }
 
@@ -170,7 +181,13 @@ public final class PatternRequests {
 
     /** The request's branch name: prefix + the view's name as a slug + when. */
     static String branchName(Config config, IArchimateDiagramModel view) {
-        return config.branchPrefix() + slug(view.getName()) + "-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"));
+        return branchName(config, List.of(view));
+    }
+
+    /** The branch name of requests sent together: prefix + the first one's name (+ "-and-N-more") + when. */
+    static String branchName(Config config, List<IArchimateDiagramModel> views) {
+        String name = slug(views.get(0).getName()) + (views.size() > 1 ? "-and-" + (views.size() - 1) + "-more" : "");
+        return config.branchPrefix() + name + "-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"));
     }
 
     /** "Document archiving (v2)" -> "document-archiving-v2", at most 40 characters. */
@@ -189,17 +206,46 @@ public final class PatternRequests {
         return (config.folder().isEmpty() ? "" : config.folder() + "/") + name;
     }
 
-    /** The files of a request: its .archimate (the view alone) and request.json, by path in the repository. */
+    /** The files of a request alone (see {@link #files(Config, String, List)}). */
     static Map<String, byte[]> files(Config config, String branch, IArchimateDiagramModel view) throws Exception {
+        return files(config, branch, List.of(view));
+    }
+
+    /**
+     * The files of requests sent together, by path in the repository: each request in its own
+     * folder (folder/branch/slug) with its .archimate (the view alone), its description (slug.md,
+     * the view's documentation) and request.json.
+     */
+    static Map<String, byte[]> files(Config config, String branch, List<IArchimateDiagramModel> views) throws Exception {
         String folder = pathOf(config, branch);
         Map<String, byte[]> files = new LinkedHashMap<>();
-        files.put(folder + "/" + slug(view.getName()) + ".archimate", archimate(view));
-        files.put(folder + "/request.json", requestJson(view, slug(view.getName()) + ".archimate").getBytes(StandardCharsets.UTF_8));
+        Set<String> used = new java.util.HashSet<>();
+        for(IArchimateDiagramModel view : views) {
+            String slug = slug(view.getName());
+            String unique = slug;
+            for(int n = 2; !used.add(unique); n++) {
+                unique = slug + "-" + n;
+            }
+            String base = folder + "/" + unique + "/";
+            files.put(base + unique + ".archimate", archimate(view));
+            files.put(base + unique + ".md", documentation(view).getBytes(StandardCharsets.UTF_8));
+            files.put(base + "request.json", requestJson(view, unique + ".archimate", unique + ".md").getBytes(StandardCharsets.UTF_8));
+        }
         return files;
+    }
+
+    private static String documentation(IArchimateDiagramModel view) {
+        String text = view.getDocumentation() == null ? "" : view.getDocumentation().strip();
+        return text.isEmpty() ? "" : text + "\n";
     }
 
     /** request.json: what Ongoing requests shows. */
     static String requestJson(IArchimateDiagramModel view, String file) {
+        return requestJson(view, file, null);
+    }
+
+    /** request.json: what Ongoing requests shows; descriptionFile is the request's .md (or null). */
+    static String requestJson(IArchimateDiagramModel view, String file, String descriptionFile) {
         Map<String, String> fields = new LinkedHashMap<>();
         fields.put("name", String.valueOf(view.getName()).strip());
         fields.put("kind", String.valueOf(TemplateViews.ownTemplate(view)));
@@ -207,6 +253,9 @@ public final class PatternRequests {
         fields.put("requested", String.valueOf(value(view, REQUEST_KEY)));
         fields.put("description", view.getDocumentation() == null ? "" : view.getDocumentation().strip());
         fields.put("file", file);
+        if(descriptionFile != null) {
+            fields.put("descriptionFile", descriptionFile);
+        }
         StringBuilder json = new StringBuilder("{\n");
         int i = 0;
         for(Map.Entry<String, String> field : fields.entrySet()) {
@@ -214,6 +263,66 @@ public final class PatternRequests {
                     .append(++i < fields.size() ? ",\n" : "\n");
         }
         return json.append("}\n").toString();
+    }
+
+    /**
+     * The description a request starts with in the Markdown editor: the view's documentation when
+     * it already is one (it starts with a # heading), else the kind's template
+     * (pattern-request-templates/&lt;kind&gt;.md) filled with the view's name, who asked, when and
+     * its documentation.
+     */
+    static String startingDescription(IArchimateDiagramModel view) {
+        String documentation = view.getDocumentation() == null ? "" : view.getDocumentation().strip();
+        if(documentation.startsWith("# ")) {
+            return documentation;
+        }
+        String kind = String.valueOf(TemplateViews.ownTemplate(view));
+        return fill(template(kind), view, documentation.isEmpty() ? NO_DESCRIPTION : documentation);
+    }
+
+    /** Fills {name}, {kind}, {requestedBy}, {requested} and {description} of a template. */
+    static String fill(String template, IArchimateDiagramModel view, String description) {
+        String kind = String.valueOf(TemplateViews.ownTemplate(view));
+        String by = value(view, REQUESTED_BY_KEY);
+        String when = value(view, REQUEST_KEY);
+        return template.replace("{name}", String.valueOf(view.getName()).strip())
+                .replace("{kind}", KINDS.getOrDefault(kind, "template"))
+                .replace("{requestedBy}", by == null || by.isEmpty() ? System.getProperty("user.name", "") : by)
+                .replace("{requested}", when == null || when.isEmpty() ? LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) : when)
+                .replace("{description}", description);
+    }
+
+    /** The kind's template (config/model/pattern-request-templates/&lt;kind&gt;.md, built into the plugin), or a plain one. */
+    static String template(String kind) {
+        try(InputStream in = PatternRequests.class.getResourceAsStream(TEMPLATES + kind + ".md")) {
+            if(in != null) {
+                return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+        }
+        catch(java.io.IOException ex) {
+            org.eclipse.core.runtime.ILog.of(PatternRequests.class).warn("Could not read the template of " + kind, ex);
+        }
+        return """
+                # {name}
+
+                *{kind} requested by {requestedBy} on {requested}.*
+
+                ## Summary
+
+                {description}
+
+                ## When to use it
+
+                ## How it works
+
+                ## References
+                """;
+    }
+
+    /** Whether a description is still the template as it started (nothing written in it). */
+    static boolean unchanged(String description, String start) {
+        return description == null || description.strip().isEmpty() || start != null && description.strip().equals(start.strip())
+                || description.contains(NO_DESCRIPTION);
     }
 
     private static String escape(String text) {
@@ -238,18 +347,61 @@ public final class PatternRequests {
         return out.toString();
     }
 
-    /** Reads a request.json found on a branch. */
+    /** Reads a request.json found on a branch (path: its folder). */
     static Request read(String branch, String path, String text) {
+        return read(branch, path, text, Map.of());
+    }
+
+    /**
+     * Reads a request.json found in the folder path of a branch; files are the folder's other
+     * files by name, for its description (.md).
+     */
+    static Request read(String branch, String path, String text, Map<String, byte[]> files) {
         try {
             if(Json.parse(text) instanceof Map<?, ?> map) {
+                String description = field(map, "description");
+                byte[] md = files.get(field(map, "descriptionFile"));
+                if(md != null) {
+                    description = new String(md, StandardCharsets.UTF_8).strip();
+                }
                 return new Request(branch, field(map, "name"), field(map, "kind"), field(map, "requestedBy"), field(map, "requested"),
-                        field(map, "description"), path + "/" + field(map, "file"), null);
+                        description, path + "/" + field(map, "file"), null);
             }
         }
         catch(RuntimeException ex) {
             return unread(branch, path, "request.json is not valid JSON: " + ex.getMessage());
         }
         return unread(branch, path, "request.json is not a JSON object.");
+    }
+
+    /**
+     * The requests of a branch, from the files of its folder (by path relative to it): one per
+     * request.json, in its own folder or (requests sent before 1.155.0) at the top.
+     */
+    static List<Request> readAll(Config config, String branch, Map<String, byte[]> files) {
+        String path = pathOf(config, branch);
+        List<Request> found = new ArrayList<>();
+        for(Map.Entry<String, byte[]> file : files.entrySet()) {
+            String name = file.getKey();
+            if(!name.equals("request.json") && !name.endsWith("/request.json")) {
+                continue;
+            }
+            String folder = name.contains("/") ? name.substring(0, name.lastIndexOf('/')) : "";
+            Map<String, byte[]> beside = new LinkedHashMap<>();
+            for(Map.Entry<String, byte[]> other : files.entrySet()) {
+                String key = other.getKey();
+                String prefix = folder.isEmpty() ? "" : folder + "/";
+                if(key.startsWith(prefix) && !key.substring(prefix.length()).contains("/")) {
+                    beside.put(key.substring(prefix.length()), other.getValue());
+                }
+            }
+            found.add(read(branch, folder.isEmpty() ? path : path + "/" + folder, new String(file.getValue(), StandardCharsets.UTF_8), beside));
+        }
+        if(found.isEmpty()) {
+            found.add(unread(branch, path, "No request.json in " + path + " on this branch."));
+        }
+        found.sort(java.util.Comparator.comparing(Request::name, String.CASE_INSENSITIVE_ORDER));
+        return found;
     }
 
     static Request unread(String branch, String path, String problem) {

@@ -210,7 +210,7 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
             name="%patternToolbox.label">
-         <!-- status (Patterns by status), requests (Ongoing requests) or open (Open patterns project) -->
+         <!-- sync (Sync patterns), status (Patterns by status), requests (Ongoing requests), signin (Patterns repository sign-in) or open (Open patterns project) -->
          <commandParameter
                id="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action"
                name="Action"
@@ -655,6 +655,17 @@
             <visibleWhen checkEnabled="false">
                <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternToolbox" forcePluginActivation="true"/>
             </visibleWhen>
+            <!-- Sync patterns: downloads the patterns of the release branch (config/connectors/patterns-repository.json) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+                  label="%patternToolbox.sync"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="sync"/>
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternSync" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <separator name="templates" visible="true"/>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
                   label="%patternToolbox.status"
@@ -699,11 +710,32 @@
             <separator name="project" visible="true"/>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+                  label="%patternToolbox.signin"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="signin"/>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
                   label="%patternToolbox.open"
                   style="push">
                <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="open"/>
             </command>
          </menu>
+      </menuContribution>
+
+      <!-- Main toolbar: the Sync patterns button, with a small progress bar while syncing -->
+      <menuContribution
+            allPopups="false"
+            locationURI="toolbar:org.eclipse.ui.main.toolbar?after=additions">
+         <toolbar id="com.pixlabs.archi.enterprisetoolkit.patternSync.toolbar">
+            <control
+                  id="com.pixlabs.archi.enterprisetoolkit.patternSync.control"
+                  class="com.pixlabs.archi.enterprisetoolkit.connectors.PatternSyncControl">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternSync" forcePluginActivation="true"/>
+               </visibleWhen>
+            </control>
+         </toolbar>
       </menuContribution>
 
       <!-- File > Export > Export to HTML (anchored like Archi's CSV export, on a marker that is always there) -->
@@ -791,7 +823,7 @@
                   id="com.pixlabs.archi.enterprisetoolkit.setTemplateStatus.tree.items"
                   class="com.pixlabs.archi.enterprisetoolkit.model.TemplateStatusMenuItems"/>
          </menu>
-         <!-- Submit pattern request: a pattern request view (any model) -->
+         <!-- Submit pattern request: one or more pattern request views (any model) -->
          <command
                commandId="com.pixlabs.archi.enterprisetoolkit.submitPatternRequest"
                label="%submitPatternRequest.label"
@@ -800,7 +832,7 @@
                <and>
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
                   <with variable="activeMenuSelection">
-                     <count value="1"/>
+                     <count value="+"/>
                      <iterate ifEmpty="false" operator="and">
                         <test property="com.pixlabs.archi.enterprisetoolkit.patternRequest" forcePluginActivation="true"/>
                      </iterate>
@@ -1014,7 +1046,7 @@
                   id="com.pixlabs.archi.enterprisetoolkit.setTemplateStatus.diagram.items"
                   class="com.pixlabs.archi.enterprisetoolkit.model.TemplateStatusMenuItems"/>
          </menu>
-         <!-- Submit pattern request: a pattern request view (any model) -->
+         <!-- Submit pattern request: one or more pattern request views (any model) -->
          <command
                commandId="com.pixlabs.archi.enterprisetoolkit.submitPatternRequest"
                label="%submitPatternRequest.label"
@@ -1023,7 +1055,7 @@
                <and>
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
                   <with variable="activeMenuSelection">
-                     <count value="1"/>
+                     <count value="+"/>
                      <iterate ifEmpty="false" operator="and">
                         <test property="com.pixlabs.archi.enterprisetoolkit.patternRequest" forcePluginActivation="true"/>
                      </iterate>

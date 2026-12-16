@@ -12,8 +12,8 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Text;
 
 /**
- * The "Remember password" checkbox and Forget button of a git sign-in (Load file from git,
- * Submit pattern request, Ongoing requests): fills in the username and password remembered for
+ * The "Remember password" checkbox and Forget button of a git sign-in (Load file from git; the
+ * patterns repository's sign-in is kept without asking, see {@link GitSignIn}): fills in the username and password remembered for
  * the repository's host, and remembers them in Archi's secure storage once a sign-in worked
  * with the box ticked ({@link GitSecrets}). Not shown when Archi has no secure storage.
  */

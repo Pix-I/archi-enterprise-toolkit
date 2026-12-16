@@ -46,6 +46,7 @@ public class MarkdownEditorDialog extends Dialog {
     private final String title;
     private final String fileName;
     private String text;
+    private String saveLabel = "Save";
 
     private Text editor;
     private Browser preview;
@@ -63,6 +64,12 @@ public class MarkdownEditorDialog extends Dialog {
         this.fileName = fileName;
         this.text = text == null ? "" : text;
         setShellStyle(getShellStyle() | SWT.RESIZE | SWT.MAX);
+    }
+
+    /** Names the Save button otherwise (e.g. "Next" when describing several pattern requests in turn). */
+    public MarkdownEditorDialog withSaveLabel(String label) {
+        this.saveLabel = label;
+        return this;
     }
 
     /** The Markdown as it was when the dialog closed. */
@@ -234,7 +241,7 @@ public class MarkdownEditorDialog extends Dialog {
         // Keep the export button apart from Save and Cancel
         ((GridLayout)parent.getLayout()).numColumns++;
         new Label(parent, SWT.NONE).setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        createButton(parent, IDialogConstants.OK_ID, "Save", true);
+        createButton(parent, IDialogConstants.OK_ID, saveLabel, true);
         createButton(parent, IDialogConstants.CANCEL_ID, IDialogConstants.CANCEL_LABEL, false);
         parent.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
     }

@@ -760,3 +760,18 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   "Remember password" box: once signing in works with it ticked, the username and password (or token) are kept,
   encrypted, in Archi's secure storage (macOS Keychain, Windows account, or Archi's master password on Linux), one per
   host, and filled in next time; Forget removes them. Nothing is written in plain text. See `patterns.md`.
+* Pattern request descriptions (model): Submit pattern request opens the Markdown editor on a description of each
+  request, starting from its kind's template in `config/model/pattern-request-templates/` (one description per
+  pattern or technology stack, kept as the view's documentation); several request views can be submitted together,
+  each in its own folder of the branch with its `.archimate`, its `.md` description and a `request.json`. Ongoing
+  requests and Patterns by status show the descriptions as Markdown for reviewers. See `patterns.md`.
+* Sync patterns (connectors): the patterns (technical and application patterns, technology stacks, view templates,
+  validation rules) are downloaded from the release branch of the repository of
+  `config/connectors/patterns-repository.json`, kept in Archi's settings and used in place of the built-in ones;
+  Archi checks for newer ones in the background when it starts, and the Sync patterns button in the toolbar (with a
+  small progress bar) or Archi Pattern Toolbox > Sync patterns does it on demand. Every build writes what to publish
+  into `target/patterns-release/`. See `patterns.md`.
+* Git sign-in kept (connectors): Sync patterns, Submit pattern request and Ongoing requests ask the git password (or
+  token) once, keep it in Archi's secure storage and use it without asking; when the server refuses it (expired or
+  changed) they ask again, saying why. Archi Pattern Toolbox > Patterns repository sign-in... replaces it. See
+  `patterns.md`.

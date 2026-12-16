@@ -59,6 +59,7 @@ public class PatternToolboxDialog extends Dialog {
     private Table table;
     private Canvas preview;
     private Text details;
+    private MarkdownView documentation;
 
     public PatternToolboxDialog(Shell shell, IArchimateModel model) {
         super(shell);
@@ -130,7 +131,9 @@ public class PatternToolboxDialog extends Dialog {
             TemplateImages.paint(e.gc, preview.getClientArea(), image, selected == null ? "Select a template to see its view." : "No picture for this template.");
         });
         details = new Text(right, SWT.BORDER | SWT.MULTI | SWT.READ_ONLY | SWT.WRAP | SWT.V_SCROLL);
-        right.setWeights(60, 40);
+        // the documentation (a pattern request's description) as Markdown, for reviewers
+        documentation = new MarkdownView(right);
+        right.setWeights(45, 25, 30);
         sash.setWeights(55, 45);
 
         Composite actions = new Composite(area, SWT.NONE);
@@ -259,6 +262,7 @@ public class PatternToolboxDialog extends Dialog {
         preview.redraw();
         if(selected.size() != 1) {
             details.setText(selected.isEmpty() ? "" : selected.size() + " templates selected.");
+            documentation.set("");
             return;
         }
         PatternProject.Template t = selected.get(0);
@@ -282,10 +286,9 @@ public class PatternToolboxDialog extends Dialog {
                 properties(text, element.getProperties());
             }
         }
-        String documentation = t.owner() instanceof com.archimatetool.model.IDocumentable d ? d.getDocumentation() : null;
-        if(documentation != null && !documentation.isBlank()) {
-            text.append("\nDocumentation:\n").append(documentation.strip()).append('\n');
-        }
+        String doc = t.owner() instanceof com.archimatetool.model.IDocumentable d ? d.getDocumentation() : null;
+        documentation.set(doc == null || doc.isBlank() ? "*No documentation: describe the template (what it is for, how it works) "
+                + "in the documentation of its " + (t.owner() instanceof com.archimatetool.model.IArchimateDiagramModel ? "view" : "grouping") + ".*" : doc.strip());
         details.setText(text.toString());
     }
 

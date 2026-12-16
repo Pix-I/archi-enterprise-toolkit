@@ -7,7 +7,8 @@ import org.eclipse.ui.PlatformUI;
  * Runs when Archi starts (org.eclipse.ui.startup in plugin.xml) and switches on
  * {@link DefaultProperties}, the rename check of {@link DuplicateNames} and the folder
  * properties of new template views and folders ({@link TemplateDefaults}) on the
- * UI thread, where Archi changes its models.
+ * UI thread, where Archi changes its models; then looks for newer patterns on the patterns
+ * repository's release branch, in the background ({@link com.pixlabs.archi.enterprisetoolkit.connectors.PatternSync}).
  */
 public class DefaultPropertiesStartup implements IStartup {
 
@@ -17,6 +18,7 @@ public class DefaultPropertiesStartup implements IStartup {
             DefaultProperties.install();
             DuplicateNames.install();
             TemplateDefaults.install();
+            com.pixlabs.archi.enterprisetoolkit.connectors.PatternSync.atStartup();
         });
     }
 }
