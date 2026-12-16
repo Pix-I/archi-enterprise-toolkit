@@ -162,15 +162,19 @@
          <xsl:variable name="folderName" select="normalize-space(@name)"/>
          <xsl:variable name="values" select="property[lower-case(normalize-space(@key)) = 'template']"/>
          <xsl:variable name="value" select="lower-case(normalize-space($values[1]/@value))"/>
-         <xsl:if test="count($values) != 1 or not($value = ('technical-pattern', 'application-pattern', 'technology-stack', 'view', 'rule', 'pattern'))">
-            <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the folder "<xsl:value-of select="$folderName"/>" needs one "template" property, "technical-pattern", "application-pattern", "technology-stack", "view" or "rule": the views inside it without their own take it (in Archi: select the folder, Properties tab, Properties). Remove the property for a folder of views that are not all templates of one kind.</xsl:with-param></xsl:call-template>
-         </xsl:if>
          <xsl:variable name="folder" select="."/>
          <xsl:variable name="inheriting" select=".//element[@xsi:type = 'archimate:ArchimateDiagramModel']
                [not(property[lower-case(normalize-space(@key)) = 'template'])]
                [ancestor::folder[property[lower-case(normalize-space(@key)) = 'template']][1] is $folder]
                [not(.//child/@archimateElement = $cleanedGroupings)]"/>
+         <xsl:choose>
+            <xsl:when test="not(f:validFolder($folder))">
+               <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the folder "<xsl:value-of select="$folderName"/>" has <xsl:value-of select="if (count($values) != 1) then count($values) || ' &quot;template&quot; properties' else 'template = &quot;' || normalize-space($values[1]/@value) || '&quot;'"/>, which is not one of "technical-pattern", "application-pattern", "technology-stack", "view" or "rule": the views inside it without their own template are skipped<xsl:value-of select="if (exists($inheriting)) then ' (' || string-join(for $v in $inheriting return '&quot;' || normalize-space($v/@name) || '&quot;', ', ') || ')' else ''"/>. In Archi: select the folder, Properties tab, Properties.</xsl:with-param></xsl:call-template>
+            </xsl:when>
+            <xsl:otherwise>
          <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$label"/>: the folder "<xsl:value-of select="$folderName"/>" gives template = <xsl:value-of select="$value"/> to <xsl:value-of select="count($inheriting)"/> view<xsl:value-of select="if (count($inheriting) = 1) then ' without its own' else 's without their own'"/><xsl:value-of select="if (exists($inheriting)) then ': ' || string-join(for $v in $inheriting return '&quot;' || normalize-space($v/@name) || '&quot;', ', ') else ''"/>.</xsl:with-param></xsl:call-template>
+            </xsl:otherwise>
+         </xsl:choose>
       </xsl:for-each>
       <xsl:variable name="model" as="document-node()">
          <xsl:document>
@@ -297,6 +301,13 @@
    <!-- A view without a "template" property, holding no template grouping, inside a folder with
         one: the nearest such folder's property is copied onto it (first, before its others). -->
    <xsl:mode name="inherit" on-no-match="shallow-copy"/>
+
+   <!-- Whether a folder's "template" property can be given to its views: one, of a known kind. -->
+   <xsl:function name="f:validFolder" as="xs:boolean">
+      <xsl:param name="folder" as="element()"/>
+      <xsl:variable name="values" select="$folder/property[lower-case(normalize-space(@key)) = 'template']"/>
+      <xsl:sequence select="count($values) = 1 and lower-case(normalize-space($values/@value)) = ('technical-pattern', 'application-pattern', 'technology-stack', 'view', 'rule', 'pattern')"/>
+   </xsl:function>
    <xsl:template match="element[@xsi:type = 'archimate:ArchimateDiagramModel'][not(property[lower-case(normalize-space(@key)) = 'template'])]
          [ancestor::folder[property[lower-case(normalize-space(@key)) = 'template']]]" mode="inherit">
       <xsl:param name="groupings" tunnel="yes"/>
@@ -305,7 +316,7 @@
          <xsl:apply-templates select="@*" mode="inherit"/>
          <!-- as Archi writes a view: its documentation, its properties, then its figures -->
          <xsl:apply-templates select="node()[not(self::child or self::sourceConnection)]" mode="inherit"/>
-         <xsl:if test="not(.//child/@archimateElement = $groupings)">
+         <xsl:if test="not(.//child/@archimateElement = $groupings) and f:validFolder($from)">
             <property key="template" value="{normalize-space($from/property[lower-case(normalize-space(@key)) = 'template'][1]/@value)}"/>
          </xsl:if>
          <xsl:apply-templates select="node()[self::child or self::sourceConnection]" mode="inherit"/>
@@ -349,10 +360,11 @@
       <xsl:if test="$template = 'pattern'">
          <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$where"/> still has template = pattern: read as technical-pattern. Change it in the patterns model (the build does it when it can write the file).</xsl:with-param></xsl:call-template>
       </xsl:if>
-      <xsl:if test="count($templates) != 1 or not($template = ($allowed, 'pattern'))">
-         <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$where"/> needs one "template" property, <xsl:value-of select="for $a in $allowed return '&quot;' || $a || '&quot;'" separator=" or "/> (in Archi: select it, Properties tab, Properties). Remove the property to skip it.</xsl:with-param></xsl:call-template>
-      </xsl:if>
       <xsl:choose>
+         <!-- not a valid template (an unknown kind, or the property twice): left out, with a warning -->
+         <xsl:when test="count($templates) != 1 or not($template = ($allowed, 'pattern'))">
+            <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$where"/> is skipped: it needs one "template" property, <xsl:value-of select="for $a in $allowed return '&quot;' || $a || '&quot;'" separator=" or "/>, and has <xsl:value-of select="if (count($templates) != 1) then count($templates) || ' (' || string-join(for $t in $templates return '&quot;' || normalize-space($t/@value) || '&quot;', ', ') || ')' else 'template = &quot;' || normalize-space($templates[1]/@value) || '&quot;'"/> (in Archi: select it, Properties tab, Properties). Fix the value, or remove the property to skip it without this warning.</xsl:with-param></xsl:call-template>
+         </xsl:when>
          <xsl:when test="$template = 'rule'">
             <xsl:call-template name="rule">
                <xsl:with-param name="root" select="$root"/>

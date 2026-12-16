@@ -180,6 +180,11 @@
                id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.value"
                name="Value"
                optional="true"/>
+         <!-- "true": choose several values, set as a comma-separated list -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.several"
+               name="Several"
+               optional="true"/>
       </command>
       <command
             id="com.pixlabs.archi.enterprisetoolkit.setVital"

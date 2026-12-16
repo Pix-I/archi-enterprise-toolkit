@@ -716,6 +716,14 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Template folders (model): a folder of the patterns model's Views folder can have the `template` property
   (`technical-pattern`, `application-pattern`, `technology-stack`, `view` or `rule`); every view inside it, in its
   subfolders too, without a `template` property of its own takes that kind (the nearest such folder counts, a view's
-  own property wins). The build notes which views each folder gives its kind to and stops on an unknown value; Archi
+  own property wins). The build notes which views each folder gives its kind to; Archi
   Toolbox's template tools (Rule properties..., Create new template view's name check) read it the same way. See
   `patterns.md`.
+* Invalid templates skipped (model): a view, grouping or folder of the patterns model whose `template` value is not a
+  known kind (or which has the property twice) no longer stops the build: it prints a configuration warning naming it
+  and its value, and leaves it (or, for a folder, its views without their own value) out of the plugin.
+* Several access channels (model): right-click > Set access channel has "Several...", a list of the access channels
+  with checkboxes (those every selected element already has ticked). OK sets the ticked ones as a comma-separated
+  list, e.g. `customer, employee`, in the order of `access-channel.json`; an element keeps the specification it has
+  for a ticked channel (`customer.app` stays); none ticked clears it. One undo step. The submenu ticks each channel
+  all the selected elements have in their list; choosing a single channel still replaces the whole value.

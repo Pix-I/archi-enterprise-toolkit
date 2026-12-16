@@ -48,9 +48,71 @@ public final class StatusProperty {
         this.values = List.copyOf(values);
     }
 
-    /** The value without its specification for the access channel (customer.app → customer), else as it is. */
+    /**
+     * The value without its specifications for the access channel, item by item (customer.app →
+     * customer; "customer.app, employee" → "customer, employee"), else as it is.
+     */
     private String plain(String value) {
-        return specifications && value != null ? Channels.channel(value) : value;
+        return specifications && value != null ? String.join(", ", items(value).stream().map(Channels::channel).toList()) : value;
+    }
+
+    /** Whether several values can be chosen at once, written as a comma-separated list (the access channel). */
+    public boolean several() {
+        return specifications;
+    }
+
+    /** The items of a comma-separated value, stripped, empty ones left out. */
+    static List<String> items(String value) {
+        List<String> result = new ArrayList<>();
+        for(String item : (value == null ? "" : value).split(",")) {
+            if(!item.isBlank()) {
+                result.add(item.strip());
+            }
+        }
+        return result;
+    }
+
+    /** The values every element has (in each one's list; access channels without their specification). */
+    public Set<String> sharedItems(List<? extends IArchimateConcept> elements) {
+        Set<String> shared = null;
+        for(IArchimateConcept element : elements) {
+            Set<String> own = new LinkedHashSet<>(items(valueOf(element)));
+            if(shared == null) {
+                shared = own;
+            }
+            else {
+                shared.retainAll(own);
+            }
+        }
+        return shared == null ? Set.of() : shared;
+    }
+
+    /**
+     * The edits that give each element the chosen values as a comma-separated list, in the
+     * configuration's order, or remove the property when none is chosen. An element keeps the
+     * specification it has for a chosen channel (customer.app stays when customer is chosen).
+     */
+    public List<EditsCommand.Edit> editsForSeveral(List<? extends IArchimateConcept> elements, List<String> chosen) {
+        List<EditsCommand.Edit> edits = new ArrayList<>();
+        List<String> ordered = new ArrayList<>(values.stream().filter(chosen::contains).toList());
+        chosen.stream().filter(v -> !ordered.contains(v)).forEach(ordered::add);
+        for(IArchimateConcept element : elements) {
+            String own = null;
+            for(IProperty property : element.getProperties()) {
+                if(propertyName.equals(property.getKey())) {
+                    own = property.getValue();
+                    break;
+                }
+            }
+            List<String> had = items(own);
+            List<String> result = new ArrayList<>();
+            for(String value : ordered) {
+                String kept = had.stream().filter(item -> plain(item).equals(value)).findFirst().orElse(value);
+                result.add(kept);
+            }
+            edits.addAll(editsFor(List.of(element), result.isEmpty() ? null : String.join(", ", result)));
+        }
+        return edits;
     }
 
     /** The configuration built into this bundle (read once). */
@@ -169,7 +231,7 @@ public final class StatusProperty {
         List<EditsCommand.Edit> edits = new ArrayList<>();
         for(IArchimateConcept element : elements) {
             List<IProperty> named = element.getProperties().stream().filter(p -> propertyName.equals(p.getKey())).toList();
-            if(value != null && named.size() == 1 && value.equals(plain(named.get(0).getValue()))) {
+            if(value != null && named.size() == 1 && (value.equals(named.get(0).getValue()) || value.equals(plain(named.get(0).getValue())))) {
                 continue; // already set (an access channel keeps its specification: customer.app stays for customer)
             }
             List<IProperty> removed = new ArrayList<>(named);

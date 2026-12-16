@@ -69,8 +69,8 @@ that has no `template` property of its own is a template of that kind: put the a
 patterns in a folder with `template` = `application-pattern` and new views drawn there need no
 property. The nearest folder with the property counts; a view's own property always wins; a
 view holding template groupings counts through its groupings only, as below. The build notes
-which views each folder gives its kind to, stops when a folder's value is not one of the five
-kinds, and puts the property on each such view in the plugin's copy of the model (the model
+which views each folder gives its kind to, warns when a folder's value is not one of the five
+kinds (its views without their own are then skipped), and puts the property on each such view in the plugin's copy of the model (the model
 file is not changed). Keep drafts in a folder without the property.
 
 **Several patterns or stacks on one view: groupings.** Draw each one inside a Grouping
@@ -142,9 +142,6 @@ The build stops with a message when:
 * the file is missing or is not an Archi model;
 * the model has no views;
 * two templates (views or groupings) have the same name (case ignored);
-* a view's `template` property is not `technical-pattern`, `application-pattern`,
-  `technology-stack`, `view` or `rule` (or the older `pattern`), or
-  the view has it twice;
 * a validation rule has a mistake (see [rules.md](rules.md));
 * a pattern view doesn't have exactly one `{source}` and one `{target}`, or draws one of
   them twice;
@@ -153,6 +150,13 @@ The build stops with a message when:
 * a view template has no `diagramType` property, one that is not a diagram type of
   `diagram-types.json`, a `{source}` or `{target}`, or shares its diagram type with
   another view template.
+
+A view or grouping whose `template` property is not `technical-pattern`,
+`application-pattern`, `technology-stack`, `view` (views only) or `rule` (or the older
+`pattern`), or that has it twice, doesn't stop the build: it prints a CONFIGURATION WARNING
+naming it and its value, and leaves it out of the plugin. The same goes for a folder with such
+a value: the views inside it without their own `template` are left out, and the warning names
+them.
 
 ## Creating a template view
 

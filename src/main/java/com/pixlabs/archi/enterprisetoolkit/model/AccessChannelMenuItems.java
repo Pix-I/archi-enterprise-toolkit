@@ -1,8 +1,8 @@
 package com.pixlabs.archi.enterprisetoolkit.model;
 
 /**
- * The items of the Set access channel submenu: one per value in access-channel.json, the
- * selection's current value marked, then Clear.
+ * The items of the Set access channel submenu: one per value in access-channel.json (each
+ * value all the selected elements have marked), Several... (a comma-separated list), then Clear.
  */
 public class AccessChannelMenuItems extends StatusMenuItems {
 
@@ -21,5 +21,10 @@ public class AccessChannelMenuItems extends StatusMenuItems {
     @Override
     protected String valueParameter() {
         return SetAccessChannelHandler.VALUE_PARAMETER;
+    }
+
+    @Override
+    protected String severalParameter() {
+        return SetAccessChannelHandler.SEVERAL_PARAMETER;
     }
 }

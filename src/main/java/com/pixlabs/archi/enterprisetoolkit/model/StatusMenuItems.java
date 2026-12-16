@@ -38,14 +38,22 @@ public class StatusMenuItems extends CompoundContributionItem implements IWorkbe
             return new IContributionItem[0];
         }
         StatusProperty status = property();
-        String current = currentValue(status);
+        java.util.Set<String> current = currentValues(status);
         List<IContributionItem> items = new ArrayList<>();
         for(String value : status.values()) {
             CommandContributionItemParameter parameter = new CommandContributionItemParameter(locator,
                     command() + ".value." + value, command(), CommandContributionItem.STYLE_PUSH);
-            parameter.label = value.equals(current) ? value + "   ✓" : value;
+            parameter.label = current.contains(value) ? value + "   ✓" : value;
             parameter.parameters = Map.of(valueParameter(), value);
             items.add(new CommandContributionItem(parameter));
+        }
+        if(status.several() && severalParameter() != null) {
+            CommandContributionItemParameter several = new CommandContributionItemParameter(locator,
+                    command() + ".several", command(), CommandContributionItem.STYLE_PUSH);
+            several.label = "Several...";
+            several.tooltip = "Choose several values at once: they are set as a comma-separated list";
+            several.parameters = Map.of(severalParameter(), "true");
+            items.add(new CommandContributionItem(several));
         }
         items.add(new Separator());
         CommandContributionItemParameter clear = new CommandContributionItemParameter(locator,
@@ -68,19 +76,34 @@ public class StatusMenuItems extends CompoundContributionItem implements IWorkbe
         return SetStatusHandler.VALUE_PARAMETER;
     }
 
-    /** The status every selected element and relationship has, or null. */
-    private String currentValue(StatusProperty status) {
+    /** The command parameter asking to choose several values (null: no Several... item). */
+    protected String severalParameter() {
+        return null;
+    }
+
+    /**
+     * The values to mark: the status every selected element and relationship has; with several
+     * values allowed, each value every one of them has in its list.
+     */
+    private java.util.Set<String> currentValues(StatusProperty status) {
         try {
             ISelectionService service = locator.getService(ISelectionService.class);
             ISelection selection = service == null ? null : service.getSelection();
             if(selection instanceof IStructuredSelection structured) {
                 List<IArchimateConcept> elements = status.elementsOf(structured.toList());
-                return elements.isEmpty() ? null : status.sharedValue(elements);
+                if(elements.isEmpty()) {
+                    return java.util.Set.of();
+                }
+                if(status.several()) {
+                    return status.sharedItems(elements);
+                }
+                String shared = status.sharedValue(elements);
+                return shared == null ? java.util.Set.of() : java.util.Set.of(shared);
             }
         }
         catch(RuntimeException ex) {
             // no selection service: nothing marked
         }
-        return null;
+        return java.util.Set.of();
     }
 }
