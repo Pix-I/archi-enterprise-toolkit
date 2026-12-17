@@ -11,6 +11,7 @@ import org.eclipse.ui.handlers.HandlerUtil;
 import com.archimatetool.model.IArchimateElement;
 import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Entity;
 import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Ref;
+import com.pixlabs.archi.enterprisetoolkit.PropertyValues;
 
 /**
  * Archi Toolbox > Backstage > Open in Backstage, on an application component or
@@ -42,7 +43,7 @@ public class OpenInBackstageHandler extends AbstractHandler {
             return null;
         }
         String kind = Backstage.kindOf(element);
-        String stored = Backstage.property(element, backstage.config().refProperty());
+        String stored = PropertyValues.of(element, backstage.config().refProperty());
         Ref ref = stored != null && !stored.isBlank() ? Ref.parse(stored, kind) : null;
         if(ref == null) {
             IArchimateElement e = element;

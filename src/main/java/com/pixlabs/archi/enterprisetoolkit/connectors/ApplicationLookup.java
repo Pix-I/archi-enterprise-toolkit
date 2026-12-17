@@ -4,13 +4,11 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.w3c.dom.Element;
 
 import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Entity;
 import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Ref;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * Looks an application up in Backstage (Find my application > Look up in Backstage), with
@@ -58,9 +56,7 @@ public final class ApplicationLookup {
             if(in == null) {
                 return new Config(DEFAULT_PATH, "component", "");
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             String path = root.getAttribute("path");
             String kind = root.getAttribute("kind");
             return new Config(path.isBlank() ? DEFAULT_PATH : path, kind.isBlank() ? "component" : kind, root.getAttribute("componentType"));

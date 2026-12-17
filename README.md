@@ -827,3 +827,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   both names. The build writes the applications as `applications.xml` into `target/patterns-release/`, next to
   `rules.json`. Published on the patterns repository's release branch, Sync patterns brings it to every Archi with
   the patterns; until then the plugin's own copy is used. See `find-my-application.md`.
+* Documentation folder (build): the feature pages (`patterns.md`, `rules.md`, `generate.md`, `find-my-application.md`,
+  `find-my-properties.md`, `folder-structures.md`, `pattern-suggestions.md`, `property-propagation.md`,
+  `features-map.html`, `pattern-sync.html`) are now in `docs/`, where the "See ..." references above point. The
+  plugin's XML reading, property lookups and model-matching keys are shared helpers (`Xml`, `PropertyValues`,
+  `DuplicateNames.key`) instead of a copy in each class. Nothing changes in Archi.

@@ -13,18 +13,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * Propagate properties (config/model/property-propagation.json, built into
@@ -82,30 +78,17 @@ public final class PropertyPropagation {
     }
 
     static List<Propagation> load(InputStream in) throws Exception {
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-        Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+        Element root = Xml.parse(in).getDocumentElement();
         List<Propagation> result = new ArrayList<>();
-        for(Element propagation : children(root, "propagation")) {
+        for(Element propagation : Xml.children(root, "propagation")) {
             Set<String> types = new LinkedHashSet<>();
-            children(propagation, "type").forEach(t -> types.add(t.getAttribute("name")));
+            Xml.children(propagation, "type").forEach(t -> types.add(t.getAttribute("name")));
             Map<String, Direction> follow = new LinkedHashMap<>();
-            children(propagation, "follow").forEach(f -> follow.put(f.getAttribute("relationship"),
+            Xml.children(propagation, "follow").forEach(f -> follow.put(f.getAttribute("relationship"),
                     Direction.valueOf(f.getAttribute("direction").toUpperCase())));
             result.add(new Propagation(propagation.getAttribute("property"), Set.copyOf(types), Map.copyOf(follow)));
         }
         return List.copyOf(result);
-    }
-
-    private static List<Element> children(Element parent, String name) {
-        List<Element> result = new ArrayList<>();
-        NodeList nodes = parent.getChildNodes();
-        for(int i = 0; i < nodes.getLength(); i++) {
-            if(nodes.item(i).getNodeType() == Node.ELEMENT_NODE && name.equals(nodes.item(i).getNodeName())) {
-                result.add((Element)nodes.item(i));
-            }
-        }
-        return result;
     }
 
     /** The property's values on the element: its first property with that key (case ignored), split on commas. */

@@ -83,12 +83,12 @@ final class TemplateNewDialog extends Dialog {
         if(row.types().size() > 1) {
             new Label(area, SWT.NONE).setText("Type:");
             type = new Combo(area, SWT.READ_ONLY);
-            type.setItems(row.types().stream().map(TemplateListDialog::label).toArray(String[]::new));
+            type.setItems(row.types().stream().map(TemplateViews::label).toArray(String[]::new));
             int index = row.types().indexOf(row.sourceType());
             type.select(Math.max(index, 0));
             type.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         }
-        source = text(area, row.types().size() > 1 ? "Name:" : TemplateListDialog.label(row.sourceType()) + " name:");
+        source = text(area, row.types().size() > 1 ? "Name:" : TemplateViews.label(row.sourceType()) + " name:");
         for(Patterns.Match m : row.rules()) {
             List<String> values = values(m.value());
             if(values.size() > 1 && !choices.containsKey(m.key())) {

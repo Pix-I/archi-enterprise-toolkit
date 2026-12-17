@@ -18,10 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
 
-import javax.xml.XMLConstants;
-
 import org.eclipse.core.runtime.ILog;
-import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.eclipse.draw2d.geometry.Rectangle;
 import org.w3c.dom.Element;
@@ -44,6 +41,8 @@ import com.archimatetool.model.IFolder;
 import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.ViewGeometry;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
+import com.pixlabs.archi.enterprisetoolkit.PropertyValues;
 
 /**
  * Imports the endpoints of an application interface's Swagger as application services.
@@ -97,9 +96,7 @@ public final class SwaggerImport {
             if(in == null) {
                 throw new IOException(CONFIG + " is missing from the plugin");
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             Map<String, String> colours = new LinkedHashMap<>();
             NodeList colourNodes = root.getElementsByTagName("colour");
             for(int i = 0; i < colourNodes.getLength(); i++) {
@@ -120,7 +117,7 @@ public final class SwaggerImport {
 
     /** The interface's Swagger location (its swagger property), or null. */
     public static String locationOf(IArchimateElement element, Config config) {
-        String value = property(element, config.swaggerProperty());
+        String value = PropertyValues.of(element, config.swaggerProperty());
         return value == null || value.isBlank() ? null : value.strip();
     }
 
@@ -418,8 +415,8 @@ public final class SwaggerImport {
         Map<IApplicationService, IArchimateRelationship> assignments = new LinkedHashMap<>();
         for(IArchimateRelationship relationship : api.getSourceRelationships()) {
             if(relationship instanceof IAssignmentRelationship && relationship.getTarget() instanceof IApplicationService service) {
-                String method = property(service, config.methodProperty());
-                String path = property(service, config.pathProperty());
+                String method = PropertyValues.of(service, config.methodProperty());
+                String path = PropertyValues.of(service, config.pathProperty());
                 if(method != null && path != null) {
                     existing.putIfAbsent(method.toUpperCase(Locale.ROOT) + " " + path, service);
                     assignments.putIfAbsent(service, relationship);
@@ -521,7 +518,7 @@ public final class SwaggerImport {
             object.setArchimateElement(service);
             object.setBounds(block.x + (i % columns) * (SERVICE_WIDTH + GAP), block.y + (i / columns) * (SERVICE_HEIGHT + GAP),
                     SERVICE_WIDTH, SERVICE_HEIGHT);
-            String colour = config.colours().get(String.valueOf(property(service, config.methodProperty())).toUpperCase(Locale.ROOT));
+            String colour = config.colours().get(String.valueOf(PropertyValues.of(service, config.methodProperty())).toUpperCase(Locale.ROOT));
             if(colour != null) {
                 object.setFillColor(colour);
             }
@@ -575,7 +572,7 @@ public final class SwaggerImport {
             object.setArchimateElement(service);
             object.setBounds(INSIDE_PAD + (i % columns) * (SERVICE_WIDTH + GAP), top + (i / columns) * (SERVICE_HEIGHT + GAP),
                     SERVICE_WIDTH, SERVICE_HEIGHT);
-            String colour = config.colours().get(String.valueOf(property(service, config.methodProperty())).toUpperCase(Locale.ROOT));
+            String colour = config.colours().get(String.valueOf(PropertyValues.of(service, config.methodProperty())).toUpperCase(Locale.ROOT));
             if(colour != null) {
                 object.setFillColor(colour);
             }
@@ -618,15 +615,6 @@ public final class SwaggerImport {
     }
 
     // ---------------------------------------------------------------- properties
-
-    static String property(IArchimateElement element, String key) {
-        for(IProperty property : element.getProperties()) {
-            if(key.equals(property.getKey())) {
-                return property.getValue();
-            }
-        }
-        return null;
-    }
 
     private static void setProperty(IArchimateElement element, String key, String value, List<EditsCommand.Edit> edits) {
         for(IProperty property : element.getProperties()) {

@@ -9,9 +9,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.eclipse.core.runtime.ILog;
 import org.eclipse.gef.EditPart;
 import org.eclipse.swt.SWT;
@@ -32,6 +29,7 @@ import com.archimatetool.model.IDiagramModelObject;
 import com.archimatetool.model.IIconic;
 import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * "Set vital": sets the vital property (e.g. Vital = global) on elements of the
@@ -60,7 +58,6 @@ public final class Vital {
     public record Value(String name, String marker, String colour) {
     }
 
-
     private static Vital instance;
 
     private final String propertyName;
@@ -86,9 +83,7 @@ public final class Vital {
             if(in == null) {
                 return new Vital("Vital", Set.of(), List.of());
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             Set<String> types = new LinkedHashSet<>();
             NodeList typeNodes = root.getElementsByTagName("type");
             for(int i = 0; i < typeNodes.getLength(); i++) {

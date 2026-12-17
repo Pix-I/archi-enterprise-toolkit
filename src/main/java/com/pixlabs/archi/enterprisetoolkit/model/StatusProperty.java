@@ -7,9 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.eclipse.core.runtime.ILog;
 import org.eclipse.gef.EditPart;
 import org.w3c.dom.Element;
@@ -20,6 +17,7 @@ import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IDiagramModelArchimateComponent;
 import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * The "Set status" menu's configuration (config/model/status.json, built into
@@ -141,9 +139,7 @@ public final class StatusProperty {
             if(in == null) {
                 return new StatusProperty(defaultName, Set.of(), List.of());
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             Set<String> types = new LinkedHashSet<>();
             NodeList typeNodes = root.getElementsByTagName("type");
             for(int i = 0; i < typeNodes.getLength(); i++) {

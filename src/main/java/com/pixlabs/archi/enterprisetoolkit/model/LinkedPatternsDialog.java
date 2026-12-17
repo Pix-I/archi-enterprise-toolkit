@@ -129,7 +129,7 @@ final class LinkedPatternsDialog extends Dialog {
         }
         for(LinkedPatterns.Linked each : linked) {
             TableItem item = new TableItem(table, SWT.NONE);
-            item.setText(new String[] {each.name(), each.kind(), TemplateListDialog.label(each.row().sourceType()), each.targets()});
+            item.setText(new String[] {each.name(), each.kind(), TemplateViews.label(each.row().sourceType()), each.targets()});
         }
         Composite right = new Composite(sash, SWT.NONE);
         GridLayout rightLayout = new GridLayout(1, false);

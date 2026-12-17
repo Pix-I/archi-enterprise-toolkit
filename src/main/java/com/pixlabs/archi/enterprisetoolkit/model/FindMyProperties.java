@@ -9,19 +9,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.eclipse.gef.EditPart;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import com.archimatetool.model.IArchimateConcept;
 import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IDiagramModelArchimateComponent;
 import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * The questionnaires of config/model/find-my-properties.json (built into
@@ -91,20 +87,18 @@ public final class FindMyProperties {
             if(in == null) {
                 return List.of();
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             List<Questionnaire> result = new ArrayList<>();
-            for(Element questionnaire : children(root, "questionnaire")) {
+            for(Element questionnaire : Xml.children(root, "questionnaire")) {
                 List<Question> questions = new ArrayList<>();
-                for(Element question : children(questionnaire, "question")) {
+                for(Element question : Xml.children(questionnaire, "question")) {
                     List<Answer> answers = new ArrayList<>();
-                    for(Element answer : children(question, "answer")) {
+                    for(Element answer : Xml.children(question, "answer")) {
                         List<Change> changes = new ArrayList<>();
-                        for(Element set : children(answer, "set")) {
+                        for(Element set : Xml.children(answer, "set")) {
                             changes.add(new Change(set.getAttribute("key"), set.getAttribute("value")));
                         }
-                        for(Element remove : children(answer, "remove")) {
+                        for(Element remove : Xml.children(answer, "remove")) {
                             changes.add(new Change(remove.getAttribute("key"), null));
                         }
                         answers.add(new Answer(answer.getAttribute("text"), List.copyOf(changes), Integer.parseInt(answer.getAttribute("next"))));
@@ -118,17 +112,6 @@ public final class FindMyProperties {
             }
             return List.copyOf(result);
         }
-    }
-
-    private static List<Element> children(Element parent, String name) {
-        List<Element> result = new ArrayList<>();
-        NodeList nodes = parent.getChildNodes();
-        for(int i = 0; i < nodes.getLength(); i++) {
-            if(nodes.item(i).getNodeType() == Node.ELEMENT_NODE && name.equals(nodes.item(i).getNodeName())) {
-                result.add((Element)nodes.item(i));
-            }
-        }
-        return result;
     }
 
     /** The element or relationship behind a selected item (on a view or in the model tree), or null. */

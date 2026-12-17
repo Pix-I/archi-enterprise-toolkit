@@ -78,7 +78,7 @@ final class TemplatePaste {
                 : new PatternApply.Ends(name(source), target == null ? "" : name(target), source, target);
         for(var it = model.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IArchimateElement element) {
-                elements.putIfAbsent(key(element.eClass(), element.getName()), element);
+                elements.putIfAbsent(DuplicateNames.key(element.eClass(), element.getName()), element);
             }
         }
     }
@@ -168,7 +168,7 @@ final class TemplatePaste {
         if(end.eContainer() == null) {
             IFolder folder = model.getDefaultFolderForObject(end);
             edits.add(new EditsCommand.Edit(() -> folder.getElements().add(end), () -> folder.getElements().remove(end)));
-            elements.put(key(end.eClass(), end.getName()), end);
+            elements.put(DuplicateNames.key(end.eClass(), end.getName()), end);
             created.add(end.getName());
         }
     }
@@ -275,12 +275,12 @@ final class TemplatePaste {
         }
         else {
             String filled = ends.fill(templateElement.getName());
-            result = elements.get(key(templateElement.eClass(), filled));
+            result = elements.get(DuplicateNames.key(templateElement.eClass(), filled));
             if(result == null) {
                 IArchimateElement add = (IArchimateElement)PatternApply.copyLook(templateElement, ends);
                 IFolder folder = model.getDefaultFolderForObject(add);
                 edits.add(new EditsCommand.Edit(() -> folder.getElements().add(add), () -> folder.getElements().remove(add)));
-                elements.put(key(add.eClass(), add.getName()), add);
+                elements.put(DuplicateNames.key(add.eClass(), add.getName()), add);
                 created.add(add.getName());
                 result = add;
             }
@@ -310,10 +310,6 @@ final class TemplatePaste {
         }));
         createdLinks.put(List.of(templateRelationship.eClass(), from, to), add);
         return add;
-    }
-
-    private static String key(EClass type, String name) {
-        return type.getName() + "/" + DuplicateNames.normalise(name);
     }
 
     private static String name(IArchimateElement element) {

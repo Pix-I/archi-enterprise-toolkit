@@ -88,7 +88,7 @@ final class TemplateComponentDialog extends Dialog {
             column.setWidth(widths[i]);
         }
         for(IArchimateElement element : elements) {
-            new TableItem(table, SWT.NONE).setText(new String[] {name(element), TemplateListDialog.label(element.eClass())});
+            new TableItem(table, SWT.NONE).setText(new String[] {name(element), TemplateViews.label(element.eClass())});
         }
         table.select(0);
         table.addListener(SWT.Selection, e -> update());

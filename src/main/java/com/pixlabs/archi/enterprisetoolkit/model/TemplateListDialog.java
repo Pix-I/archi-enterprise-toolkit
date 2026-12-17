@@ -117,10 +117,10 @@ final class TemplateListDialog extends Dialog {
                 for(Patterns.Target t : p.targets()) {
                     targets.put(t.key(), type(t.type()));
                 }
-                String targetCell = p.multi() ? String.join(", ", p.targets().stream().map(t -> label(type(t.type())) + " ({" + t.key() + "})").toList())
-                        : label(type(p.targetType()));
+                String targetCell = p.multi() ? String.join(", ", p.targets().stream().map(t -> TemplateViews.label(type(t.type())) + " ({" + t.key() + "})").toList())
+                        : TemplateViews.label(type(p.targetType()));
                 EClass sourceType = type(p.sourceType());
-                result.add(new Row(new String[] {p.name(), label(sourceType), targetCell, adds(root)},
+                result.add(new Row(new String[] {p.name(), TemplateViews.label(sourceType), targetCell, adds(root)},
                         root, sourceType, type(p.targetType()), sourceType == null ? List.of() : List.of(sourceType), List.of(), targets));
             }
         }
@@ -132,8 +132,8 @@ final class TemplateListDialog extends Dialog {
                         types.add(type(t));
                     }
                 }
-                types.sort((a, b) -> label(a).compareToIgnoreCase(label(b)));
-                List<String> labels = types.stream().map(TemplateListDialog::label).toList();
+                types.sort((a, b) -> TemplateViews.label(a).compareToIgnoreCase(TemplateViews.label(b)));
+                List<String> labels = types.stream().map(TemplateViews::label).toList();
                 result.add(new Row(new String[] {s.name(), String.join(", ", labels), rule(s, "technology-stack"), rule(s, StatusProperty.accessChannel().propertyName())},
                         Patterns.root(s), type(s.sourceType()), null, List.copyOf(types), s.match()));
             }
@@ -169,9 +169,6 @@ final class TemplateListDialog extends Dialog {
         return name == null || name.isBlank() ? null : (EClass)IArchimatePackage.eINSTANCE.getEClassifier(name);
     }
 
-    static String label(EClass type) {
-        return type == null ? "" : RuleFixes.type(type);
-    }
 
     @Override
     protected void configureShell(Shell shell) {
@@ -372,7 +369,7 @@ final class TemplateListDialog extends Dialog {
         }
         StringBuilder properties = new StringBuilder();
         dialog.properties().forEach((key, value) -> properties.append("\n  ").append(key).append(" = ").append(value));
-        MessageDialog.openInformation(getShell(), kind.title, "\"" + element.getName() + "\" (" + label(element.eClass()) + ") was created on \""
+        MessageDialog.openInformation(getShell(), kind.title, "\"" + element.getName() + "\" (" + TemplateViews.label(element.eClass()) + ") was created on \""
                 + view.getName() + "\", fitting \"" + row.cells()[0] + "\":" + properties + "\n\nEdit > Undo removes it.");
     }
 
@@ -389,7 +386,7 @@ final class TemplateListDialog extends Dialog {
             List<IArchimateElement> candidates = TemplateComponentDialog.candidates(view, types);
             if(candidates.isEmpty()) {
                 MessageDialog.openInformation(getShell(), kind.title, "\"" + view.getName() + "\" has no element that \"" + row.cells()[0]
-                        + "\" can be applied to (" + String.join(", ", types.stream().map(TemplateListDialog::label).toList())
+                        + "\" can be applied to (" + String.join(", ", types.stream().map(TemplateViews::label).toList())
                         + ").\n\nImport source element creates one.");
                 return;
             }

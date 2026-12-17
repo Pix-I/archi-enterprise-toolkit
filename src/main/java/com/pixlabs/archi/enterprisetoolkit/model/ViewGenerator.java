@@ -600,7 +600,7 @@ public final class ViewGenerator {
                     IArchimateElement add = other;
                     IFolder folder = model.getDefaultFolderForObject(add);
                     edits.add(new EditsCommand.Edit(() -> folder.getElements().add(add), () -> folder.getElements().remove(add)));
-                    made.put(key(otherType, name), add);
+                    made.put(DuplicateNames.key(otherType, name), add);
                     created.add(name);
                 }
                 link(element, other);
@@ -794,7 +794,7 @@ public final class ViewGenerator {
                 }
                 IFolder folder = model.getDefaultFolderForObject(element);
                 edits.add(new EditsCommand.Edit(() -> folder.getElements().add(element), () -> folder.getElements().remove(element)));
-                made.put(key(type, add.name()), element);
+                made.put(DuplicateNames.key(type, add.name()), element);
                 created.add(add.name());
                 added = element;
             }
@@ -1012,7 +1012,7 @@ public final class ViewGenerator {
 
         /** An element of the type with that name: one created by this generation, or one in the model. */
         private IArchimateElement named(EClass type, String name) {
-            IArchimateElement made = this.made.get(key(type, name));
+            IArchimateElement made = this.made.get(DuplicateNames.key(type, name));
             if(made != null) {
                 return made;
             }
@@ -1023,10 +1023,6 @@ public final class ViewGenerator {
                 }
             }
             return null;
-        }
-
-        private static String key(EClass type, String name) {
-            return type.getName() + "/" + DuplicateNames.normalise(name);
         }
 
         /** The figure showing the element on the new view, or null. */

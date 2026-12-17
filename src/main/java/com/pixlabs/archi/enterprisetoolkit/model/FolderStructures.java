@@ -4,17 +4,13 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IFolder;
 import com.archimatetool.model.util.UUIDFactory;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * The folder structures of config/model/folder-structures.json (built into
@@ -61,11 +57,9 @@ public final class FolderStructures {
             if(in == null) {
                 return List.of();
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             List<Structure> result = new ArrayList<>();
-            for(Element structure : children(root, "structure")) {
+            for(Element structure : Xml.children(root, "structure")) {
                 result.add(new Structure(structure.getAttribute("name"), folders(structure)));
             }
             return List.copyOf(result);
@@ -85,26 +79,13 @@ public final class FolderStructures {
             if(in == null) {
                 return null;
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             return new Structure(root.getAttribute("name"), folders(root));
         }
     }
 
     private static List<Folder> folders(Element parent) {
-        return children(parent, "folder").stream().map(e -> new Folder(e.getAttribute("name"), folders(e))).toList();
-    }
-
-    private static List<Element> children(Element parent, String name) {
-        List<Element> result = new ArrayList<>();
-        NodeList nodes = parent.getChildNodes();
-        for(int i = 0; i < nodes.getLength(); i++) {
-            if(nodes.item(i).getNodeType() == Node.ELEMENT_NODE && name.equals(nodes.item(i).getNodeName())) {
-                result.add((Element)nodes.item(i));
-            }
-        }
-        return result;
+        return Xml.children(parent, "folder").stream().map(e -> new Folder(e.getAttribute("name"), folders(e))).toList();
     }
 
     /** The structure with this name, or null. */

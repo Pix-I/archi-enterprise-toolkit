@@ -17,14 +17,12 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IProperty;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * API connector to the element repository, built from
@@ -158,7 +156,6 @@ public final class RepositoryConnector {
         }
     }
 
-
     private final String source;
     private final Map<String, String> headers;
     /** All the headers in sourceConfig, Authorization included even with Windows sign-in (for Curl). */
@@ -208,9 +205,7 @@ public final class RepositoryConnector {
             if(in == null) {
                 return null;
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
 
             Map<String, String> headers = new LinkedHashMap<>();
             NodeList headerNodes = root.getElementsByTagName("header");

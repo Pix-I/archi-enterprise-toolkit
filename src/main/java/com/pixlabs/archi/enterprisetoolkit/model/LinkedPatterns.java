@@ -47,7 +47,7 @@ public class LinkedPatterns extends PropertyTester {
                 return "-";
             }
             List<String> parts = new ArrayList<>();
-            row.targets().forEach((key, type) -> parts.add(TemplateListDialog.label(type) + " ({" + key + "})"));
+            row.targets().forEach((key, type) -> parts.add(TemplateViews.label(type) + " ({" + key + "})"));
             return String.join(", ", parts);
         }
     }

@@ -14,9 +14,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.Resource;
@@ -37,6 +34,7 @@ import com.archimatetool.model.IProperty;
 import com.archimatetool.model.util.ArchimateResourceFactory;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.connectors.Json;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * Pattern requests: a view drawn in any model asking for a new technical pattern, application
@@ -104,9 +102,7 @@ public final class PatternRequests {
     public static Config config() {
         try(InputStream in = PatternRequests.class.getResourceAsStream(CONFIG)) {
             if(in != null) {
-                DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-                factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-                Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+                Element root = Xml.parse(in).getDocumentElement();
                 String release = root.getAttribute("releaseBranch").strip();
                 return new Config(root.getAttribute("repository").strip(), root.getAttribute("baseBranch").strip(),
                         root.getAttribute("branchPrefix").strip(), root.getAttribute("folder").strip(),

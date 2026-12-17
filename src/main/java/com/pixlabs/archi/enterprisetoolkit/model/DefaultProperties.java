@@ -11,9 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.eclipse.core.runtime.ILog;
 import org.eclipse.emf.common.notify.Notification;
 import org.eclipse.swt.widgets.Display;
@@ -29,6 +26,7 @@ import com.archimatetool.model.IProperty;
 import com.archimatetool.model.util.IModelContentListener;
 import com.pixlabs.archi.enterprisetoolkit.Features;
 import com.pixlabs.archi.enterprisetoolkit.visuals.StatusNotes;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * Adds default properties to new elements.
@@ -164,9 +162,7 @@ public final class DefaultProperties {
             if(in == null) {
                 return Map.of();
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            NodeList elements = factory.newDocumentBuilder().parse(in).getElementsByTagName("element");
+            NodeList elements = Xml.parse(in).getElementsByTagName("element");
 
             Map<String, List<IProperty>> result = new LinkedHashMap<>();
             for(int i = 0; i < elements.getLength(); i++) {

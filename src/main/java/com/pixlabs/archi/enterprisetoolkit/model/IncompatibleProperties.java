@@ -6,15 +6,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IProperty;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * Property combinations that must not occur together on one element, built from
@@ -79,12 +75,10 @@ public final class IncompatibleProperties {
             if(in == null) {
                 return new IncompatibleProperties(List.of());
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             List<Combination> combinations = new ArrayList<>();
-            for(Element combination : children(root, "combination")) {
-                List<Property> properties = children(combination, "property").stream()
+            for(Element combination : Xml.children(root, "combination")) {
+                List<Property> properties = Xml.children(combination, "property").stream()
                         .map(p -> new Property(p.getAttribute("key"), p.hasAttribute("value") ? p.getAttribute("value") : null))
                         .toList();
                 combinations.add(new Combination(
@@ -95,17 +89,6 @@ public final class IncompatibleProperties {
             }
             return new IncompatibleProperties(combinations);
         }
-    }
-
-    private static List<Element> children(Element parent, String name) {
-        List<Element> result = new ArrayList<>();
-        NodeList nodes = parent.getChildNodes();
-        for(int i = 0; i < nodes.getLength(); i++) {
-            if(nodes.item(i).getNodeType() == Node.ELEMENT_NODE && name.equals(nodes.item(i).getNodeName())) {
-                result.add((Element)nodes.item(i));
-            }
-        }
-        return result;
     }
 
     public boolean isEmpty() {

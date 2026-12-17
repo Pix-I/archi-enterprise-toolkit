@@ -9,16 +9,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import com.archimatetool.model.IApplicationComponent;
 import com.archimatetool.model.IApplicationInterface;
 import com.archimatetool.model.IArchimateElement;
-import com.archimatetool.model.IProperty;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
+import com.pixlabs.archi.enterprisetoolkit.PropertyValues;
 
 /**
  * Reads the Backstage software catalog: the repository connector's source is the Backstage
@@ -238,9 +236,7 @@ public final class Backstage {
             if(in == null) {
                 return null;
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             NodeList nodes = root.getElementsByTagName("catalog");
             Element catalog = nodes.getLength() == 0 ? null : (Element)nodes.item(0);
             String source = root.getAttribute("source");
@@ -357,7 +353,7 @@ public final class Backstage {
         if(kind == null) {
             return null;
         }
-        String ref = property(element, config.refProperty());
+        String ref = PropertyValues.of(element, config.refProperty());
         if(ref != null && !ref.isBlank()) {
             Entity entity = byRef(Ref.parse(ref, kind));
             if(entity != null) {
@@ -442,15 +438,6 @@ public final class Backstage {
         String body = result.body() == null ? "" : result.body().strip();
         return "the catalog answered HTTP " + result.status() + " for " + result.uri()
                 + (body.isEmpty() ? "" : ":\n" + (body.length() > 400 ? body.substring(0, 400) + "..." : body));
-    }
-
-    static String property(IArchimateElement element, String key) {
-        for(IProperty property : element.getProperties()) {
-            if(key.equals(property.getKey())) {
-                return property.getValue();
-            }
-        }
-        return null;
     }
 
     /** group:default/team -> team */

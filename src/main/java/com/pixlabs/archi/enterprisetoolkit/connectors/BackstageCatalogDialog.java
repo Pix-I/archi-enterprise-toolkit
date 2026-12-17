@@ -31,6 +31,7 @@ import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
 import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Entity;
 import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Ref;
+import com.pixlabs.archi.enterprisetoolkit.PropertyValues;
 
 /**
  * "Backstage catalog...": searches the catalog's Components and APIs (by name or title,
@@ -82,7 +83,7 @@ public class BackstageCatalogDialog extends Dialog {
         if(model != null) {
             for(var it = model.eAllContents(); it.hasNext();) {
                 if(it.next() instanceof IArchimateElement element && Backstage.kindOf(element) != null) {
-                    String ref = Backstage.property(element, backstage.config().refProperty());
+                    String ref = PropertyValues.of(element, backstage.config().refProperty());
                     if(ref != null && !ref.isBlank()) {
                         inModel.putIfAbsent(Ref.parse(ref, Backstage.kindOf(element)).toString(), element.getName());
                     }

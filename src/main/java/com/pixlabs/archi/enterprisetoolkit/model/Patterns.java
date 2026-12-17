@@ -5,9 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.w3c.dom.Element;
@@ -18,10 +15,10 @@ import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IDiagramModelContainer;
-import com.archimatetool.model.IProperty;
 import com.archimatetool.model.IArchimateConcept;
 import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.util.ArchimateResourceFactory;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * The templates of config/model/patterns.json: technical patterns (template =
@@ -240,9 +237,7 @@ public final class Patterns {
             List<ViewTemplate> result = new ArrayList<>();
             try(InputStream in = PatternFiles.open(CONFIG_NAME)) {
                 if(in != null) {
-                    DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-                    factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-                    NodeList nodes = factory.newDocumentBuilder().parse(in).getDocumentElement().getElementsByTagName("viewTemplate");
+                    NodeList nodes = Xml.parse(in).getDocumentElement().getElementsByTagName("viewTemplate");
                     for(int i = 0; i < nodes.getLength(); i++) {
                         Element template = (Element)nodes.item(i);
                         result.add(new ViewTemplate(template.getAttribute("name"), template.getAttribute("view"), template.getAttribute("diagramType")));
@@ -260,9 +255,7 @@ public final class Patterns {
             List<ApplicationPattern> result = new ArrayList<>();
             try(InputStream in = PatternFiles.open(CONFIG_NAME)) {
                 if(in != null) {
-                    DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-                    factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-                    NodeList nodes = factory.newDocumentBuilder().parse(in).getDocumentElement().getElementsByTagName("application-pattern");
+                    NodeList nodes = Xml.parse(in).getDocumentElement().getElementsByTagName("application-pattern");
                     for(int i = 0; i < nodes.getLength(); i++) {
                         Element pattern = (Element)nodes.item(i);
                         result.add(new ApplicationPattern(pattern.getAttribute("name"), pattern.getAttribute("view"), pattern.getAttribute("scope"),
@@ -310,9 +303,7 @@ public final class Patterns {
             if(in == null) {
                 return List.of();
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            NodeList nodes = factory.newDocumentBuilder().parse(in).getDocumentElement().getElementsByTagName("stack");
+            NodeList nodes = Xml.parse(in).getDocumentElement().getElementsByTagName("stack");
             List<Stack> result = new ArrayList<>();
             for(int i = 0; i < nodes.getLength(); i++) {
                 Element stack = (Element)nodes.item(i);
@@ -343,9 +334,7 @@ public final class Patterns {
             if(in == null) {
                 return List.of();
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            NodeList nodes = factory.newDocumentBuilder().parse(in).getDocumentElement().getElementsByTagName("pattern");
+            NodeList nodes = Xml.parse(in).getDocumentElement().getElementsByTagName("pattern");
             List<Pattern> result = new ArrayList<>();
             for(int i = 0; i < nodes.getLength(); i++) {
                 Element pattern = (Element)nodes.item(i);

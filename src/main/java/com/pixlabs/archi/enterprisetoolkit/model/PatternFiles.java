@@ -17,6 +17,8 @@ import org.eclipse.core.runtime.Platform;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.FrameworkUtil;
 
+import com.pixlabs.archi.enterprisetoolkit.Xml;
+
 /**
  * Where the plugin reads its patterns from: patterns.xml, patterns.archimate and rules.json
  * (what the build makes of the patterns model). They are those downloaded from the patterns
@@ -160,9 +162,7 @@ public final class PatternFiles {
             return "it has no patterns.xml";
         }
         try {
-            javax.xml.parsers.DocumentBuilderFactory factory = javax.xml.parsers.DocumentBuilderFactory.newInstance();
-            factory.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            String root = factory.newDocumentBuilder().parse(new java.io.ByteArrayInputStream(xml)).getDocumentElement().getTagName();
+            String root = Xml.parse(xml).getDocumentElement().getTagName();
             if(!"patterns".equals(root)) {
                 return "patterns.xml is not a list of patterns";
             }
@@ -173,9 +173,7 @@ public final class PatternFiles {
         byte[] applications = files.get(APPLICATIONS);
         if(applications != null) {
             try {
-                javax.xml.parsers.DocumentBuilderFactory factory = javax.xml.parsers.DocumentBuilderFactory.newInstance();
-                factory.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
-                String root = factory.newDocumentBuilder().parse(new java.io.ByteArrayInputStream(applications)).getDocumentElement().getTagName();
+                String root = Xml.parse(applications).getDocumentElement().getTagName();
                 if(!"applications".equals(root)) {
                     return APPLICATIONS + " is not a list of applications";
                 }

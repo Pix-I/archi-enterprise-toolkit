@@ -10,9 +10,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.eclipse.draw2d.geometry.Rectangle;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
@@ -33,6 +30,7 @@ import com.archimatetool.model.IFolder;
 import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.ViewGeometry;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * Links elements to the zone their framework runs in, from config/model/frameworks.json
@@ -85,9 +83,7 @@ public final class Frameworks {
             if(in == null) {
                 return new Frameworks("framework", Set.of(), Map.of());
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             Map<String, Mapping> mappings = new LinkedHashMap<>();
             NodeList nodes = root.getElementsByTagName("framework");
             for(int i = 0; i < nodes.getLength(); i++) {

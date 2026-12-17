@@ -5,18 +5,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import com.archimatetool.model.IArchimateConcept;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.IProperties;
 import com.archimatetool.model.IProperty;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * The diagram types of config/model/diagram-types.json (built into diagram-types.xml) and
@@ -330,9 +326,7 @@ public final class DiagramTypes {
             if(in == null) {
                 return null;
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            return factory.newDocumentBuilder().parse(in).getDocumentElement();
+            return Xml.parse(in).getDocumentElement();
         }
     }
 
@@ -340,9 +334,9 @@ public final class DiagramTypes {
         List<DiagramType> result = new ArrayList<>();
         Element root = root(TYPES);
         if(root != null) {
-            for(Element type : children(root, "diagramType")) {
+            for(Element type : Xml.children(root, "diagramType")) {
                 List<String> connected = new ArrayList<>();
-                for(Element c : children(type, "connected")) {
+                for(Element c : Xml.children(type, "connected")) {
                     connected.add(c.getAttribute("name"));
                 }
                 result.add(new DiagramType(type.getAttribute("name"), type.getAttribute("description"), List.copyOf(connected)));
@@ -355,32 +349,32 @@ public final class DiagramTypes {
         List<Generation> result = new ArrayList<>();
         Element root = root(GENERATE);
         if(root != null) {
-            for(Element g : children(root, "generation")) {
+            for(Element g : Xml.children(root, "generation")) {
                 List<Connect> connects = new ArrayList<>();
-                for(Element c : children(g, "connect")) {
+                for(Element c : Xml.children(g, "connect")) {
                     connects.add(new Connect(words(c.getAttribute("types")), c.getAttribute("relationship"),
                             "source".equals(c.getAttribute("end")), c.getAttribute("otherType"), c.getAttribute("name"),
-                            children(c, "copy").stream().map(e -> e.getAttribute("key")).toList(),
+                            Xml.children(c, "copy").stream().map(e -> e.getAttribute("key")).toList(),
                             c.getAttribute("applicationPatterns").isBlank() ? null : Double.valueOf(c.getAttribute("applicationPatterns"))));
                 }
                 List<Required> required = new ArrayList<>();
-                for(Element r : children(g, "required")) {
+                for(Element r : Xml.children(g, "required")) {
                     required.add(new Required(words(r.getAttribute("types")), r.getAttribute("key")));
                 }
                 List<RequiredConnection> requiredConnections = new ArrayList<>();
-                for(Element r : children(g, "requiredConnection")) {
+                for(Element r : Xml.children(g, "requiredConnection")) {
                     requiredConnections.add(new RequiredConnection(words(r.getAttribute("types")), words(r.getAttribute("relationships")),
                             words(r.getAttribute("otherTypes")), r.getAttribute("key")));
                 }
                 List<Specialize> specialize = new ArrayList<>();
-                for(Element sp : children(g, "specialize")) {
+                for(Element sp : Xml.children(g, "specialize")) {
                     specialize.add(new Specialize(words(sp.getAttribute("types")), sp.getAttribute("name")));
                 }
                 List<Add> add = new ArrayList<>();
-                for(Element a : children(g, "add")) {
-                    Link link = children(a, "link").stream().findFirst()
+                for(Element a : Xml.children(g, "add")) {
+                    Link link = Xml.children(a, "link").stream().findFirst()
                             .map(l -> new Link(words(l.getAttribute("types")), l.getAttribute("relationship"), l.getAttribute("name"))).orElse(null);
-                    Trigger trigger = children(a, "trigger").stream().findFirst()
+                    Trigger trigger = Xml.children(a, "trigger").stream().findFirst()
                             .map(t -> new Trigger(words(t.getAttribute("types")), t.getAttribute("relationship"), words(t.getAttribute("linkedTo")), props(t)))
                             .orElse(null);
                     add.add(new Add(words(a.getAttribute("whenTypes")), a.getAttribute("whenKey"), a.getAttribute("whenValue"),
@@ -389,34 +383,23 @@ public final class DiagramTypes {
                 result.add(new Generation(g.getAttribute("name"), g.getAttribute("from"), g.getAttribute("to"),
                         words(g.getAttribute("remove")), words(g.getAttribute("keep")), List.copyOf(connects),
                         List.copyOf(required), List.copyOf(requiredConnections), List.copyOf(specialize), List.copyOf(add),
-                        children(g, "setOnLinked").stream().map(p -> new Prop(p.getAttribute("key"), p.getAttribute("value"))).toList(),
+                        Xml.children(g, "setOnLinked").stream().map(p -> new Prop(p.getAttribute("key"), p.getAttribute("value"))).toList(),
                         "true".equals(g.getAttribute("stacks")),
-                        children(g, "direct").stream().map(d -> new Direct(words(d.getAttribute("types")), words(d.getAttribute("through")),
+                        Xml.children(g, "direct").stream().map(d -> new Direct(words(d.getAttribute("types")), words(d.getAttribute("through")),
                                 d.getAttribute("relationship"))).toList(),
                         "true".equals(g.getAttribute("patterns")),
-                        children(g, "skip").stream().map(r -> new Required(words(r.getAttribute("types")), r.getAttribute("key"))).toList()));
+                        Xml.children(g, "skip").stream().map(r -> new Required(words(r.getAttribute("types")), r.getAttribute("key"))).toList()));
             }
         }
         return result;
     }
 
     private static List<Prop> props(Element parent) {
-        return children(parent, "property").stream().map(p -> new Prop(p.getAttribute("key"), p.getAttribute("value"))).toList();
+        return Xml.children(parent, "property").stream().map(p -> new Prop(p.getAttribute("key"), p.getAttribute("value"))).toList();
     }
 
     private static Set<String> words(String text) {
         return text == null || text.isBlank() ? Set.of() : Set.of(text.strip().split("\\s+"));
     }
 
-    private static List<Element> children(Element parent, String name) {
-        List<Element> result = new ArrayList<>();
-        NodeList nodes = parent.getChildNodes();
-        for(int i = 0; i < nodes.getLength(); i++) {
-            Node node = nodes.item(i);
-            if(node instanceof Element element && name.equals(element.getLocalName() != null ? element.getLocalName() : element.getNodeName())) {
-                result.add(element);
-            }
-        }
-        return result;
-    }
 }

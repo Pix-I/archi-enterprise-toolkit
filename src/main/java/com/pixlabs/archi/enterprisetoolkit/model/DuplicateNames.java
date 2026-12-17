@@ -14,6 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.eclipse.emf.common.notify.Notification;
+import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.gef.commands.CommandStack;
 import org.eclipse.gef.commands.CommandStackEvent;
@@ -156,6 +157,11 @@ public final class DuplicateNames {
     /** The name as compared for duplicates: normalised, without the text in { }. */
     static String comparable(String name) {
         return name == null ? "" : normalise(CURLY.matcher(name).replaceAll(" "));
+    }
+
+    /** The key of an element of that type and name, for finding the one already in a model: type/normalised name. */
+    static String key(EClass type, String name) {
+        return type.getName() + "/" + normalise(name);
     }
 
     static String normalise(String name) {

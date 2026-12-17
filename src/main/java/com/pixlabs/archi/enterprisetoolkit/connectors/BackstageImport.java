@@ -30,6 +30,7 @@ import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Entity;
 import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Ref;
+import com.pixlabs.archi.enterprisetoolkit.PropertyValues;
 
 /**
  * Brings Backstage catalog entities into a model, as one undoable step (read only: the
@@ -103,7 +104,7 @@ public final class BackstageImport {
         for(var it = model.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IArchimateElement element) {
                 String kind = Backstage.kindOf(element);
-                String ref = kind == null ? null : Backstage.property(element, refProperty);
+                String ref = kind == null ? null : PropertyValues.of(element, refProperty);
                 if(ref != null && !ref.isBlank()) {
                     byRef.putIfAbsent(Ref.parse(ref, kind).toString(), element);
                 }

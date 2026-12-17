@@ -6,15 +6,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import com.archimatetool.model.IApplicationComponent;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * Find my application: the applications of the CSV (config/model/applications.csv, or the file
@@ -109,9 +107,7 @@ final class FindMyApplication {
             if(in == null) {
                 return new Read(List.of(), 10, 0, "");
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             List<Application> result = new ArrayList<>();
             NodeList nodes = root.getElementsByTagName("application");
             for(int i = 0; i < nodes.getLength(); i++) {

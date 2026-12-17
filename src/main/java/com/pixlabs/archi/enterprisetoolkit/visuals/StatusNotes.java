@@ -6,9 +6,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.eclipse.core.runtime.ILog;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -21,6 +18,8 @@ import com.archimatetool.model.IDiagramModelObject;
 import com.archimatetool.model.IProperty;
 import com.archimatetool.model.ITextAlignment;
 import com.archimatetool.model.ITextPosition;
+import com.pixlabs.archi.enterprisetoolkit.Xml;
+import com.pixlabs.archi.enterprisetoolkit.PropertyValues;
 
 /**
  * Status notes: a small coloured note with a letter in the top-left corner of an
@@ -65,9 +64,7 @@ public final class StatusNotes {
             if(in == null) {
                 return new StatusNotes("Status", List.of());
             }
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Element root = factory.newDocumentBuilder().parse(in).getDocumentElement();
+            Element root = Xml.parse(in).getDocumentElement();
             NodeList list = root.getElementsByTagName("value");
             List<Note> notes = new ArrayList<>();
             for(int i = 0; i < list.getLength(); i++) {
@@ -296,12 +293,7 @@ public final class StatusNotes {
 
     /** The id of the element the note belongs to (its statusNoteFor property), or null for a note made before it was set. */
     public static String elementOf(IDiagramModelNote note) {
-        for(IProperty property : note.getProperties()) {
-            if(ELEMENT_PROPERTY.equals(property.getKey())) {
-                return property.getValue();
-            }
-        }
-        return null;
+        return PropertyValues.of(note, ELEMENT_PROPERTY);
     }
 
     /** Whether a node is one of these notes (a status note). */

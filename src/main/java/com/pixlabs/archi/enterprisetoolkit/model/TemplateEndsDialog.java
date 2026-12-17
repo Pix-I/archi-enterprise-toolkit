@@ -85,13 +85,13 @@ final class TemplateEndsDialog extends Dialog {
         note.setText(fixedSource == null ? "Pick an element of the model, or type a name to create one."
                 : "Onto \"" + view.getName() + "\". Pick an element of the model for each target, or type a name to create one.");
         note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1));
-        source = combo(area, "{source} (" + TemplateListDialog.label(sourceType) + "):", sourceType);
+        source = combo(area, "{source} (" + TemplateViews.label(sourceType) + "):", sourceType);
         if(fixedSource != null) {
             source.setText(fixedSource);
             source.setEnabled(false);
         }
         targetTypes.forEach((key, type) -> {
-            Combo combo = combo(area, "{" + key + "} (" + TemplateListDialog.label(type) + "):", type);
+            Combo combo = combo(area, "{" + key + "} (" + TemplateViews.label(type) + "):", type);
             String start = defaults.get(key);
             if(start != null) {
                 combo.setText(start);

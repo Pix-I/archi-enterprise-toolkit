@@ -150,7 +150,7 @@ public final class PatternApply {
     private void start() {
         for(var it = model.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IArchimateElement element) {
-                elements.putIfAbsent(key(element.eClass(), element.getName()), element);
+                elements.putIfAbsent(DuplicateNames.key(element.eClass(), element.getName()), element);
             }
         }
         for(var it = model.eAllContents(); it.hasNext();) {
@@ -230,14 +230,14 @@ public final class PatternApply {
                 }
                 else {
                     String filled = ends.fill(element.getName());
-                    IArchimateElement found = elements.get(key(element.eClass(), filled));
+                    IArchimateElement found = elements.get(DuplicateNames.key(element.eClass(), filled));
                     if(found == null) {
                         found = (IArchimateElement)copyLook(element, ends);
                         found.setName(filled);
                         IArchimateElement add = found;
                         IFolder folder = model.getDefaultFolderForObject(add);
                         edits.add(new EditsCommand.Edit(() -> folder.getElements().add(add), () -> folder.getElements().remove(add)));
-                        elements.put(key(add.eClass(), filled), add);
+                        elements.put(DuplicateNames.key(add.eClass(), filled), add);
                         created.add(RuleFixes.label(add));
                     }
                     else {
@@ -724,10 +724,6 @@ public final class PatternApply {
             return new int[] {0, 0, 0, 0};
         }
         return box;
-    }
-
-    private static String key(EClass type, String name) {
-        return type.getName() + "/" + DuplicateNames.normalise(name);
     }
 
     private static String name(IArchimateConcept concept) {

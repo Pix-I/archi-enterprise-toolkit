@@ -24,9 +24,9 @@ import org.eclipse.ui.services.IServiceLocator;
 
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IDiagramModelArchimateObject;
-import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.model.Patterns.Match;
 import com.pixlabs.archi.enterprisetoolkit.model.Patterns.Stack;
+import com.pixlabs.archi.enterprisetoolkit.PropertyValues;
 
 /**
  * The items of the Technology stack submenu of the right-click menus of an element (on a view or
@@ -73,7 +73,7 @@ public class TechnologyStackMenuItems extends CompoundContributionItem implement
             return new IContributionItem[] { disabled("No technology stack fits " + RuleFixes.label(element)) };
         }
 
-        String current = currentValue(element);
+        String current = PropertyValues.of(element, PROPERTY);
         List<IContributionItem> items = new ArrayList<>();
         int i = 0;
         for(String value : values) {
@@ -130,14 +130,6 @@ public class TechnologyStackMenuItems extends CompoundContributionItem implement
     }
 
     /** The element's technology-stack value, or null. */
-    private static String currentValue(IArchimateElement element) {
-        for(IProperty property : element.getProperties()) {
-            if(PROPERTY.equals(property.getKey())) {
-                return property.getValue();
-            }
-        }
-        return null;
-    }
 
     private static IContributionItem disabled(String label) {
         Action action = new Action(label.replace("&", "&&")) {
