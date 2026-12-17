@@ -45,6 +45,14 @@ public final class PatternFiles {
 
     private static Path folderForTests;
 
+    /** Goes up each time the downloaded set changes (install, clear), so what was read from it is read again. */
+    private static volatile int generation;
+
+    /** How many times the downloaded set changed in this Archi session. */
+    public static int generation() {
+        return generation;
+    }
+
     private PatternFiles() {
     }
 
@@ -134,6 +142,7 @@ public final class PatternFiles {
             }
             Files.move(next, folder, StandardCopyOption.ATOMIC_MOVE);
             delete(old);
+            generation++;
         }
         catch(IOException ex) {
             delete(next);
@@ -202,6 +211,7 @@ public final class PatternFiles {
         if(folder != null) {
             delete(folder);
         }
+        generation++;
     }
 
     private static void delete(Path folder) {

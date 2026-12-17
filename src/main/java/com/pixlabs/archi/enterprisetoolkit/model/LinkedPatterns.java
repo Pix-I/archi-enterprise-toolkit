@@ -20,8 +20,9 @@ import com.archimatetool.model.IDiagramModelContainer;
 
 /**
  * The patterns and technology stacks linked to an application: those whose {source} is
- * written {source="<application>"} in the patterns model (case and extra spaces ignored), e.g.
- * {source="CRM"} for the application component CRM. Right-click an application component >
+ * named after the application in braces in the patterns model (its appName or shortAppName in
+ * the applications CSV, case and extra spaces ignored), e.g. {CRM} for the application
+ * component CRM. Right-click an application component >
  * Linked patterns... lists them ({@link LinkedPatternsDialog}).
  * <p>
  * As a property tester, "linkedPatternsApplicable" is true for an application component, on a
@@ -65,7 +66,7 @@ public class LinkedPatterns extends PropertyTester {
         return object instanceof IApplicationComponent component ? component : null;
     }
 
-    /** The application a template is linked to: the name in its {source="..."}, or null. */
+    /** The application a template is linked to: the name in its {<application>} source, or null. */
     static String applicationOf(IDiagramModelContainer root) {
         for(var it = root.eAllContents(); it.hasNext();) {
             if(it.next() instanceof IDiagramModelArchimateObject figure && figure.getArchimateElement() != null) {

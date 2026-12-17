@@ -805,14 +805,20 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   (placeholders `{kind}`, `{componentType}`, `{name}`, `{title}`, `{namespace}`), the `kind` (component) and the
   `componentType` (the Component's `spec.type`, e.g. service). An application with a `backstage` reference in the CSV
   is read by that reference. Read only. See `find-my-application.md`.
-* Linked patterns (model): a technical pattern or technology stack whose source is named `{source="CRM"}` (or
-  `{source='CRM'}`, `{source=CRM}`) is linked to the application component CRM, and is still the source everywhere.
+* Linked patterns (model): a technical pattern or technology stack whose source is named `{CRM}` (an appName or
+  shortAppName of the applications CSV, e.g. `{appl-oppo}`) is linked to the application component CRM, and is still the source everywhere.
   Right-click an application component > Linked patterns... (also from Find my application) lists the patterns and
   stacks linked to it, with a preview and documentation. Apply pattern draws the selected one on the active view with
   the application as `{source}`. It first asks for each target, offering the elements the application is already
   related to and creating the ones you type. One undo step. See `find-my-application.md`.
 * Sync patterns button without icon (connectors): the Sync patterns button in the toolbar, next to its progress bar,
   shows only its "Sync patterns" text; the circular-arrow icon, which didn't display well on Windows, is gone.
+* Application-named sources (model): a pattern's or technology stack's source is named after its application in braces,
+  `{appl-oppo}`, instead of `{source="appl-oppo"}`; the name is checked against the applications CSV (appName or
+  shortAppName) by the build and in Archi, and the older form is still read. See `find-my-application.md`.
+* Pattern matching lists always reachable (plugin): in Preferences > Pattern matching, the Reload from file and Use the
+  plugin's copy buttons sit above the Synonyms and Stop words lists, and the check under a list and the Try a text
+  result keep a fixed height and scroll, so a long list or many warnings no longer push the buttons out of reach.
 * Applications CSV columns and sync (model): the applications CSV now has the columns `shortAppName`, `appName`,
   `appId`, `category`, `status`, `shortDescription` and `fullDescription` (only `appName` and one description are
   needed; `columns` in `config/model/find-my-application.json` maps them, replacing `nameColumn` and

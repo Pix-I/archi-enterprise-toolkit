@@ -37,7 +37,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.163.0</version>
+  <version>1.165.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -438,6 +438,30 @@
               </target>
             </configuration>
           </execution>
+          <!-- Reads the applications CSV (config/model/applications.csv, or -Dapplications.file) with
+               config/model/find-my-application.json into applications.xml, in the jar (Find my application) and in
+               the patterns release folder next to rules.json (Sync patterns brings it to every Archi). Before the
+               patterns: their sources named {<application>} are checked against it -->
+          <execution>
+            <id>find-my-application</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${find.my.application.file}" property="find.my.application.url"/>
+                <makeurl file="${applications.file}" property="applications.url" validate="false"/>
+                <xslt in="${project.basedir}/src/build/find-my-application.xsl"
+                      out="${project.build.outputDirectory}/applications.xml"
+                      style="${project.basedir}/src/build/find-my-application.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="config" expression="${find.my.application.url}"/>
+                  <param name="applications" expression="${applications.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
           <!-- Expands config/model/patterns.json into patterns.xml, copies the patterns model it
                names into the jar as patterns.archimate (one Apply pattern item per view), and writes
                the model's validation rules (template = rule) into rules.json, in the jar and in target/ -->
@@ -451,6 +475,7 @@
                 <makeurl file="${diagram.types.file}" property="diagram.types.url" validate="false"/>
                 <makeurl file="${project.build.outputDirectory}/patterns.archimate" property="patterns.model.url" validate="false"/>
                 <makeurl file="${project.build.outputDirectory}/rules.json" property="rules.json.url" validate="false"/>
+                <makeurl file="${project.build.outputDirectory}/applications.xml" property="applications.xml.url" validate="false"/>
                 <!-- an unreadable patterns model is only a warning: no copy from an earlier build may stay behind -->
                 <delete file="${project.build.outputDirectory}/patterns.archimate" quiet="true"/>
                 <xslt in="${project.basedir}/src/build/patterns.xsl"
@@ -463,6 +488,7 @@
                   <param name="out" expression="${patterns.model.url}"/>
                   <param name="diagramTypesFile" expression="${diagram.types.url}"/>
                   <param name="rulesOut" expression="${rules.json.url}"/>
+                  <param name="applicationsFile" expression="${applications.xml.url}"/>
                 </xslt>
                 <copy file="${project.build.outputDirectory}/rules.json" todir="${project.build.directory}" overwrite="true"/>
                 <!-- What Sync patterns downloads: the same files, for the patterns repository's release branch -->
@@ -472,7 +498,7 @@
                   <fileset dir="${patterns.release.dir}" includes="patterns.xml,patterns.archimate,rules.json,release.json,applications.xml"/>
                 </delete>
                 <copy todir="${patterns.release.dir}" overwrite="true">
-                  <fileset dir="${project.build.outputDirectory}" includes="patterns.xml,patterns.archimate,rules.json"/>
+                  <fileset dir="${project.build.outputDirectory}" includes="patterns.xml,patterns.archimate,rules.json,applications.xml"/>
                 </copy>
                 <echo file="${patterns.release.dir}/release.json" encoding="UTF-8">{
   "pluginVersion": "${project.version}",
@@ -558,30 +584,6 @@
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="questions" expression="${find.my.properties.url}"/>
                 </xslt>
-              </target>
-            </configuration>
-          </execution>
-          <!-- Reads the applications CSV (config/model/applications.csv, or -Dapplications.file) with
-               config/model/find-my-application.json into applications.xml, in the jar (Find my application) and in
-               the patterns release folder next to rules.json (Sync patterns brings it to every Archi) -->
-          <execution>
-            <id>find-my-application</id>
-            <phase>process-resources</phase>
-            <goals><goal>run</goal></goals>
-            <configuration>
-              <target>
-                <makeurl file="${find.my.application.file}" property="find.my.application.url"/>
-                <makeurl file="${applications.file}" property="applications.url" validate="false"/>
-                <xslt in="${project.basedir}/src/build/find-my-application.xsl"
-                      out="${project.build.outputDirectory}/applications.xml"
-                      style="${project.basedir}/src/build/find-my-application.xsl"
-                      force="true"
-                      classpathref="maven.plugin.classpath">
-                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
-                  <param name="config" expression="${find.my.application.url}"/>
-                  <param name="applications" expression="${applications.url}"/>
-                </xslt>
-                <copy file="${project.build.outputDirectory}/applications.xml" todir="${patterns.release.dir}" overwrite="true"/>
               </target>
             </configuration>
           </execution>

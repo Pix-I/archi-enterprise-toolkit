@@ -224,8 +224,11 @@ is applied:
   from the other figure instead), as when the pattern goes another way.
 
 **Patterns linked to an application.** A technical pattern or technology stack made for one
-application names it in its source: `{source="CRM"}` (also `{source='CRM'}` or `{source=CRM}`)
-instead of `{source}`. It is still the source, everywhere `{source}` is (the build, Apply
+application names its source after the application, in braces: `{CRM}` or `{appl-oppo}` instead
+of `{source}`. The name must be an application of the applications CSV, its `appName` or its
+`shortAppName` (case and extra spaces ignored; see [find-my-application.md](find-my-application.md));
+any other name in braces is an ordinary element, and the template then has no source. The older
+`{source="CRM"}` is still read. It is still the source, everywhere `{source}` is (the build, Apply
 pattern, Generate, the Pattern Toolbox), and the build writes `application="CRM"` on it in
 `patterns.xml`. Right-click the application component CRM (case and extra spaces ignored) >
 **Linked patterns...** lists the patterns and stacks linked to it, and Apply pattern draws one on

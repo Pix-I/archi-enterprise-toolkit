@@ -143,7 +143,7 @@ public final class PatternProject {
 
     /** The elements named {source} (or {target}) drawn in the template. */
     static List<IArchimateElement> named(IDiagramModelContainer root, String name) {
-        // {source} also finds {source="CRM"} (a template linked to an application)
+        // {source} also finds {CRM} (a template linked to the application CRM)
         return drawn(root).stream().filter(e -> "{source}".equals(name) ? TemplateViews.isSourceName(e.getName())
                 : name.equals(String.valueOf(e.getName()).strip())).toList();
     }

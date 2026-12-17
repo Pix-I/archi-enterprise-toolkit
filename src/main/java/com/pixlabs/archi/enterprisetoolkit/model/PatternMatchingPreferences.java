@@ -40,7 +40,7 @@ public final class PatternMatchingPreferences {
         String loaded = "";
         Text text;
         Label from;
-        Label check;
+        Text check;
 
         ListEditor(String file, boolean synonyms) {
             this.file = file;
@@ -55,19 +55,12 @@ public final class PatternMatchingPreferences {
             GridData helpData = new GridData(SWT.FILL, SWT.TOP, true, false);
             helpData.widthHint = 700;
             helpLabel.setLayoutData(helpData);
-            text = new Text(page, SWT.BORDER | SWT.MULTI | SWT.V_SCROLL | SWT.H_SCROLL);
-            text.setFont(JFaceResources.getTextFont());
-            GridData textData = new GridData(SWT.FILL, SWT.FILL, true, true);
-            textData.heightHint = 300;
-            textData.widthHint = 700;
-            text.setLayoutData(textData);
-            text.addModifyListener(e -> changedText());
-            check = new Label(page, SWT.WRAP);
-            check.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
-            from = new Label(page, SWT.WRAP);
-            from.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
+            // the buttons and where the list was read from first, so a long list or a long check never hides them
             Composite buttons = new Composite(page, SWT.NONE);
-            buttons.setLayout(new GridLayout(2, false));
+            GridLayout buttonsLayout = new GridLayout(3, false);
+            buttonsLayout.marginWidth = 0;
+            buttons.setLayout(buttonsLayout);
+            buttons.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
             Button reload = new Button(buttons, SWT.PUSH);
             reload.setText("Reload from file");
             reload.setToolTipText("Drops the changes made here and reads " + file + " again");
@@ -76,6 +69,23 @@ public final class PatternMatchingPreferences {
             builtIn.setText("Use the plugin's copy");
             builtIn.setToolTipText("Replaces the text with the copy of " + file + " built into the plugin (saved only on OK)");
             builtIn.addListener(SWT.Selection, e -> useBuiltIn());
+            from = new Label(buttons, SWT.WRAP);
+            GridData fromData = new GridData(SWT.FILL, SWT.CENTER, true, false);
+            fromData.widthHint = 400;
+            from.setLayoutData(fromData);
+            text = new Text(page, SWT.BORDER | SWT.MULTI | SWT.V_SCROLL | SWT.H_SCROLL);
+            text.setFont(JFaceResources.getTextFont());
+            GridData textData = new GridData(SWT.FILL, SWT.FILL, true, true);
+            textData.heightHint = 300;
+            textData.widthHint = 700;
+            text.setLayoutData(textData);
+            text.addModifyListener(e -> changedText());
+            // the check keeps its height and scrolls: many groups or warnings don't push the page down
+            check = new Text(page, SWT.READ_ONLY | SWT.MULTI | SWT.WRAP | SWT.V_SCROLL);
+            GridData checkData = new GridData(SWT.FILL, SWT.TOP, true, false);
+            checkData.widthHint = 700;
+            checkData.heightHint = 4 * check.getLineHeight();
+            check.setLayoutData(checkData);
             load();
             return page;
         }
@@ -147,7 +157,7 @@ public final class PatternMatchingPreferences {
     private final ListEditor synonyms = new ListEditor(PatternSuggestions.SYNONYMS, true);
     private final ListEditor stopWords = new ListEditor(PatternSuggestions.STOP_WORDS, false);
     private Text sample;
-    private Label result;
+    private Text result;
 
     public PatternMatchingPreferences(Composite parent) {
         page = new Composite(parent, SWT.NONE);
@@ -184,9 +194,11 @@ public final class PatternMatchingPreferences {
         sample.setMessage("e.g. Archiving service for long-term storage of invoices");
         sample.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         sample.addModifyListener(e -> preview());
-        result = new Label(tryIt, SWT.WRAP);
+        // fixed height, scrolling: a long text's terms don't push the page down
+        result = new Text(tryIt, SWT.READ_ONLY | SWT.MULTI | SWT.WRAP | SWT.V_SCROLL);
         GridData resultData = new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1);
         resultData.widthHint = 700;
+        resultData.heightHint = 3 * result.getLineHeight();
         result.setLayoutData(resultData);
         preview();
     }

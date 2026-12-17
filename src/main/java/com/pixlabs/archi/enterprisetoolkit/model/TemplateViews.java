@@ -219,7 +219,7 @@ public class TemplateViews extends PropertyTester {
     private static final java.util.regex.Pattern TARGET_NAME = java.util.regex.Pattern.compile("\\{target(\\d*)\\}");
 
     /**
-     * The end a template element's name stands for: "source" for {source}, "target" for
+     * The end a template element's name stands for: "source" for {source} (or {<application>}), "target" for
      * {target}, "target1", "target2"... for {target1}, {target2}...; null for any other name.
      */
     public static String endKey(String name) {
@@ -228,26 +228,45 @@ public class TemplateViews extends PropertyTester {
             return "source";
         }
         java.util.regex.Matcher m = TARGET_NAME.matcher(n);
-        return m.matches() && !m.group(1).startsWith("0") ? "target" + m.group(1) : null;
+        if(m.matches()) {
+            return m.group(1).startsWith("0") ? null : "target" + m.group(1);
+        }
+        return applicationInBraces(n) != null ? "source" : null;
     }
 
     /**
-     * {source}, or {source="CRM"} (also {source='CRM'} and {source=CRM}): the source of a pattern or technology
-     * stack linked to the application component named CRM (right-click it > Linked patterns...).
+     * {source}, or {CRM} where CRM is an application of the applications CSV (its appName or
+     * shortAppName, case and extra spaces ignored): the source of a pattern or technology stack
+     * linked to the application component CRM (right-click it > Linked patterns...). The older
+     * {source="CRM"} (also {source='CRM'} and {source=CRM}) is still read.
      */
     private static final java.util.regex.Pattern SOURCE_NAME = java.util.regex.Pattern.compile(
             "\\{source(?:\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\"'}]*)))?\\}");
 
-    /** Whether the name is {source}, or {source="<application>"}. */
+    /** {<application>}: a name in braces, to check against the applications. */
+    private static final java.util.regex.Pattern APPLICATION_NAME = java.util.regex.Pattern.compile("\\{([^{}]+)\\}");
+
+    /** The application {<application>} names, when it is one of the applications CSV, else null. */
+    private static String applicationInBraces(String name) {
+        java.util.regex.Matcher m = APPLICATION_NAME.matcher(name);
+        if(!m.matches() || m.group(1).isBlank()) {
+            return null;
+        }
+        String application = m.group(1).strip().replaceAll("\\s+", " ");
+        return FindMyApplication.names().contains(DuplicateNames.normalise(application)) ? application : null;
+    }
+
+    /** Whether the name is {source}, or {<application>} (or {source="<application>"}). */
     public static boolean isSourceName(String name) {
         return "source".equals(endKey(name));
     }
 
-    /** The application {source="<application>"} names (spaces collapsed), or null for any other name. */
+    /** The application {<application>} (or {source="<application>"}) names (spaces collapsed), or null for any other name. */
     public static String linkedApplication(String name) {
-        java.util.regex.Matcher m = SOURCE_NAME.matcher(name == null ? "" : name.strip());
+        String n = name == null ? "" : name.strip();
+        java.util.regex.Matcher m = SOURCE_NAME.matcher(n);
         if(!m.matches()) {
-            return null;
+            return TARGET_NAME.matcher(n).matches() ? null : applicationInBraces(n);
         }
         String application = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3);
         return application == null || application.isBlank() ? null : application.strip().replaceAll("\\s+", " ");

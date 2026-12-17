@@ -62,6 +62,37 @@ final class FindMyApplication {
         return read().applications();
     }
 
+    private static volatile java.util.Set<String> knownNames;
+    private static volatile int knownGeneration = -1;
+
+    /**
+     * The names and short names of the applications (as {@link DuplicateNames#normalise}d): what
+     * a pattern's {<application>} source is checked against. Read again after Sync patterns.
+     */
+    static java.util.Set<String> names() {
+        int generation = PatternFiles.generation();
+        java.util.Set<String> names = knownNames;
+        if(names == null || knownGeneration != generation) {
+            java.util.Set<String> read = new java.util.HashSet<>();
+            try {
+                for(Application application : applications()) {
+                    for(String name : List.of(application.name(), application.shortName())) {
+                        if(!name.isBlank()) {
+                            read.add(DuplicateNames.normalise(name));
+                        }
+                    }
+                }
+            }
+            catch(Exception ex) {
+                org.eclipse.core.runtime.ILog.of(FindMyApplication.class).warn("Could not read the applications: " + ex.getMessage());
+            }
+            names = java.util.Set.copyOf(read);
+            knownNames = names;
+            knownGeneration = generation;
+        }
+        return names;
+    }
+
     private record Read(List<Application> applications, int suggestions, double minScore, String file) {
     }
 

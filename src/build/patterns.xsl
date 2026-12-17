@@ -34,8 +34,9 @@
   the pattern is applied to. A pattern with several targets names them {target1}, {target2}...
   instead (at least two, each once): it is written with <target key="target1" type="..."/>...,
   its rules for one target with end="target1"... {source} may be drawn several times (each
-  figure with its own label); a target only once. {source} can name the application the
-  template is linked to, {source="CRM"}: it is still the source, and the template is written
+  figure with its own label); a target only once. The source can be named after the
+  application the template is linked to, {CRM} (an appName or shortAppName of the applications
+  CSV; the older {source="CRM"} is still read): it is still the source, and the template is written
   with application="CRM" (right-click an application component > Linked patterns... lists the
   templates linked to it). On a technology-stack view (or grouping), one element is named
   {source} and none {target}; the matching rules are the view's (or grouping's) own
@@ -68,6 +69,14 @@
    <xsl:param name="diagramTypesFile" as="xs:string" required="yes"/>
    <!-- Where rules.json goes (a URL): the validation rules of the model -->
    <xsl:param name="rulesOut" as="xs:string" required="yes"/>
+   <!-- applications.xml (a URL), written before from the applications CSV: a template element
+        named {<application>} (an appName or shortAppName of it) is the template's {source} -->
+   <xsl:param name="applicationsFile" as="xs:string" select="''"/>
+   <xsl:variable name="applicationNames" as="xs:string*"
+         select="if ($applicationsFile != '' and doc-available($applicationsFile))
+                 then distinct-values(for $a in doc($applicationsFile)//*:application, $n in ($a/@name, $a/@shortName)[normalize-space(.) != '']
+                      return lower-case(normalize-space($n)))
+                 else ()"/>
 
    <xsl:include href="diagram-types-common.xsl"/>
    <!-- The validation rules (template = rule), written to rules.json ($rulesOut); it includes
@@ -275,17 +284,29 @@
          'AssociationRelationship', 'CompositionRelationship', 'FlowRelationship', 'InfluenceRelationship',
          'RealizationRelationship', 'ServingRelationship', 'SpecializationRelationship', 'TriggeringRelationship')"/>
 
-   <!-- Whether a template element's name is {source}, or {source="<application>"} (also with ' quotes, or none) -->
-   <xsl:function name="f:isSource" as="xs:boolean">
+   <!-- The application a name {<application>} gives, when it is one of the applications CSV
+        (its appName or shortAppName, case and extra spaces ignored), else '' -->
+   <xsl:function name="f:applicationInBraces" as="xs:string">
       <xsl:param name="name"/>
-      <xsl:sequence select="matches(normalize-space(string($name)), '^\{source(\s*=\s*(&quot;[^&quot;]*&quot;|''[^'']*''|[^&quot;''}]*))?\}$')"/>
+      <xsl:variable name="n" select="normalize-space(string($name))"/>
+      <xsl:variable name="inside" select="if (matches($n, '^\{[^{}]+\}$')) then normalize-space(substring($n, 2, string-length($n) - 2)) else ''"/>
+      <xsl:sequence select="if ($inside != '' and not(matches($n, '^\{target[0-9]*\}$')) and lower-case($inside) = $applicationNames) then $inside else ''"/>
    </xsl:function>
 
-   <!-- The application {source="<application>"} names (spaces collapsed), or '' -->
+   <!-- Whether a template element's name is {source}, or {<application>} (an application of the
+        CSV), or the older {source="<application>"} (also with ' quotes, or none) -->
+   <xsl:function name="f:isSource" as="xs:boolean">
+      <xsl:param name="name"/>
+      <xsl:sequence select="matches(normalize-space(string($name)), '^\{source(\s*=\s*(&quot;[^&quot;]*&quot;|''[^'']*''|[^&quot;''}]*))?\}$')
+                            or f:applicationInBraces($name) != ''"/>
+   </xsl:function>
+
+   <!-- The application {<application>} (or {source="<application>"}) names (spaces collapsed), or '' -->
    <xsl:function name="f:linkedApplication" as="xs:string">
       <xsl:param name="name"/>
       <xsl:variable name="n" select="normalize-space(string($name))"/>
-      <xsl:sequence select="if (f:isSource($n) and contains($n, '=')) then normalize-space(replace($n, '^\{source\s*=\s*[&quot;'']?(.*?)[&quot;'']?\}$', '$1')) else ''"/>
+      <xsl:sequence select="if (matches($n, '^\{source\s*=')) then normalize-space(replace($n, '^\{source\s*=\s*[&quot;'']?(.*?)[&quot;'']?\}$', '$1'))
+                            else f:applicationInBraces($n)"/>
    </xsl:function>
 
    <xsl:function name="f:gone" as="xs:string*">
@@ -462,7 +483,7 @@
       </xsl:if>
       <!-- the elements drawn in it -->
       <xsl:variable name="drawn" select="for $id in distinct-values($root//child/@archimateElement) return $model//element[@id = $id]"/>
-      <!-- {source}, or {source="CRM"}: the source, linked to the application component CRM -->
+      <!-- {source}, or {CRM} (an application of the CSV): the source, linked to the application component CRM -->
       <xsl:variable name="sources" select="$drawn[f:isSource(@name)]"/>
       <xsl:variable name="application" select="f:linkedApplication(($sources/@name)[1])"/>
       <!-- the targets: {target}, or {target1}, {target2}... (a technical pattern with several targets) -->

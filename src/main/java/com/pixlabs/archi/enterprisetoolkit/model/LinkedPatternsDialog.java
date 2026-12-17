@@ -31,7 +31,7 @@ import com.archimatetool.model.IArchimateElement;
 
 /**
  * Linked patterns: the technical patterns and technology stacks linked to an application
- * ({source="<application>"} in the patterns model), with a preview of the selected one and its
+ * ({<application>} in the patterns model), with a preview of the selected one and its
  * documentation. Apply pattern pastes it onto the view that was active when the window opened,
  * with the application as {source}: for a technical pattern it first asks each target (an
  * element of the model, the source's related ones offered first, or a typed name, created).
@@ -88,7 +88,7 @@ final class LinkedPatternsDialog extends Dialog {
             }
             MessageDialog.openInformation(shell, TITLE, "No pattern or technology stack is linked to \"" + application + "\".\n\n"
                     + "A pattern is linked to it when its {source} is named "
-                    + String.join(" or ", names.stream().map(n -> "{source=\"" + n + "\"}").toList()) + " in the patterns model.\n\n" + others);
+                    + String.join(" or ", names.stream().map(n -> "{" + n + "}").toList()) + " in the patterns model.\n\n" + others);
             return;
         }
         new LinkedPatternsDialog(shell, application, element, linked, view).open();

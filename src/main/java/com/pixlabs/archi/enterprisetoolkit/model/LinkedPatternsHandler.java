@@ -15,7 +15,7 @@ import com.archimatetool.model.IArchimateElement;
 
 /**
  * Right-click an application component (on a view or in the model tree) > Linked patterns...:
- * the patterns and technology stacks linked to it ({source="<its name>"}), to apply on the
+ * the patterns and technology stacks linked to it ({<its name>}), to apply on the
  * active view (see {@link LinkedPatternsDialog}).
  */
 public class LinkedPatternsHandler extends AbstractHandler {

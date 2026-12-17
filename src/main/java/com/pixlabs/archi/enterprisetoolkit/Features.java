@@ -53,7 +53,7 @@ public final class Features {
         FIND_APPLICATION("findApplication", "Find my application", "Model",
                 "Menu bar > Archi Toolbox > Find my application...: the applications of the CSV built into the plugin closest in meaning to what you type, with scores and matched terms; Look up in Backstage shows what Backstage says about one"),
         LINKED_PATTERNS("linkedPatterns", "Linked patterns", "Model",
-                "Right-click an application component > Linked patterns...: the patterns and technology stacks whose source is {source=\"<its name>\"}; Apply pattern draws one on the active view, asking the targets"),
+                "Right-click an application component > Linked patterns...: the patterns and technology stacks whose source is named {<its name>} (e.g. {appl-oppo}); Apply pattern draws one on the active view, asking the targets"),
         INIT_FOLDER("initFolder", "Init folder structure", "Model", "New > Init folder structure in the Views folder: creates the folders of init-folder.json"),
         NUMBER_FOLDERS("numberFolders", "Number folders", "Model",
                 "Init folder structure names each folder with its position in init-folder.json: 1. Context, 2. Business support..."),

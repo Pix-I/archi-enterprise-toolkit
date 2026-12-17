@@ -124,9 +124,9 @@ Preferences... (the plugin's top menu) > **Pattern matching**, or **Edit lists..
 Suggest application patterns window, has a sub-tab for each list:
 
 * **Synonyms** and **Stop words**: the file's text, with a live check under it (how many
-  groups or words; a term in two groups; a group of a single term) and where it was read from.
-  **Reload from file** drops the changes, **Use the plugin's copy** puts back the copy built
-  into the plugin.
+  groups or words; a term in two groups; a group of a single term; it scrolls when long).
+  Above the text, **Reload from file** drops the changes, **Use the plugin's copy** puts back
+  the copy built into the plugin, and a line says where the list was read from.
 * **Try a text**, under the sub-tabs: type a service's name or documentation to see the terms
   it is matched with, with the lists as edited (e.g. `archiving -> archive (synonym)`), and
   the words left out.

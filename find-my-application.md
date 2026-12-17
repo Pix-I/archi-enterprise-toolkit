@@ -139,14 +139,17 @@ An application with a `backstage` reference in the CSV is read by that reference
 ## Linked patterns
 
 A technical pattern or technology stack is **linked to an application** when its source, on the
-patterns model, is named `{source="<application>"}`. For example, `{source="CRM"}` is a pattern
-for the application component CRM. It is still the pattern's source everywhere (see
+patterns model, is named after the application in braces, `{<application>}`. For example, a
+pattern whose source is `{CRM}` (or `{appl-oppo}`) is a pattern for the application component CRM
+(or appl-oppo). The name must be an `appName` or `shortAppName` of the applications CSV (case and
+extra spaces ignored): the build and Archi check it against the CSV (the synced one after Sync
+patterns), and any other name in braces is not a source. The older `{source="CRM"}` is still read. It is still the pattern's source everywhere (see
 [patterns.md](patterns.md)).
 
 Right-click an application component (on a view or in the model tree) > **Linked
 patterns...** lists the patterns and stacks linked to it, by name (case and extra spaces
 ignored). When the CSV has the application, by `appName` or `shortAppName`, both names count, so
-`{source="CRM"}` and `{source="Customer Relationship Management"}` are both linked to it. For each one the window shows its kind, its source's type, its targets, a preview and
+`{CRM}` and `{Customer Relationship Management}` are both linked to it. For each one the window shows its kind, its source's type, its targets, a preview and
 its documentation. When nothing is linked, it says which applications have linked patterns.
 Find my application's **Linked patterns...** opens the same window for the selected
 application.
