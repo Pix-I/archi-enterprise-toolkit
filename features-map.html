@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archi Enterprise Toolkit: feature map</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #1d1f23; --muted: #5d636e; --line: #d9dbe0; --lane: #f1f2f4;
+    --arrow: #9aa0aa;
+    --model: #3b6fd8;  --model-bg: #e8f0fe;
+    --visuals: #c07a1c; --visuals-bg: #fdf2e4;
+    --connectors: #2f8a4e; --connectors-bg: #eaf6ee;
+    --plugin: #7a4fc4; --plugin-bg: #f3ecfb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181c; --card: #1e2126; --ink: #e8e9ec; --muted: #a1a6b0; --line: #343840; --lane: #23262c;
+      --arrow: #5f6570;
+      --model: #7aa2f0;  --model-bg: #1d2a44;
+      --visuals: #e0a75a; --visuals-bg: #3a2c17;
+      --connectors: #6cc48d; --connectors-bg: #1b3326;
+      --plugin: #b293ea; --plugin-bg: #2c2340;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 22px; max-width: 780px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px 26px 22px; margin-bottom: 28px; }
+  h2 { font-size: 19px; margin: 0 0 4px; }
+  section > p { margin: 0 0 16px; color: var(--muted); max-width: 820px; }
+  code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--lane); padding: 1px 5px; border-radius: 4px; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; border-top: 4px solid var(--c); }
+  .stat b { display: block; font-size: 26px; line-height: 1.1; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .stat small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .stat small code { font-size: 11px; }
+
+  /* map */
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  svg .wire { fill: none; stroke: var(--arrow); stroke-width: 1.4; }
+  svg .grp { cursor: pointer; }
+  svg .grp:hover rect { stroke-width: 2.5; }
+  svg .feat { font-size: 11px; fill: var(--muted); }
+
+  /* entry points */
+  .entries { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .entry { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--lane); }
+  .entry h3 { margin: 0 0 2px; font-size: 14px; }
+  .entry p { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+  .entry ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--c); background: var(--cb); color: var(--ink); white-space: nowrap; }
+
+  /* catalog */
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+  .tools input { flex: 1 1 260px; font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 8px;
+                 border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .tools button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+                  border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .tools button[aria-pressed="true"] { border-color: var(--c, var(--ink)); background: var(--cb, var(--lane)); font-weight: 600; }
+  .count { color: var(--muted); font-size: 13px; }
+  .group { margin: 22px 0 6px; }
+  .group h3 { font-size: 15px; margin: 0 0 2px; display: flex; gap: 8px; align-items: baseline; }
+  .group h3 .tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--c); }
+  .group > p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  .card { border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 8px; padding: 10px 12px; background: var(--card); }
+  .card h4 { margin: 0 0 3px; font-size: 14px; }
+  .card p { margin: 0 0 6px; font-size: 13px; }
+  .card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 12px; color: var(--muted); }
+  .card dt { font-weight: 600; }
+  .card dd { margin: 0; }
+  .card a { color: var(--c); }
+  .empty { color: var(--muted); padding: 20px 0; }
+  .t-model { --c: var(--model); --cb: var(--model-bg); }
+  .t-visuals { --c: var(--visuals); --cb: var(--visuals-bg); }
+  .t-connectors { --c: var(--connectors); --cb: var(--connectors-bg); }
+  .t-plugin { --c: var(--plugin); --cb: var(--plugin-bg); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Archi Enterprise Toolkit: feature map</h1>
+  <p class="lede">Every feature of the plugin, grouped by type. The types follow the configuration areas
+    (<code>model</code>, <code>visuals</code>, <code>connectors</code>), plus the plugin itself and its build. The map shows
+    the current state of the features. <code>README.md</code> lists how they changed over time.
+    For the pattern flow in detail, see <a href="pattern-sync.html">pattern-sync.html</a>.</p>
+
+  <div class="stats" id="stats"></div>
+
+  <section id="map">
+    <h2>1 · Map by type</h2>
+    <p>Type → group → features. Click a group to jump to its features in the catalog.</p>
+    <svg id="mapsvg" role="img" aria-label="Feature map: types, groups and their features"></svg>
+  </section>
+
+  <section id="where">
+    <h2>2 · Where to find them in Archi</h2>
+    <p>Where each feature starts. Features the build handles, or that run by themselves, are listed too.
+      Some features can be switched off in Archi Toolbox › Preferences… › Features.</p>
+    <div class="entries" id="entries"></div>
+  </section>
+
+  <section id="catalog">
+    <h2>3 · Catalog</h2>
+    <p>What each feature does, where it is, the configuration it reads (under <code>config/</code>) and where it is documented.</p>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search features, menus, config files…" aria-label="Search features">
+      <div id="filters"></div>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<script>
+const TYPES = {
+  model:      { name: "Model",          area: "config/model/",      blurb: "Model content: properties, rules, views, Generate, patterns" },
+  visuals:    { name: "Visuals",        area: "config/visuals/",    blurb: "How views look, and export" },
+  connectors: { name: "Connectors",     area: "config/connectors/", blurb: "Links to other tools: REST repository, Backstage, git" },
+  plugin:     { name: "Plugin & build", area: "pom.xml, sampleconfig/", blurb: "Menus, preferences, updates and the Maven build" },
+};
+
+// entry: where the feature starts in Archi (used by section 2)
+const ENTRIES = {
+  menubar:  { name: "Menu bar: Archi Toolbox vX.Y.Z", hint: "Acts on what isn't a selection, or on the current selection" },
+  pattbox:  { name: "Menu bar: Archi Pattern Toolbox", hint: "Managing the patterns project and requests" },
+  rclick:   { name: "Right-click › Archi Toolbox", hint: "On views, figures and the model tree" },
+  rtop:     { name: "Right-click, top level", hint: "Properties…, Generate ›, Backstage ›, Set diagram type, New ›, Template ›" },
+  toolbar:  { name: "Toolbar and File menu", hint: "The Sync patterns button, File › Export" },
+  auto:     { name: "Automatic", hint: "Runs by itself, when you create, rename or apply something" },
+  build:    { name: "Build (mvn package)", hint: "What the Maven build checks and produces" },
+};
+
+const GROUPS = [
+  { id: "props", type: "model", name: "Properties & status", blurb: "Set the properties architects use, by hand, by questions or along relationships.", features: [
+    { n: "Default properties", d: "New elements get the configured properties; existing values are kept.", w: "Automatic, when an element is created", c: "model/defaultProperties.json", e: "auto" },
+    { n: "Set status", d: "Sets Status on elements or relationships, draws the status note and colours relationships.", w: "Right-click › Properties… › Set status", c: "model/status.json", e: "rtop" },
+    { n: "Set access channel", d: "One or several access channels, keeping specifications such as customer.app.", w: "Right-click › Properties… › Set access channel", c: "model/access-channel.json", e: "rtop" },
+    { n: "Set vital", d: "Sets the vital property; a “global” value shows a red heart in the corner.", w: "Right-click › Properties… › Set vital", c: "model/vital.json", e: "rtop" },
+    { n: "Technology stack", d: "Sets technology-stack to a value from the technology stacks that fit the element.", w: "Right-click › Properties… › Technology stack", c: "patterns model", doc: "patterns.md", e: "rtop" },
+    { n: "Find my properties…", d: "Asks questions one at a time and sets the properties that follow from the answers.", w: "Archi Toolbox menu (menu bar)", c: "model/find-my-properties.json", doc: "find-my-properties.md", e: "menubar" },
+    { n: "Propagate properties…", d: "Passes a property such as access-channel down the chain of elements called.", w: "Right-click › Archi Toolbox", c: "model/property-propagation.json", doc: "property-propagation.md", e: "rclick" },
+    { n: "Edit as Markdown…", d: "Markdown editor with live preview for any documentation; Export .md.", w: "Archi Toolbox menu (menu bar)", e: "menubar" },
+  ]},
+  { id: "quality", type: "model", name: "Validation & model quality", blurb: "Find what is wrong in a model and fix it.", features: [
+    { n: "Validate", d: "Checks views against the validation rules of their diagram type; lists broken rules, errors first, with Fix buttons.", w: "Right-click › Archi Toolbox › Validate › (diagram type)", c: "rules in the patterns model → rules.json", doc: "rules.md", e: "rclick" },
+    { n: "Validation rules…", d: "Every rule, active or not, with its picture, checks, fix, documentation and links.", w: "Archi Toolbox menu", c: "patterns model (template = rule)", doc: "rules.md", e: "menubar" },
+    { n: "Check properties", d: "Lists elements holding a combination of properties that don't go together.", w: "Right-click › Archi Toolbox", c: "model/incompatible-properties.json", e: "rclick" },
+    { n: "Duplicate names", d: "On rename, offers to merge with a same-named element (bracket aliases, {…} ignored), optionally combining relationships.", w: "Automatic on rename; Right-click › Archi Toolbox › Find duplicates", e: "auto" },
+    { n: "Remove unused elements…", d: "Deletes the elements drawn on no view, with their relationships.", w: "Right-click › Archi Toolbox", e: "rclick" },
+    { n: "Remove images from project…", d: "Removes every image so the model is saved as plain XML.", w: "Right-click › Archi Toolbox", e: "rclick" },
+    { n: "Help! My project won't load", d: "Repairs duplicate ids and broken references into a “(fixed)” copy; the original is untouched.", w: "Archi Toolbox menu", e: "menubar" },
+  ]},
+  { id: "views", type: "model", name: "Views & structure", blurb: "Diagram types, folders, and moving views between models.", features: [
+    { n: "Diagram types", d: "Named diagram types, and which ones connect, read by Validate, Generate and New.", w: "Right-click › Set diagram type", c: "model/diagram-types.json", doc: "rules.md", e: "rtop" },
+    { n: "New › (diagram type)", d: "A new view with its diagramType, framed by the type's view template.", w: "Model tree › Views folder › New", c: "model/diagram-types.json, patterns model", doc: "patterns.md", e: "rtop" },
+    { n: "Init folder structure", d: "Creates the standard folders (numbered), keeping and filling those already there.", w: "Views folder › New › Init folder structure; Archi Toolbox › Init folder structure", c: "model/init-folder.json, model/folder-structures.json", doc: "folder-structures.md", e: "rtop" },
+    { n: "Import into other model…", d: "Copies views into another open model, merging look-alike elements and migrating Archi 3 relationships.", w: "Right-click › Archi Toolbox", e: "rclick" },
+    { n: "Replace with a copy", d: "Swaps elements on a view for identical new copies; the originals stay elsewhere.", w: "Right-click on a view › Archi Toolbox", e: "rclick" },
+    { n: "Apply frameworks", d: "Puts elements with a framework property inside their zone (e.g. a K8 cluster node).", w: "Right-click › Archi Toolbox", c: "model/frameworks.json", e: "rclick" },
+  ]},
+  { id: "generate", type: "model", name: "Generate", blurb: "Build the next view (business → application → technical) from the one you have.", features: [
+    { n: "Generate › (diagram type)", d: "Copies the selected view, or the selected figures, into a new view of a connected diagram type.", w: "Right-click › Generate", c: "model/generate/*.json", doc: "generate.md", e: "rtop" },
+    { n: "Filter and checks", d: "removeElements, keepElements, skipWithoutProperties; stops first on requiredProperties or requiredConnectionProperties.", w: "In a generate rule", c: "model/generate/*.json", doc: "generate.md" },
+    { n: "Connect and add elements", d: "connect (reusing relationships), addElements, setOnLinked, directConnections, specialize.", w: "In a generate rule", c: "model/generate/*.json", doc: "generate.md" },
+    { n: "Application patterns in connect", d: "A service without a component gets the application pattern it follows or best matches by name.", w: "connect › applicationPatterns", c: "model/generate/*.json", doc: "generate.md" },
+    { n: "Technology stacks and patterns", d: "applyTechnologyStacks, then applyPatterns (several targets first); records Applied patterns / stacks.", w: "In a generate rule", c: "model/generate/*.json, patterns model", doc: "generate.md" },
+  ]},
+  { id: "patterns", type: "model", name: "Using patterns", blurb: "Apply the standard ways of building links, services and deployments.", features: [
+    { n: "Apply pattern", d: "Draws a technical pattern for the selected relationships on the technological view.", w: "Right-click › Archi Toolbox › Apply pattern › (pattern)", c: "patterns model", doc: "patterns.md", e: "rclick" },
+    { n: "Technical patterns… / Technology stacks…", d: "Lists templates with preview and documentation; Import source element, Import template, Apply template.", w: "Archi Toolbox menu", c: "patterns model", doc: "patterns.md", e: "menubar" },
+    { n: "Suggest application patterns…", d: "Ranks application patterns for services by meaning; Accept links the service, or draws the pattern.", w: "Right-click › Archi Toolbox; Archi Toolbox menu", c: "model/pattern-suggestions/*.txt", doc: "pattern-suggestions.md", e: "rclick" },
+    { n: "Safe applying", d: "Warns before changing an element's technology-stack; colours the source and target figures.", w: "Automatic, when a template is applied", e: "auto" },
+  ]},
+  { id: "authoring", type: "model", name: "Template project", blurb: "Draw and maintain the patterns model (patterns.archimate).", features: [
+    { n: "Create new template view", d: "Technical or application pattern, technology stack, view template or validation rule, with a starting content.", w: "Right-click in the template project", c: "patterns model", doc: "patterns.md", e: "rtop" },
+    { n: "Template menu and folders", d: "Sets the kind of a view, grouping or folder; folders pass their kind and properties on.", w: "Right-click › Template", c: "patterns model", doc: "patterns.md", e: "rtop" },
+    { n: "Template properties… / Rule properties…", d: "Wizards that write a template's or rule's matching rules and settings.", w: "Right-click a grouping or rule", c: "patterns model", doc: "rules.md", e: "rtop" },
+    { n: "Template status", d: "invalid, new, ready for review, validated, published; invalid and new are not built.", w: "Right-click › Template status", c: "patterns model", doc: "patterns.md", e: "rtop" },
+    { n: "Patterns by status…", d: "Every template with its kind, status, picture and the problems the build would skip it for.", w: "Archi Pattern Toolbox", c: "patterns model", doc: "patterns.md", e: "pattbox" },
+    { n: "Open patterns project", d: "Opens patterns.archimate from the build's config folder.", w: "Archi Pattern Toolbox", c: "model/patterns.json", e: "pattbox" },
+  ]},
+  { id: "requests", type: "model", name: "Pattern requests", blurb: "Anyone can ask for a pattern; reviewers pick requests up from git.", features: [
+    { n: "Request new pattern / technology stack", d: "Draws a request view with the template's properties and what to fill in.", w: "Archi Toolbox; Archi Pattern Toolbox", e: "pattbox" },
+    { n: "Submit pattern request…", d: "A Markdown description per request, pushed to a new pattern-request/ branch.", w: "Right-click the request view(s)", c: "connectors/pattern-requests.json, model/pattern-request-templates/", doc: "pattern-sync.html", e: "rtop" },
+    { n: "Ongoing requests…", d: "Lists the request branches, shows descriptions, Open in Archi.", w: "Archi Pattern Toolbox", c: "connectors/pattern-requests.json", doc: "pattern-sync.html", e: "pattbox" },
+  ]},
+  { id: "visuals", type: "visuals", name: "Views & export", blurb: "Make views readable and share them.", features: [
+    { n: "Viewpoints", d: "Enterprise viewpoints that grey out the element types they hide.", w: "Archi's viewpoint list", c: "visuals/enterprise-viewpoints.json", e: "auto" },
+    { n: "Status notes", d: "A coloured letter in each element's top-left corner from its Status, pinned to the element.", w: "Right-click › Archi Toolbox › Status notes; also Set status", c: "model/status.json", e: "rclick" },
+    { n: "Prettify diagram", d: "Merges containers drawn twice, nests compositions, removes duplicate connections, lays out by layer, fits names.", w: "Right-click › Archi Toolbox; after Generate", e: "rclick" },
+    { n: "Export to HTML…", d: "One self-contained page: SVG diagrams, documentation, folder tree, element details on hover.", w: "File › Export; right-click views", e: "toolbar" },
+  ]},
+  { id: "repo", type: "connectors", name: "Repository (REST)", blurb: "Read an internal repository over HTTP and bring what it knows into Archi.", features: [
+    { n: "Sync", d: "Looks elements up in the repository and writes the mapped properties onto them.", w: "Right-click › Archi Toolbox › Sync", c: "connectors/repository-connector.json", e: "rclick" },
+    { n: "Search repository…", d: "Queries an entry, lists results by name; Debug and Curl entries for raw calls.", w: "Archi Toolbox menu", c: "connectors/repository-connector.json", e: "menubar" },
+    { n: "Paths, filters and match", d: "differentiator, itemName, key_value filters, match regex, %element.cleanName% placeholders.", w: "In the connector configuration", c: "connectors/repository-connector.json" },
+    { n: "Windows sign-in", d: "Kerberos or NTLM (Negotiate) as the Windows user, with no password asked.", w: "sourceConfig.authentication", c: "connectors/repository-connector.json", e: "auto" },
+    { n: "Import Swagger", d: "Each endpoint of an interface's Swagger / OpenAPI (JSON or YAML) becomes an application service.", w: "Right-click an interface › Archi Toolbox › Import Swagger", c: "connectors/swagger-import.json", e: "rclick" },
+  ]},
+  { id: "backstage", type: "connectors", name: "Backstage", blurb: "Read the Backstage software catalog (GET only).", features: [
+    { n: "Backstage catalog…", d: "Searches Components and APIs, previews them, imports the ticked ones with their links.", w: "Archi Toolbox menu", c: "connectors/repository-connector.json", e: "menubar" },
+    { n: "Load from Backstage", d: "Refreshes the selected components and interfaces and brings in what they link to.", w: "Right-click › Backstage", c: "connectors/repository-connector.json", e: "rtop" },
+    { n: "Open in Backstage", d: "Opens an element's catalog page in the browser.", w: "Right-click › Backstage", e: "rtop" },
+    { n: "Lifecycle to status", d: "Maps an API's lifecycle to a Status on import, with its status note.", w: "sourceConfig.lifecycleStatus", c: "connectors/repository-connector.json", e: "auto" },
+  ]},
+  { id: "git", type: "connectors", name: "Git", blurb: "One patterns repository for requests and releases, plus reading any file.", features: [
+    { n: "Sync patterns", d: "Downloads the released patterns; checks in the background at start, or on the toolbar button.", w: "Toolbar button; Archi Pattern Toolbox", c: "connectors/pattern-requests.json", doc: "pattern-sync.html", e: "toolbar" },
+    { n: "Git sign-in kept", d: "Asked once, kept encrypted in secure storage, asked again when the server refuses it.", w: "Archi Pattern Toolbox › Patterns repository sign-in…", c: "connectors/pattern-requests.json", doc: "patterns.md", e: "pattbox" },
+    { n: "Load file from git…", d: "Reads one file from a branch or tag of any https git repository; Save as.", w: "Archi Toolbox menu", e: "menubar" },
+  ]},
+  { id: "plugin", type: "plugin", name: "Plugin", blurb: "The plugin's own menus and settings.", features: [
+    { n: "Archi Toolbox menu", d: "The version, Useful links and everything that isn't about a selection.", w: "Menu bar", c: "useful-links.json", e: "menubar" },
+    { n: "Preferences…", d: "Features tab to switch features on and off; Pattern matching tab for synonyms and stop words.", w: "Archi Toolbox menu", c: "model/pattern-suggestions/*.txt", e: "menubar" },
+    { n: "Auto-update plugin", d: "Installs the newest build from the plugin's target/ folder and restarts Archi.", w: "Archi Toolbox menu", e: "menubar" },
+  ]},
+  { id: "build", type: "plugin", name: "Build", blurb: "One Maven build per client configuration.", features: [
+    { n: "Client configuration", d: "Reads the git-ignored config/, filling in missing files from sampleconfig/.", w: "mvn package (-Dconfig.dir)", c: "config/, sampleconfig/", e: "build" },
+    { n: "Windows, macOS and Linux", d: "Finds Archi in its usual folder and builds against the newest version there.", w: "mvn package (-Darchi.home, -Darchi.plugins)", e: "build" },
+    { n: "Configuration checks", d: "CONFIGURATION ERROR stops the build; broken templates and rules are skipped with a warning.", w: "mvn package", e: "build" },
+    { n: "Patterns release", d: "Writes patterns.xml, patterns.archimate, rules.json and release.json to publish.", w: "target/patterns-release/ (-Dpatterns.release.dir)", doc: "pattern-sync.html", e: "build" },
+    { n: "Rule migration", d: "Turns old config/model/rules/ JSON files into rule views of the patterns model.", w: "mvn package -Dmigrate.rules", doc: "rules.md", e: "build" },
+  ]},
+];
+
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const all = GROUPS.flatMap(g => g.features.map(f => ({ ...f, g })));
+
+// ── stats ──
+document.getElementById("stats").innerHTML = Object.entries(TYPES).map(([k, t]) => {
+  const gs = GROUPS.filter(g => g.type === k);
+  const n = gs.reduce((a, g) => a + g.features.length, 0);
+  return `<div class="stat t-${k}" style="--c:var(--${k})"><b>${n}</b><span>${esc(t.name)} features · ${gs.length} group${gs.length > 1 ? "s" : ""}</span><small><code>${esc(t.area)}</code></small></div>`;
+}).join("");
+
+// ── map ──
+(function drawMap() {
+  const svg = document.getElementById("mapsvg");
+  const rowH = 58, top = 14, W = 1000;
+  const X = { root: [10, 140], type: [180, 340], grp: [390, 620], feat: 642 };
+  let y = top, html = "";
+  const typeSpans = {};
+  GROUPS.forEach(g => {
+    (typeSpans[g.type] ||= []).push(y);
+    g._y = y; y += rowH;
+  });
+  const H = y + 6;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  // root
+  html += `<rect x="${X.root[0]}" y="${top}" width="${X.root[1] - X.root[0]}" height="${H - top - 10}" rx="12" fill="var(--lane)" stroke="var(--line)" stroke-width="1.5"/>`;
+  const rootMid = (top + H - 10) / 2;
+  html += `<text x="${(X.root[0] + X.root[1]) / 2}" y="${rootMid - 8}" text-anchor="middle" style="font-size:14px;font-weight:700">Archi</text>`;
+  html += `<text x="${(X.root[0] + X.root[1]) / 2}" y="${rootMid + 10}" text-anchor="middle" style="font-size:14px;font-weight:700">Enterprise</text>`;
+  html += `<text x="${(X.root[0] + X.root[1]) / 2}" y="${rootMid + 28}" text-anchor="middle" style="font-size:14px;font-weight:700">Toolkit</text>`;
+  html += `<text x="${(X.root[0] + X.root[1]) / 2}" y="${rootMid + 50}" text-anchor="middle" class="feat">${all.length} features</text>`;
+
+  Object.entries(typeSpans).forEach(([k, ys]) => {
+    const y0 = ys[0] + 4, y1 = ys[ys.length - 1] + rowH - 10, mid = (y0 + y1) / 2;
+    const n = GROUPS.filter(g => g.type === k).reduce((a, g) => a + g.features.length, 0);
+    html += `<path class="wire" d="M${X.root[1]} ${mid} H${X.type[0]}"/>`;
+    html += `<rect x="${X.type[0]}" y="${y0}" width="${X.type[1] - X.type[0]}" height="${y1 - y0}" rx="10" fill="var(--${k}-bg)" stroke="var(--${k})" stroke-width="1.5"/>`;
+    html += `<text x="${(X.type[0] + X.type[1]) / 2}" y="${mid - 2}" text-anchor="middle" style="font-size:14px;font-weight:700;fill:var(--${k})">${esc(TYPES[k].name)}</text>`;
+    html += `<text x="${(X.type[0] + X.type[1]) / 2}" y="${mid + 16}" text-anchor="middle" class="feat">${n} features</text>`;
+    ys.forEach(gy => {
+      const gm = gy + (rowH - 6) / 2;
+      html += `<path class="wire" d="M${X.type[1]} ${gm} H${X.grp[0]}"/>`;
+    });
+  });
+
+  GROUPS.forEach(g => {
+    const y0 = g._y + 4, h = rowH - 10, k = g.type;
+    html += `<g class="grp" data-g="${g.id}" tabindex="0" role="link" aria-label="${esc(g.name)}">`;
+    html += `<rect x="${X.grp[0]}" y="${y0}" width="${X.grp[1] - X.grp[0]}" height="${h}" rx="8" fill="var(--card)" stroke="var(--${k})" stroke-width="1.5"/>`;
+    html += `<text x="${X.grp[0] + 14}" y="${y0 + h / 2 + 5}" style="font-size:13px;font-weight:600">${esc(g.name)}</text>`;
+    html += `<text x="${X.grp[1] - 12}" y="${y0 + h / 2 + 5}" text-anchor="end" style="font-size:12px;font-weight:700;fill:var(--${k})">${g.features.length}</text>`;
+    html += `</g>`;
+    html += `<path class="wire" d="M${X.grp[1]} ${y0 + h / 2} H${X.feat - 6}"/>`;
+    // feature names, wrapped on two lines
+    const names = g.features.map(f => f.n.replace(/…$/, ""));
+    const max = 58, lines = [""];
+    names.forEach((nm, i) => {
+      const piece = (lines[lines.length - 1] ? " · " : "") + nm;
+      if ((lines[lines.length - 1] + piece).length > max && lines[lines.length - 1]) {
+        if (lines.length === 2) { if (!lines[1].endsWith("…")) lines[1] += " …"; return; }
+        lines.push(nm);
+      } else lines[lines.length - 1] += piece;
+    });
+    lines.forEach((ln, i) => {
+      const ly = lines.length === 1 ? y0 + h / 2 + 4 : y0 + h / 2 - 3 + i * 15;
+      html += `<text class="feat" x="${X.feat}" y="${ly}">${esc(ln)}</text>`;
+    });
+  });
+  svg.innerHTML = html;
+  svg.querySelectorAll(".grp").forEach(el => {
+    const go = () => { setFilter("all"); q.value = ""; render(); document.getElementById("g-" + el.dataset.g).scrollIntoView({ behavior: "smooth" }); };
+    el.addEventListener("click", go);
+    el.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  });
+})();
+
+// ── entry points ──
+document.getElementById("entries").innerHTML = Object.entries(ENTRIES).map(([k, en]) => {
+  const fs = all.filter(f => f.e === k);
+  if (!fs.length) return "";
+  return `<div class="entry"><h3>${esc(en.name)}</h3><p>${esc(en.hint)}</p><ul>${
+    fs.map(f => `<li class="chip t-${f.g.type}" title="${esc(f.w)}">${esc(f.n)}</li>`).join("")}</ul></div>`;
+}).join("");
+
+// ── catalog ──
+const q = document.getElementById("q");
+let filter = "all";
+function setFilter(k) {
+  filter = k;
+  document.querySelectorAll("#filters button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === k)));
+}
+document.getElementById("filters").innerHTML =
+  `<button data-k="all" aria-pressed="true">All</button>` +
+  Object.entries(TYPES).map(([k, t]) => `<button class="t-${k}" data-k="${k}" aria-pressed="false">${esc(t.name)}</button>`).join(" ");
+document.querySelectorAll("#filters button").forEach(b => b.addEventListener("click", () => { setFilter(b.dataset.k); render(); }));
+q.addEventListener("input", render);
+
+function render() {
+  const term = q.value.trim().toLowerCase();
+  let shown = 0, html = "";
+  GROUPS.forEach(g => {
+    if (filter !== "all" && g.type !== filter) return;
+    const fs = g.features.filter(f => !term || [f.n, f.d, f.w, f.c || "", g.name].join(" ").toLowerCase().includes(term));
+    if (!fs.length) return;
+    shown += fs.length;
+    html += `<div class="group t-${g.type}" id="g-${g.id}"><h3><span class="tag">${esc(TYPES[g.type].name)}</span>${esc(g.name)}</h3><p>${esc(g.blurb)}</p><div class="cards">`;
+    html += fs.map(f => `<div class="card"><h4>${esc(f.n)}</h4><p>${esc(f.d)}</p><dl>` +
+      `<dt>Where</dt><dd>${esc(f.w)}</dd>` +
+      (f.c ? `<dt>Config</dt><dd><code>${esc(f.c)}</code></dd>` : "") +
+      (f.doc ? `<dt>Docs</dt><dd><a href="${esc(f.doc)}">${esc(f.doc)}</a></dd>` : "") +
+      `</dl></div>`).join("");
+    html += `</div></div>`;
+  });
+  document.getElementById("list").innerHTML = html || `<p class="empty">No feature matches “${esc(q.value)}”.</p>`;
+  document.getElementById("count").textContent = `${shown} of ${all.length}`;
+}
+render();
+</script>
+</body>
+</html>
