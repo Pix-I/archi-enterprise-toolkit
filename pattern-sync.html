@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patterns: request, publish, sync and generate</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #1d1f23; --muted: #5d636e; --line: #d9dbe0;
+    --arrow: #6b7280;
+    --a: #e8f0fe; --a-s: #3b6fd8;   /* architect / user */
+    --r: #eaf6ee; --r-s: #2f8a4e;   /* reviewer / build */
+    --s: #fdf2e4; --s-s: #c07a1c;   /* sync / every Archi */
+    --d: #f3ecfb; --d-s: #7a4fc4;   /* decision */
+    --x: #fbeaea; --x-s: #b84545;   /* stop / fallback */
+    --lane: #f1f2f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181c; --card: #1e2126; --ink: #e8e9ec; --muted: #a1a6b0; --line: #343840;
+      --arrow: #8b919c;
+      --a: #1d2a44; --a-s: #7aa2f0;
+      --r: #1b3326; --r-s: #6cc48d;
+      --s: #3a2c17; --s-s: #e0a75a;
+      --d: #2c2340; --d-s: #b293ea;
+      --x: #3d2222; --x-s: #e38585;
+      --lane: #23262c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 28px; max-width: 760px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+  nav a { font-size: 13px; color: var(--ink); text-decoration: none; padding: 5px 11px;
+          border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+  nav a:hover { border-color: var(--arrow); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+            padding: 24px 26px 18px; margin-bottom: 28px; }
+  h2 { font-size: 19px; margin: 0 0 4px; }
+  section > p { margin: 0 0 16px; color: var(--muted); max-width: 820px; }
+  svg { width: 100%; height: auto; display: block; }
+  ul.notes { margin: 14px 0 4px; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  ul.notes li { margin: 3px 0; }
+  code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+         background: var(--lane); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin: 4px 0 14px; }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+                         margin-right: 6px; vertical-align: -1px; border: 1.5px solid; }
+  .legend .la::before { background: var(--a); border-color: var(--a-s); }
+  .legend .lr::before { background: var(--r); border-color: var(--r-s); }
+  .legend .ls::before { background: var(--s); border-color: var(--s-s); }
+  .legend .ld::before { background: var(--d); border-color: var(--d-s); }
+  .legend .lx::before { background: var(--x); border-color: var(--x-s); }
+
+  /* SVG vocabulary */
+  svg text { fill: var(--ink); font-family: inherit; }
+  svg .t  { font-size: 13px; font-weight: 600; }
+  svg .st { font-size: 11px; fill: var(--muted); }
+  svg .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; fill: var(--muted); }
+  svg .lbl { font-size: 11px; fill: var(--muted); font-style: italic; }
+  svg .lane-t { font-size: 12px; font-weight: 700; fill: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+  svg .lane { fill: var(--lane); }
+  svg .a { fill: var(--a); stroke: var(--a-s); stroke-width: 1.5; }
+  svg .r { fill: var(--r); stroke: var(--r-s); stroke-width: 1.5; }
+  svg .s { fill: var(--s); stroke: var(--s-s); stroke-width: 1.5; }
+  svg .d { fill: var(--d); stroke: var(--d-s); stroke-width: 1.5; }
+  svg .x { fill: var(--x); stroke: var(--x-s); stroke-width: 1.5; }
+  svg .n { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+  svg .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  svg .ar { fill: none; stroke: var(--arrow); stroke-width: 1.6; }
+  svg .ar.dash { stroke-dasharray: 5 4; }
+  svg .head { fill: var(--arrow); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Patterns: request, publish, sync and generate</h1>
+  <p class="lede">How a pattern goes from an architect's request to every Archi, and how Generate then
+    uses the technology stacks and technical patterns to draw a technical view. Details are in
+    <code>patterns.md</code> and <code>generate.md</code>.</p>
+
+  <nav>
+    <a href="#lifecycle">1 · Life of a pattern</a>
+    <a href="#repo">2 · The patterns repository</a>
+    <a href="#sync">3 · Sync patterns</a>
+    <a href="#build">4 · What the build makes</a>
+    <a href="#generate">5 · Generate</a>
+    <a href="#matching">6 · Applying patterns</a>
+    <a href="#example">7 · Example</a>
+  </nav>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path class="head" d="M0,0 L10,5 L0,10 z"/>
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- 1 ─────────────────────────────────────────────────────────── -->
+  <section id="lifecycle">
+    <h2>1 · Life of a pattern</h2>
+    <p>Three people, one git repository. An architect asks for a pattern from their own model, a reviewer
+      adds it to the patterns project and publishes the build, and every Archi picks it up at its next start
+      or Sync patterns.</p>
+    <div class="legend"><span class="la">Architect</span><span class="lr">Reviewer / build</span><span class="ls">Every Archi</span><span class="ld">Decision</span></div>
+    <svg viewBox="0 0 1020 545" role="img" aria-label="Swimlane diagram of the pattern lifecycle">
+      <rect class="lane" x="0" y="10" width="1020" height="160" rx="8"/>
+      <rect class="lane" x="0" y="190" width="1020" height="160" rx="8"/>
+      <rect class="lane" x="0" y="370" width="1020" height="160" rx="8"/>
+      <text class="lane-t" x="16" y="34">Architect · own model</text>
+      <text class="lane-t" x="16" y="214">Reviewer · patterns project</text>
+      <text class="lane-t" x="16" y="394">Every Archi with the plugin</text>
+
+      <!-- lane 1 -->
+      <rect class="a" x="30" y="50" width="168" height="78" rx="8"/>
+      <text class="t" x="114" y="78" text-anchor="middle">Request new pattern</text>
+      <text class="st" x="114" y="96" text-anchor="middle">draws a view in Views ›</text>
+      <text class="st" x="114" y="111" text-anchor="middle">Pattern requests (status new)</text>
+
+      <rect class="a" x="228" y="50" width="168" height="78" rx="8"/>
+      <text class="t" x="312" y="78" text-anchor="middle">Submit pattern request</text>
+      <text class="st" x="312" y="96" text-anchor="middle">one or several views</text>
+      <text class="st" x="312" y="111" text-anchor="middle">at once</text>
+
+      <rect class="a" x="426" y="50" width="168" height="78" rx="8"/>
+      <text class="t" x="510" y="78" text-anchor="middle">Describe each</text>
+      <text class="st" x="510" y="96" text-anchor="middle">Markdown editor, from</text>
+      <text class="st" x="510" y="111" text-anchor="middle">pattern-request-templates/</text>
+
+      <rect class="a" x="624" y="50" width="168" height="78" rx="8"/>
+      <text class="t" x="708" y="78" text-anchor="middle">Push a new branch</text>
+      <text class="mono" x="708" y="96" text-anchor="middle">pattern-request/</text>
+      <text class="mono" x="708" y="111" text-anchor="middle">&lt;name&gt;-&lt;date&gt;</text>
+
+      <rect class="n" x="822" y="50" width="168" height="78" rx="8"/>
+      <text class="t" x="906" y="72" text-anchor="middle">One folder per request</text>
+      <text class="mono" x="906" y="90" text-anchor="middle">&lt;name&gt;.archimate</text>
+      <text class="mono" x="906" y="104" text-anchor="middle">&lt;name&gt;.md</text>
+      <text class="mono" x="906" y="118" text-anchor="middle">request.json</text>
+
+      <path class="ar" d="M198 89 H226" marker-end="url(#arr)"/>
+      <path class="ar" d="M396 89 H424" marker-end="url(#arr)"/>
+      <path class="ar" d="M594 89 H622" marker-end="url(#arr)"/>
+      <path class="ar dash" d="M792 89 H820" marker-end="url(#arr)"/>
+
+      <!-- lane 1 → lane 2 -->
+      <path class="ar" d="M708 128 V180 H114 V228" marker-end="url(#arr)"/>
+      <text class="lbl" x="420" y="176" text-anchor="middle">waits on the server until reviewed</text>
+
+      <!-- lane 2 -->
+      <rect class="r" x="30" y="230" width="168" height="78" rx="8"/>
+      <text class="t" x="114" y="258" text-anchor="middle">Ongoing requests…</text>
+      <text class="st" x="114" y="276" text-anchor="middle">read the description,</text>
+      <text class="st" x="114" y="291" text-anchor="middle">Open in Archi</text>
+
+      <rect class="r" x="228" y="230" width="168" height="78" rx="8"/>
+      <text class="t" x="312" y="258" text-anchor="middle">Copy into the project</text>
+      <text class="mono" x="312" y="276" text-anchor="middle">patterns.archimate</text>
+      <text class="st" x="312" y="291" text-anchor="middle">template + matching rules</text>
+
+      <rect class="r" x="426" y="230" width="168" height="78" rx="8"/>
+      <text class="t" x="510" y="258" text-anchor="middle">Template status</text>
+      <text class="st" x="510" y="276" text-anchor="middle">ready for review, validated</text>
+      <text class="st" x="510" y="291" text-anchor="middle">or published → built</text>
+
+      <rect class="r" x="624" y="230" width="168" height="78" rx="8"/>
+      <text class="t" x="708" y="258" text-anchor="middle">Build the plugin</text>
+      <text class="st" x="708" y="276" text-anchor="middle">writes</text>
+      <text class="mono" x="708" y="291" text-anchor="middle">target/patterns-release/</text>
+
+      <rect class="r" x="822" y="230" width="168" height="78" rx="8"/>
+      <text class="t" x="906" y="258" text-anchor="middle">Publish</text>
+      <text class="st" x="906" y="276" text-anchor="middle">commit the 4 files to</text>
+      <text class="st" x="906" y="291" text-anchor="middle">release / releaseFolder</text>
+
+      <path class="ar" d="M198 269 H226" marker-end="url(#arr)"/>
+      <path class="ar" d="M396 269 H424" marker-end="url(#arr)"/>
+      <path class="ar" d="M594 269 H622" marker-end="url(#arr)"/>
+      <path class="ar" d="M792 269 H820" marker-end="url(#arr)"/>
+
+      <!-- lane 2 → lane 3 -->
+      <path class="ar" d="M906 308 V360 H312 V408" marker-end="url(#arr)"/>
+      <text class="lbl" x="610" y="356" text-anchor="middle">new commit on the release branch</text>
+
+      <!-- lane 3 -->
+      <rect class="s" x="30" y="410" width="168" height="78" rx="8"/>
+      <text class="t" x="114" y="438" text-anchor="middle">Archi starts</text>
+      <text class="st" x="114" y="456" text-anchor="middle">background check,</text>
+      <text class="st" x="114" y="471" text-anchor="middle">or the Sync patterns button</text>
+
+      <rect class="d" x="228" y="410" width="168" height="78" rx="8"/>
+      <text class="t" x="312" y="438" text-anchor="middle">New commit?</text>
+      <text class="st" x="312" y="456" text-anchor="middle">no → nothing downloaded,</text>
+      <text class="st" x="312" y="471" text-anchor="middle">keep the patterns in use</text>
+
+      <rect class="s" x="426" y="410" width="168" height="78" rx="8"/>
+      <text class="t" x="510" y="438" text-anchor="middle">Download &amp; check</text>
+      <text class="st" x="510" y="456" text-anchor="middle">broken or no patterns.xml</text>
+      <text class="st" x="510" y="471" text-anchor="middle">→ keep the ones in use</text>
+
+      <rect class="s" x="624" y="410" width="168" height="78" rx="8"/>
+      <text class="t" x="708" y="438" text-anchor="middle">Keep in workspace</text>
+      <text class="mono" x="708" y="456" text-anchor="middle">.metadata/.plugins/…/</text>
+      <text class="mono" x="708" y="471" text-anchor="middle">patterns</text>
+
+      <rect class="s" x="822" y="410" width="168" height="78" rx="8"/>
+      <text class="t" x="906" y="438" text-anchor="middle">Used at once</text>
+      <text class="st" x="906" y="456" text-anchor="middle">Apply pattern, Generate,</text>
+      <text class="st" x="906" y="471" text-anchor="middle">New view, Validate…</text>
+
+      <path class="ar" d="M198 449 H226" marker-end="url(#arr)"/>
+      <path class="ar" d="M396 449 H424" marker-end="url(#arr)"/>
+      <text class="lbl" x="410" y="442" text-anchor="middle">yes</text>
+      <path class="ar" d="M594 449 H622" marker-end="url(#arr)"/>
+      <path class="ar" d="M792 449 H820" marker-end="url(#arr)"/>
+    </svg>
+    <ul class="notes">
+      <li>Without a <code>repository</code> in <code>config/connectors/pattern-requests.json</code>, requests can be drawn but not submitted, and the plugin uses the patterns it was built with.</li>
+      <li>Patterns kept in the workspace survive restarts and work without a network.</li>
+    </ul>
+  </section>
+
+  <!-- 2 ─────────────────────────────────────────────────────────── -->
+  <section id="repo">
+    <h2>2 · The patterns repository</h2>
+    <p>One repository and one git sign-in serve both pattern requests and Sync patterns. Archi only reads the
+      base and release branches and only pushes <em>new</em> branches that start with <code>branchPrefix</code>,
+      so the base and release branches can be protected on the server.</p>
+    <svg viewBox="0 0 1000 345" role="img" aria-label="Branches of the patterns repository and who reads or writes them">
+      <rect class="a" x="20" y="60" width="190" height="230" rx="10"/>
+      <text class="t" x="115" y="158" text-anchor="middle">Archi</text>
+      <text class="st" x="115" y="176" text-anchor="middle">every user</text>
+      <text class="st" x="115" y="194" text-anchor="middle">(sign-in kept in</text>
+      <text class="st" x="115" y="209" text-anchor="middle">secure storage)</text>
+
+      <rect class="r" x="790" y="60" width="190" height="230" rx="10"/>
+      <text class="t" x="885" y="168" text-anchor="middle">Reviewers</text>
+      <text class="st" x="885" y="186" text-anchor="middle">only ones who merge</text>
+      <text class="st" x="885" y="201" text-anchor="middle">into protected branches</text>
+
+      <rect class="frame" x="300" y="20" width="400" height="300" rx="12"/>
+      <text class="lane-t" x="500" y="44" text-anchor="middle">patterns repository</text>
+
+      <rect class="n" x="320" y="60" width="360" height="62" rx="8"/>
+      <text class="t" x="336" y="84">baseBranch</text>
+      <text class="mono" x="430" y="84">main</text>
+      <text class="st" x="336" y="104">protected · request branches start from it</text>
+
+      <rect class="a" x="320" y="140" width="360" height="62" rx="8"/>
+      <text class="t" x="336" y="164">branchPrefix</text>
+      <text class="mono" x="440" y="164">pattern-request/*</text>
+      <text class="st" x="336" y="184">new branches only · folder per request</text>
+
+      <rect class="s" x="320" y="220" width="360" height="80" rx="8"/>
+      <text class="t" x="336" y="244">releaseBranch</text>
+      <text class="mono" x="446" y="244">release</text>
+      <text class="st" x="336" y="263">protected · releaseFolder plugin-patterns/</text>
+      <text class="mono" x="336" y="283">the 4 built files (see section 4)</text>
+
+      <!-- Archi side -->
+      <path class="ar" d="M320 91 H212" marker-end="url(#arr)"/>
+      <text class="lbl" x="266" y="85" text-anchor="middle">reads</text>
+      <path class="ar" d="M210 162 H318" marker-end="url(#arr)"/>
+      <text class="lbl" x="266" y="156" text-anchor="middle">push</text>
+      <path class="ar" d="M320 186 H212" marker-end="url(#arr)"/>
+      <text class="lbl" x="266" y="199" text-anchor="middle">list</text>
+      <path class="ar" d="M320 260 H212" marker-end="url(#arr)"/>
+      <text class="lbl" x="266" y="254" text-anchor="middle">sync</text>
+
+      <!-- Reviewer side -->
+      <path class="ar" d="M790 91 H682" marker-end="url(#arr)"/>
+      <text class="lbl" x="736" y="85" text-anchor="middle">merge</text>
+      <path class="ar" d="M680 171 H788" marker-end="url(#arr)"/>
+      <text class="lbl" x="736" y="165" text-anchor="middle">review</text>
+      <path class="ar" d="M790 260 H682" marker-end="url(#arr)"/>
+      <text class="lbl" x="736" y="254" text-anchor="middle">publish</text>
+    </svg>
+    <ul class="notes">
+      <li>Configured in <code>config/connectors/pattern-requests.json</code>: <code>repository</code>, <code>baseBranch</code>, <code>branchPrefix</code>, <code>folder</code>, <code>releaseBranch</code>, <code>releaseFolder</code>, <code>checkAtStartup</code>.</li>
+      <li>The build refuses a base or release branch that starts with <code>branchPrefix</code>. Submit refuses a branch name that doesn't start with it.</li>
+      <li>If the server refuses a push (a protected branch, or no right to create branches), Submit says so.</li>
+    </ul>
+  </section>
+
+  <!-- 3 ─────────────────────────────────────────────────────────── -->
+  <section id="sync">
+    <h2>3 · Sync patterns</h2>
+    <p>What happens at startup (when <code>checkAtStartup</code> is on) and when you click the Sync patterns
+      button or menu item. A failed sync never removes the patterns you already have.</p>
+    <div class="legend"><span class="ls">Step</span><span class="ld">Decision</span><span class="lx">Outcome without a download</span><span class="lr">New patterns in use</span></div>
+    <svg viewBox="0 0 900 730" role="img" aria-label="Flowchart of Sync patterns">
+      <rect class="s" x="40" y="20" width="220" height="50" rx="8"/>
+      <text class="t" x="150" y="41" text-anchor="middle">Archi starts</text>
+      <text class="st" x="150" y="58" text-anchor="middle">in the background</text>
+      <rect class="s" x="340" y="20" width="220" height="50" rx="8"/>
+      <text class="t" x="450" y="41" text-anchor="middle">Sync patterns</text>
+      <text class="st" x="450" y="58" text-anchor="middle">toolbar button or menu</text>
+      <path class="ar" d="M150 70 V90 H300 V108" marker-end="url(#arr)"/>
+      <path class="ar" d="M450 70 V90 H300"/>
+
+      <rect class="d" x="170" y="110" width="260" height="50" rx="25"/>
+      <text class="t" x="300" y="140" text-anchor="middle">repository configured?</text>
+      <path class="ar" d="M430 135 H598" marker-end="url(#arr)"/>
+      <text class="lbl" x="512" y="128" text-anchor="middle">no</text>
+      <rect class="x" x="600" y="110" width="270" height="50" rx="8"/>
+      <text class="t" x="735" y="131" text-anchor="middle">Use the patterns built</text>
+      <text class="t" x="735" y="148" text-anchor="middle">into the plugin</text>
+
+      <path class="ar" d="M300 160 V198" marker-end="url(#arr)"/>
+      <text class="lbl" x="312" y="183">yes</text>
+      <rect class="s" x="170" y="200" width="260" height="50" rx="8"/>
+      <text class="t" x="300" y="221" text-anchor="middle">Sign in to the repository</text>
+      <text class="st" x="300" y="238" text-anchor="middle">asked once, then kept encrypted</text>
+      <path class="ar dash" d="M430 225 H598" marker-end="url(#arr)"/>
+      <text class="lbl" x="512" y="218" text-anchor="middle">refused</text>
+      <rect class="n" x="600" y="200" width="270" height="50" rx="8"/>
+      <text class="t" x="735" y="221" text-anchor="middle">Forget it and ask again</text>
+      <text class="st" x="735" y="238" text-anchor="middle">e.g. expired or changed password</text>
+
+      <path class="ar" d="M300 250 V288" marker-end="url(#arr)"/>
+      <rect class="s" x="170" y="290" width="260" height="50" rx="8"/>
+      <text class="t" x="300" y="311" text-anchor="middle">Read the release branch</text>
+      <text class="st" x="300" y="328" text-anchor="middle">its latest commit</text>
+      <path class="ar dash" d="M430 315 H598" marker-end="url(#arr)"/>
+      <text class="lbl" x="512" y="308" text-anchor="middle">fails</text>
+      <rect class="x" x="600" y="290" width="270" height="50" rx="8"/>
+      <text class="t" x="735" y="311" text-anchor="middle">Keep the patterns in use</text>
+      <text class="st" x="735" y="328" text-anchor="middle">startup: noted in tooltip + log only</text>
+
+      <path class="ar" d="M300 340 V378" marker-end="url(#arr)"/>
+      <rect class="d" x="170" y="380" width="260" height="50" rx="25"/>
+      <text class="t" x="300" y="410" text-anchor="middle">new commit since last sync?</text>
+      <path class="ar" d="M430 405 H598" marker-end="url(#arr)"/>
+      <text class="lbl" x="512" y="398" text-anchor="middle">no</text>
+      <rect class="x" x="600" y="380" width="270" height="50" rx="8"/>
+      <text class="t" x="735" y="401" text-anchor="middle">Nothing downloaded</text>
+      <text class="st" x="735" y="418" text-anchor="middle">already up to date</text>
+
+      <path class="ar" d="M300 430 V468" marker-end="url(#arr)"/>
+      <text class="lbl" x="312" y="453">yes</text>
+      <rect class="s" x="170" y="470" width="260" height="50" rx="8"/>
+      <text class="t" x="300" y="491" text-anchor="middle">Download releaseFolder</text>
+      <text class="st" x="300" y="508" text-anchor="middle">progress bar next to the button</text>
+
+      <path class="ar" d="M300 520 V558" marker-end="url(#arr)"/>
+      <rect class="d" x="170" y="560" width="260" height="50" rx="25"/>
+      <text class="t" x="300" y="590" text-anchor="middle">patterns.xml readable?</text>
+      <path class="ar" d="M430 585 H598" marker-end="url(#arr)"/>
+      <text class="lbl" x="512" y="578" text-anchor="middle">no</text>
+      <rect class="x" x="600" y="560" width="270" height="50" rx="8"/>
+      <text class="t" x="735" y="581" text-anchor="middle">Keep the patterns in use</text>
+      <text class="st" x="735" y="598" text-anchor="middle">and the sync says why</text>
+
+      <path class="ar" d="M300 610 V648" marker-end="url(#arr)"/>
+      <text class="lbl" x="312" y="633">yes</text>
+      <rect class="r" x="170" y="650" width="260" height="60" rx="8"/>
+      <text class="t" x="300" y="673" text-anchor="middle">Store in the workspace</text>
+      <text class="t" x="300" y="690" text-anchor="middle">and use them at once</text>
+      <path class="ar dash" d="M430 680 H598" marker-end="url(#arr)"/>
+      <rect class="n" x="600" y="650" width="270" height="60" rx="8"/>
+      <text class="t" x="735" y="671" text-anchor="middle">Button tooltip</text>
+      <text class="mono" x="735" y="688" text-anchor="middle">release @ &lt;commit&gt;, synced when,</text>
+      <text class="mono" x="735" y="702" text-anchor="middle">built by plugin vX.Y.Z</text>
+    </svg>
+    <ul class="notes">
+      <li>Patterns built by a newer plugin than the one running are still used, with a note to update the plugin.</li>
+      <li>Preferences… › Features › Sync patterns turns off the button, the menu item and the startup check.</li>
+    </ul>
+  </section>
+
+  <!-- 4 ─────────────────────────────────────────────────────────── -->
+  <section id="build">
+    <h2>4 · What the build makes of the patterns model</h2>
+    <p>The patterns model is an ordinary Archi model. Each view or grouping with a <code>template</code>
+      property (its own, or inherited from its folder) becomes one of five kinds. Each kind is used by a
+      different part of the plugin.</p>
+    <svg viewBox="0 0 1000 510" role="img" aria-label="Build pipeline from the patterns model to the five template kinds">
+      <rect class="n" x="30" y="30" width="270" height="70" rx="8"/>
+      <text class="t" x="165" y="58" text-anchor="middle">Patterns model</text>
+      <text class="mono" x="165" y="78" text-anchor="middle">config/model/patterns.archimate</text>
+
+      <path class="ar" d="M165 100 V128" marker-end="url(#arr)"/>
+      <rect class="r" x="30" y="130" width="270" height="70" rx="8"/>
+      <text class="t" x="165" y="156" text-anchor="middle">Find the templates</text>
+      <text class="st" x="165" y="174" text-anchor="middle">views and groupings with template;</text>
+      <text class="st" x="165" y="189" text-anchor="middle">own value wins over the folder's</text>
+
+      <path class="ar" d="M165 200 V228" marker-end="url(#arr)"/>
+      <rect class="r" x="30" y="230" width="270" height="70" rx="8"/>
+      <text class="t" x="165" y="256" text-anchor="middle">Filter by status</text>
+      <text class="st" x="165" y="274" text-anchor="middle">invalid and new are left out;</text>
+      <text class="st" x="165" y="289" text-anchor="middle">no status counts as published</text>
+
+      <path class="ar" d="M165 300 V328" marker-end="url(#arr)"/>
+      <rect class="r" x="30" y="330" width="270" height="70" rx="8"/>
+      <text class="t" x="165" y="356" text-anchor="middle">Check each template</text>
+      <text class="st" x="165" y="374" text-anchor="middle">a mistake → CONFIGURATION WARNING,</text>
+      <text class="st" x="165" y="389" text-anchor="middle">that template left out</text>
+
+      <!-- fan out -->
+      <path class="ar" d="M300 365 H340 V68 H378" marker-end="url(#arr)"/>
+      <path class="ar" d="M340 148 H378" marker-end="url(#arr)"/>
+      <path class="ar" d="M340 228 H378" marker-end="url(#arr)"/>
+      <path class="ar" d="M340 308 H378" marker-end="url(#arr)"/>
+      <path class="ar" d="M340 365 V388 H378" marker-end="url(#arr)"/>
+
+      <rect class="d" x="380" y="40" width="240" height="56" rx="8"/>
+      <text class="mono" x="500" y="63" text-anchor="middle" style="fill:var(--ink);font-size:12px">technical-pattern</text>
+      <text class="st" x="500" y="82" text-anchor="middle">{source} → {target} (or {target1}…)</text>
+      <rect class="d" x="380" y="120" width="240" height="56" rx="8"/>
+      <text class="mono" x="500" y="143" text-anchor="middle" style="fill:var(--ink);font-size:12px">technology-stack</text>
+      <text class="st" x="500" y="162" text-anchor="middle">{source} + matching rules</text>
+      <rect class="d" x="380" y="200" width="240" height="56" rx="8"/>
+      <text class="mono" x="500" y="223" text-anchor="middle" style="fill:var(--ink);font-size:12px">application-pattern</text>
+      <text class="st" x="500" y="242" text-anchor="middle">name + documentation</text>
+      <rect class="d" x="380" y="280" width="240" height="56" rx="8"/>
+      <text class="mono" x="500" y="303" text-anchor="middle" style="fill:var(--ink);font-size:12px">view</text>
+      <text class="st" x="500" y="322" text-anchor="middle">one per diagramType</text>
+      <rect class="d" x="380" y="360" width="240" height="56" rx="8"/>
+      <text class="mono" x="500" y="383" text-anchor="middle" style="fill:var(--ink);font-size:12px">rule</text>
+      <text class="st" x="500" y="402" text-anchor="middle">validation rule</text>
+
+      <path class="ar" d="M620 68 H658" marker-end="url(#arr)"/>
+      <path class="ar" d="M620 148 H658" marker-end="url(#arr)"/>
+      <path class="ar" d="M620 228 H658" marker-end="url(#arr)"/>
+      <path class="ar" d="M620 308 H658" marker-end="url(#arr)"/>
+      <path class="ar" d="M620 388 H658" marker-end="url(#arr)"/>
+
+      <rect class="a" x="660" y="40" width="310" height="56" rx="8"/>
+      <text class="t" x="676" y="63">Apply pattern · Technical patterns…</text>
+      <text class="st" x="676" y="82">Generate with applyPatterns</text>
+      <rect class="a" x="660" y="120" width="310" height="56" rx="8"/>
+      <text class="t" x="676" y="143">Generate with applyTechnologyStacks</text>
+      <text class="st" x="676" y="162">Technology stacks… window</text>
+      <rect class="a" x="660" y="200" width="310" height="56" rx="8"/>
+      <text class="t" x="676" y="223">Suggest application patterns…</text>
+      <text class="st" x="676" y="242">Generate connect with applicationPatterns</text>
+      <rect class="a" x="660" y="280" width="310" height="56" rx="8"/>
+      <text class="t" x="676" y="303">New › (diagram type)</text>
+      <text class="st" x="676" y="322">the frame of the new view</text>
+      <rect class="a" x="660" y="360" width="310" height="56" rx="8"/>
+      <text class="t" x="676" y="383">Archi Toolbox › Validate</text>
+      <text class="st" x="676" y="402">see rules.md</text>
+
+      <!-- outputs -->
+      <path class="ar" d="M165 400 V448" marker-end="url(#arr)"/>
+      <rect class="s" x="30" y="450" width="940" height="48" rx="8"/>
+      <text class="t" x="50" y="479">Output</text>
+      <text class="st" x="110" y="479">built into the plugin, and written to</text>
+      <text class="mono" x="318" y="479">target/patterns-release/  patterns.xml · patterns.archimate · rules.json · release.json</text>
+    </svg>
+    <ul class="notes">
+      <li>A view with template groupings counts only through its groupings. Each grouping is a template of its own, named after the grouping.</li>
+      <li>The build stops only for a missing or unreadable model, a model with no views, or two templates with the same name. Everything else is a warning.</li>
+      <li>Build with <code>-Dpatterns.release.dir=&lt;clone of release&gt;/plugin-patterns</code> to write the release files straight into a clone of the release branch.</li>
+    </ul>
+  </section>
+
+  <!-- 5 ─────────────────────────────────────────────────────────── -->
+  <section id="generate">
+    <h2>5 · Generate: from an application view to a technical view</h2>
+    <p>Archi Toolbox › Generate copies the selected view (or the selected figures) through the generate rule
+      for that pair of diagram types. The steps run in this order, all in one undo step except Prettify.</p>
+    <svg viewBox="0 0 1000 640" role="img" aria-label="Generate pipeline steps in order">
+      <!-- numbered steps -->
+      <g>
+        <circle class="n" cx="44" cy="52" r="16"/><text class="t" x="44" y="57" text-anchor="middle">1</text>
+        <rect class="a" x="80" y="24" width="400" height="56" rx="8"/>
+        <text class="t" x="96" y="47">Choose a diagram type, name and folder</text>
+        <text class="st" x="96" y="66">the types the view's diagramType connects to</text>
+        <rect class="n" x="520" y="24" width="450" height="56" rx="8"/>
+        <text class="mono" x="536" y="47">diagram-types.json › connectedDiagrams</text>
+        <text class="mono" x="536" y="66">generate/*.json › from, diagramType</text>
+      </g>
+      <path class="ar" d="M280 80 V100" marker-end="url(#arr)"/>
+      <g>
+        <circle class="n" cx="44" cy="130" r="16"/><text class="t" x="44" y="135" text-anchor="middle">2</text>
+        <rect class="a" x="80" y="102" width="400" height="56" rx="8"/>
+        <text class="t" x="96" y="125">Copy and filter</text>
+        <text class="st" x="96" y="144">same elements, same places; nothing new in the model</text>
+        <rect class="n" x="520" y="102" width="450" height="56" rx="8"/>
+        <text class="mono" x="536" y="125">removeElements · keepElements</text>
+        <text class="mono" x="536" y="144">skipWithoutProperties · directConnections (found first)</text>
+      </g>
+      <path class="ar" d="M280 158 V178" marker-end="url(#arr)"/>
+      <g>
+        <circle class="n" cx="44" cy="208" r="16"/><text class="t" x="44" y="213" text-anchor="middle">3</text>
+        <rect class="x" x="80" y="180" width="400" height="56" rx="8"/>
+        <text class="t" x="96" y="203">Check required properties</text>
+        <text class="st" x="96" y="222">missing → stop and list them, before any question</text>
+        <rect class="n" x="520" y="180" width="450" height="56" rx="8"/>
+        <text class="mono" x="536" y="203">requiredProperties</text>
+        <text class="mono" x="536" y="222">requiredConnectionProperties</text>
+      </g>
+      <path class="ar" d="M280 236 V256" marker-end="url(#arr)"/>
+      <g>
+        <circle class="n" cx="44" cy="286" r="16"/><text class="t" x="44" y="291" text-anchor="middle">4</text>
+        <rect class="a" x="80" y="258" width="400" height="56" rx="8"/>
+        <text class="t" x="96" y="281">Specialize, connect, add elements</text>
+        <text class="st" x="96" y="300">next-layer elements in a row below; added ones above</text>
+        <rect class="n" x="520" y="258" width="450" height="56" rx="8"/>
+        <text class="mono" x="536" y="281">specialize · connect (applicationPatterns)</text>
+        <text class="mono" x="536" y="300">addElements · directConnections · setOnLinked</text>
+      </g>
+      <path class="ar" d="M280 314 V334" marker-end="url(#arr)"/>
+      <g>
+        <circle class="n" cx="44" cy="364" r="16"/><text class="t" x="44" y="369" text-anchor="middle">5</text>
+        <rect class="s" x="80" y="336" width="400" height="56" rx="8"/>
+        <text class="t" x="96" y="359">Apply technology stacks</text>
+        <text class="st" x="96" y="378">each fitting element drawn inside its stack</text>
+        <rect class="n" x="520" y="336" width="450" height="56" rx="8"/>
+        <text class="mono" x="536" y="359">applyTechnologyStacks: true</text>
+        <text class="st" x="536" y="378">several fit → asks (most properties is the default)</text>
+      </g>
+      <path class="ar" d="M280 392 V412" marker-end="url(#arr)"/>
+      <g>
+        <circle class="n" cx="44" cy="442" r="16"/><text class="t" x="44" y="447" text-anchor="middle">6</text>
+        <rect class="s" x="80" y="414" width="400" height="56" rx="8"/>
+        <text class="t" x="96" y="437">Apply technical patterns</text>
+        <text class="st" x="96" y="456">to relationships on the view, stacks' included</text>
+        <rect class="n" x="520" y="414" width="450" height="56" rx="8"/>
+        <text class="mono" x="536" y="437">applyPatterns: true</text>
+        <text class="st" x="536" y="456">only patterns with matching rules (see 6)</text>
+      </g>
+      <path class="ar" d="M280 470 V490" marker-end="url(#arr)"/>
+      <g>
+        <circle class="n" cx="44" cy="520" r="16"/><text class="t" x="44" y="525" text-anchor="middle">7</text>
+        <rect class="r" x="80" y="492" width="400" height="56" rx="8"/>
+        <text class="t" x="96" y="515">Record what was applied</text>
+        <text class="st" x="96" y="534">on the new view's properties</text>
+        <rect class="n" x="520" y="492" width="450" height="56" rx="8"/>
+        <text class="mono" x="536" y="515">Applied patterns</text>
+        <text class="mono" x="536" y="534">Applied technology stacks</text>
+      </g>
+      <path class="ar" d="M280 548 V568" marker-end="url(#arr)"/>
+      <g>
+        <circle class="n" cx="44" cy="598" r="16"/><text class="t" x="44" y="603" text-anchor="middle">8</text>
+        <rect class="r" x="80" y="570" width="400" height="56" rx="8"/>
+        <text class="t" x="96" y="593">Prettify diagram</text>
+        <text class="st" x="96" y="612">its own undo step</text>
+        <rect class="n" x="520" y="570" width="450" height="56" rx="8"/>
+        <text class="st" x="536" y="593">zones drawn by several stacks merge into one figure;</text>
+        <text class="st" x="536" y="612">layered rows, few crossings, containers sized to fit</text>
+      </g>
+    </svg>
+    <ul class="notes">
+      <li>With no generate rule for the pair of diagram types, or no view selected, the new view is empty.</li>
+      <li>Generate never draws the diagram type's view template. Only New › (diagram type) does.</li>
+    </ul>
+  </section>
+
+  <!-- 6 ─────────────────────────────────────────────────────────── -->
+  <section id="matching">
+    <h2>6 · How Generate applies technical patterns</h2>
+    <p>Two passes over the relationships on the new view. Patterns with several targets go first. Single-target
+      patterns then get the relationships that are left.</p>
+    <svg viewBox="0 0 1000 560" role="img" aria-label="Two-pass pattern matching and the fit checklist">
+      <!-- pass 1 -->
+      <rect class="frame" x="20" y="16" width="560" height="232" rx="12"/>
+      <text class="lane-t" x="36" y="40">Pass 1 · several targets</text>
+      <rect class="s" x="40" y="56" width="240" height="64" rx="8"/>
+      <text class="t" x="160" y="82" text-anchor="middle">For each source</text>
+      <text class="st" x="160" y="100" text-anchor="middle">its relationships on the new view</text>
+      <path class="ar" d="M280 88 H318" marker-end="url(#arr)"/>
+      <rect class="d" x="320" y="56" width="240" height="64" rx="32"/>
+      <text class="t" x="440" y="82" text-anchor="middle">every target of a pattern</text>
+      <text class="t" x="440" y="99" text-anchor="middle">has a fitting relationship?</text>
+      <path class="ar" d="M440 120 V158" marker-end="url(#arr)"/>
+      <text class="lbl" x="452" y="144">yes</text>
+      <rect class="s" x="320" y="160" width="240" height="70" rx="8"/>
+      <text class="t" x="440" y="184" text-anchor="middle">Most targets first</text>
+      <text class="st" x="440" y="202" text-anchor="middle">ties → asks which; None falls</text>
+      <text class="st" x="440" y="217" text-anchor="middle">back to the other patterns</text>
+      <path class="ar" d="M320 195 H160 V122" marker-end="url(#arr)"/>
+      <text class="lbl" x="240" y="189" text-anchor="middle">apply, next source</text>
+      <text class="st" x="160" y="222" text-anchor="middle">relationships taken are not</text>
+      <text class="st" x="160" y="237" text-anchor="middle">matched again</text>
+
+      <!-- pass 2 -->
+      <path class="ar" d="M300 248 V282" marker-end="url(#arr)"/>
+      <text class="lbl" x="312" y="270">relationships left</text>
+      <rect class="frame" x="20" y="284" width="560" height="260" rx="12"/>
+      <text class="lane-t" x="36" y="308">Pass 2 · single target</text>
+      <rect class="s" x="40" y="324" width="240" height="64" rx="8"/>
+      <text class="t" x="160" y="350" text-anchor="middle">For each relationship left</text>
+      <text class="st" x="160" y="368" text-anchor="middle">find the patterns that fit</text>
+      <path class="ar" d="M280 356 H318" marker-end="url(#arr)"/>
+      <rect class="d" x="320" y="324" width="240" height="64" rx="32"/>
+      <text class="t" x="440" y="361" text-anchor="middle">how many fit?</text>
+      <path class="ar" d="M380 388 V430 H160 V448" marker-end="url(#arr)"/>
+      <text class="lbl" x="270" y="424" text-anchor="middle">none</text>
+      <path class="ar" d="M440 388 V448" marker-end="url(#arr)"/>
+      <text class="lbl" x="452" y="424">one</text>
+      <path class="ar" d="M520 388 V418 H560 V500 H542" marker-end="url(#arr)"/>
+      <text class="lbl" x="554" y="440" text-anchor="end">several: asks</text>
+      <rect class="n" x="40" y="450" width="240" height="64" rx="8"/>
+      <text class="t" x="160" y="476" text-anchor="middle">Left as drawn</text>
+      <text class="st" x="160" y="494" text-anchor="middle">the connection stays</text>
+      <rect class="r" x="320" y="450" width="220" height="80" rx="8"/>
+      <text class="t" x="430" y="474" text-anchor="middle">Apply</text>
+      <text class="st" x="430" y="492" text-anchor="middle">default = most rules;</text>
+      <text class="st" x="430" y="507" text-anchor="middle">None leaves it as drawn</text>
+
+      <!-- fit checklist -->
+      <rect class="d" x="620" y="16" width="360" height="300" rx="12"/>
+      <text class="t" x="640" y="44">Does a relationship fit a pattern?</text>
+      <text class="st" x="640" y="62">every rule must hold</text>
+      <text class="st" x="640" y="92">✓ its ends have the {source} / {target} types</text>
+      <text class="st" x="640" y="114">✓ its type is in <tspan class="mono">connectionType</tspan></text>
+      <text class="st" x="640" y="136">✓ the source has {source}'s properties</text>
+      <text class="st" x="656" y="152">and every <tspan class="mono">source.&lt;key&gt;</tspan></text>
+      <text class="st" x="640" y="174">✓ the target has {target}'s properties</text>
+      <text class="st" x="656" y="190">and every <tspan class="mono">target.&lt;key&gt;</tspan></text>
+      <text class="st" x="640" y="212">✓ it has the view's other properties,</text>
+      <text class="st" x="656" y="228">e.g. <tspan class="mono">protocol = REST, gRPC</tspan></text>
+      <text class="st" x="640" y="258">case ignored · a comma list means any of them</text>
+      <text class="st" x="640" y="276"><tspan class="mono">default</tspan> fits a missing or empty property</text>
+      <text class="st" x="640" y="294">several targets: <tspan class="mono">target1.&lt;key&gt;</tspan> for one</text>
+
+      <!-- apply effects -->
+      <rect class="r" x="620" y="336" width="360" height="208" rx="12"/>
+      <text class="t" x="640" y="364">Applying a pattern on the new view</text>
+      <text class="st" x="640" y="392">• its elements are drawn below, linked to the</text>
+      <text class="st" x="652" y="408">source and target figures, which stay put</text>
+      <text class="st" x="640" y="432">• elements and relationships are reused from</text>
+      <text class="st" x="652" y="448">the model by type and name</text>
+      <text class="st" x="640" y="472">• no {source}→{target} connection in the pattern:</text>
+      <text class="st" x="652" y="488">the original connection leaves the view</text>
+      <text class="st" x="652" y="504">(it stays in the model)</text>
+      <text class="st" x="640" y="528">• each extra {source} figure gets its own label</text>
+    </svg>
+  </section>
+
+  <!-- 7 ─────────────────────────────────────────────────────────── -->
+  <section id="example">
+    <h2>7 · Example: <em>Phone to back-end</em></h2>
+    <p>The pattern is drawn once in the patterns model. Each time it is applied, its placeholders are filled,
+      and elements with a fixed name, like the WAF, are shared.</p>
+    <svg viewBox="0 0 1000 380" role="img" aria-label="Phone to back-end pattern and the result of applying it twice">
+      <text class="lane-t" x="20" y="24">Pattern view (patterns model)</text>
+      <rect class="frame" x="10" y="34" width="980" height="120" rx="10"/>
+      <rect class="d" x="30" y="60" width="140" height="44" rx="6"/><text class="t" x="100" y="87" text-anchor="middle">{source}</text>
+      <rect class="n" x="270" y="60" width="140" height="44" rx="6"/><text class="t" x="340" y="80" text-anchor="middle">WAF</text><text class="st" x="340" y="96" text-anchor="middle">Node</text>
+      <rect class="n" x="510" y="60" width="160" height="44" rx="6"/><text class="t" x="590" y="80" text-anchor="middle">Reverse proxy</text><text class="st" x="590" y="96" text-anchor="middle">Node</text>
+      <rect class="d" x="770" y="60" width="140" height="44" rx="6"/><text class="t" x="840" y="87" text-anchor="middle">{target}</text>
+      <path class="ar" d="M170 82 H268" marker-end="url(#arr)"/><text class="lbl" x="219" y="76" text-anchor="middle">flow</text>
+      <path class="ar" d="M410 82 H508" marker-end="url(#arr)"/><text class="lbl" x="459" y="76" text-anchor="middle">flow</text>
+      <path class="ar" d="M670 82 H768" marker-end="url(#arr)"/><text class="lbl" x="719" y="76" text-anchor="middle">flow</text>
+      <rect class="n" x="190" y="112" width="120" height="34" rx="6"/><text class="t" x="250" y="129" text-anchor="middle">Phone</text><text class="st" x="250" y="142" text-anchor="middle">Device</text>
+      <path class="ar" d="M100 104 V129 H188"/><text class="lbl" x="140" y="124" text-anchor="middle">association</text>
+      <text class="st" x="975" y="140" text-anchor="end">matching rules: on the view, {source} and {target}</text>
+
+      <path class="ar" d="M500 160 V190" marker-end="url(#arr)"/>
+      <text class="lbl" x="514" y="180">applied to phone app → demo, then tablet app → demo</text>
+
+      <text class="lane-t" x="20" y="214">Technological view</text>
+      <rect class="frame" x="10" y="224" width="980" height="146" rx="10"/>
+      <rect class="a" x="30" y="246" width="140" height="40" rx="6"/><text class="t" x="100" y="271" text-anchor="middle">phone app</text>
+      <rect class="a" x="30" y="314" width="140" height="40" rx="6"/><text class="t" x="100" y="339" text-anchor="middle">tablet app</text>
+      <rect class="r" x="270" y="246" width="140" height="40" rx="6"/><text class="t" x="340" y="265" text-anchor="middle">WAF</text><text class="st" x="340" y="280" text-anchor="middle">shared</text>
+      <rect class="r" x="510" y="246" width="160" height="40" rx="6"/><text class="t" x="590" y="265" text-anchor="middle">Reverse proxy</text><text class="st" x="590" y="280" text-anchor="middle">shared</text>
+      <rect class="a" x="770" y="246" width="140" height="40" rx="6"/><text class="t" x="840" y="271" text-anchor="middle">demo</text>
+      <rect class="r" x="270" y="314" width="140" height="40" rx="6"/><text class="t" x="340" y="333" text-anchor="middle">Phone</text><text class="st" x="340" y="348" text-anchor="middle">shared</text>
+      <path class="ar" d="M170 266 H268" marker-end="url(#arr)"/>
+      <path class="ar" d="M170 334 H220 V276 H268" marker-end="url(#arr)"/>
+      <path class="ar" d="M410 266 H508" marker-end="url(#arr)"/>
+      <path class="ar" d="M670 266 H768" marker-end="url(#arr)"/>
+      <path class="ar dash" d="M100 286 V300 H250 V312"/>
+      <path class="ar dash" d="M170 344 H268"/>
+      <text class="st" x="460" y="320">second run adds only tablet app and its links;</text>
+      <text class="st" x="460" y="337">WAF → Reverse proxy → demo already exist and are reused.</text>
+      <text class="st" x="460" y="354">dashed = association to Phone</text>
+    </svg>
+  </section>
+</main>
+</body>
+</html>
