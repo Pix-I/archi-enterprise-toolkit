@@ -15,8 +15,9 @@
 
   "path" is the address called after the repository connector's source (the Backstage, in
   config/connectors/repository-connector.json), with placeholders: {kind}, {componentType},
-  {name} (the application as a Backstage name: lower case, "Customer Portal" is
-  customer-portal), {title} (its name as written) and {namespace} (default). A filter left
+  {name} (the application's appName as a Backstage name: lower case, "Customer Portal" is
+  customer-portal), {shortName} (its shortAppName the same way, else {name}), {id} (its appId as
+  written), {title} (its name as written) and {namespace} (default). A filter left
   without a value (spec.type= when componentType is empty) is dropped. "kind" is the entity
   kind (default component); "componentType" the Component's spec.type, e.g. service or website
   (empty: any type). An application with a Backstage reference in the CSV is read by it instead.
@@ -53,12 +54,12 @@
       <xsl:if test="$path = '' or matches($path, '^[a-z]+://')">
          <xsl:call-template name="config-error"><xsl:with-param name="text">application-lookup.json: "path" must be the address after the Backstage's URL (the repository connector's source), e.g. api/catalog/entities/by-query?filter=kind={kind},metadata.name={name}, not "<xsl:value-of select="$path"/>".</xsl:with-param></xsl:call-template>
       </xsl:if>
-      <xsl:variable name="unknown" select="analyze-string($path, '\{([^}]*)\}')//*:group[@nr = 1][not(. = ('kind', 'componentType', 'name', 'title', 'namespace'))]"/>
+      <xsl:variable name="unknown" select="analyze-string($path, '\{([^}]*)\}')//*:group[@nr = 1][not(. = ('kind', 'componentType', 'name', 'shortName', 'id', 'title', 'namespace'))]"/>
       <xsl:if test="exists($unknown)">
-         <xsl:call-template name="config-error"><xsl:with-param name="text">application-lookup.json: "path" has the placeholder {<xsl:value-of select="$unknown[1]"/>}. Use {kind}, {componentType}, {name}, {title} or {namespace}.</xsl:with-param></xsl:call-template>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">application-lookup.json: "path" has the placeholder {<xsl:value-of select="$unknown[1]"/>}. Use {kind}, {componentType}, {name}, {shortName}, {id}, {title} or {namespace}.</xsl:with-param></xsl:call-template>
       </xsl:if>
-      <xsl:if test="not(contains($path, '{name}') or contains($path, '{title}'))">
-         <xsl:call-template name="config-warning"><xsl:with-param name="text">application-lookup.json: "path" has neither {name} nor {title}, so every application is looked up at the same address.</xsl:with-param></xsl:call-template>
+      <xsl:if test="not(some $p in ('{name}', '{shortName}', '{id}', '{title}') satisfies contains($path, $p))">
+         <xsl:call-template name="config-warning"><xsl:with-param name="text">application-lookup.json: "path" has none of {name}, {shortName}, {id} and {title}, so every application is looked up at the same address.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <applicationLookup path="{$path}" kind="{lower-case(normalize-space(($settings?kind, 'component')[1]))}"
             componentType="{normalize-space(($settings?componentType, '')[1])}"/>

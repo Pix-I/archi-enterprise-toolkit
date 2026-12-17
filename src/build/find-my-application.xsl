@@ -2,29 +2,41 @@
 <!--
   Turns the applications CSV ($applications, a URL: config/model/applications.csv, or the file
   given with -Dapplications.file) and config/model/find-my-application.json ($config, a URL)
-  into find-my-application.xml, which Find my application reads at runtime:
+  into applications.xml, which Find my application reads at runtime. The build puts it in the
+  jar and in target/patterns-release/, next to rules.json, so Sync patterns brings it too:
 
-    <findMyApplication file="applications.csv" suggestions="10" minScore="0.05">
-       <application name="CRM" backstage="component:default/crm">
-          <definition>Keeps the customers, their contacts and the history of what was sold to them.</definition>
+    <applications file="applications.csv" suggestions="10" minScore="0.05">
+       <application name="Customer Relationship Management" shortName="CRM" id="APP-001" category="Sales" status="Live">
+          <shortDescription>Customers, contacts and sales.</shortDescription>
+          <fullDescription>Keeps the customers, their contacts and ...</fullDescription>
           <field name="owner">Sales IT</field>
        </application>
-    </findMyApplication>
+    </applications>
 
-  The JSON file (every key optional):
+  The CSV's first line names the columns (case and extra spaces ignored), by default:
+    shortAppName,appName,appId,category,status,shortDescription,fullDescription
+  The JSON file says which column holds what (every key optional):
     {
-      "nameColumn": "name",               the column with the application's name
-      "definitionColumn": "definition",   the column with what it does (matched with the name)
-      "backstageColumn": "backstage",     a Backstage reference, e.g. component:default/crm (optional column)
-      "separator": "auto",                ",", ";", "tab" or "auto" (the most frequent of them in the first line)
-      "suggestions": 10,                  how many applications the window lists
-      "minScore": 0.05                    the lowest score listed (0 to 1)
+      "columns": {
+        "name": "appName",                       the application's name, as its application component (needed)
+        "shortName": "shortAppName",             its short name or acronym
+        "id": "appId",                           its identifier
+        "category": "category",
+        "status": "status",
+        "shortDescription": "shortDescription",  what it does, in a line
+        "fullDescription": "fullDescription",    what it does, in full
+        "backstage": "backstage"                 a Backstage reference, e.g. component:default/crm
+      },
+      "separator": "auto",                       ",", ";", "tab" or "auto" (the most frequent of them in the first line)
+      "suggestions": 10,                         how many applications the window lists
+      "minScore": 0.05                           the lowest score listed (0 to 1)
     }
+  Only the name column and one of the descriptions are needed in the CSV; a column it lacks is
+  empty. Any other column is kept as a field and shown in the window. Find my application
+  matches the name, short name and both descriptions.
 
-  The CSV: a first line naming the columns (case and extra spaces ignored), then one
-  application per line. A value can be quoted ("..."), with "" for a quote, to hold the
-  separator or line breaks. The other columns are kept and shown in the window. A row without
-  a name is skipped, and so is a second row with the same name (case and extra spaces
+  A value can be quoted ("..."), with "" for a quote, to hold the separator or line breaks. A row
+  without a name is skipped, and so is a second row with the same name (case and extra spaces
   ignored), with a warning. No CSV: the plugin is built without applications (a note says so).
 
   The input document is ignored. XSLT 3.0: run by Saxon-HE at build time (see pom.xml).
@@ -32,6 +44,7 @@
 <xsl:stylesheet version="3.0"
       xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
       xmlns:xs="http://www.w3.org/2001/XMLSchema"
+      xmlns:map="http://www.w3.org/2005/xpath-functions/map"
       xmlns:f="urn:local"
       exclude-result-prefixes="#all"
       xmlns:cfg="urn:pixlabs:archi-enterprise-toolkit:config">
@@ -44,23 +57,42 @@
 
    <xsl:variable name="fileName" select="replace(tokenize($applications, '/')[last()], '%20', ' ')"/>
 
+   <!-- What each column holds, and its default name in the CSV -->
+   <xsl:variable name="defaults" select="map {
+         'name': 'appName', 'shortName': 'shortAppName', 'id': 'appId', 'category': 'category', 'status': 'status',
+         'shortDescription': 'shortDescription', 'fullDescription': 'fullDescription', 'backstage': 'backstage' }"/>
+   <!-- Written as attributes; the descriptions are elements -->
+   <xsl:variable name="attributes" select="('shortName', 'id', 'category', 'status', 'backstage')"/>
+
    <xsl:template match="/">
       <xsl:variable name="settings" select="cfg:json($config)"/>
       <xsl:if test="not($settings instance of map(*))">
-         <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: the file must be an object, e.g. { "nameColumn": "name", "definitionColumn": "definition" }.</xsl:with-param></xsl:call-template>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: the file must be an object, e.g. { "columns": { "name": "appName" } }.</xsl:with-param></xsl:call-template>
       </xsl:if>
-      <xsl:variable name="known" select="('nameColumn', 'definitionColumn', 'backstageColumn', 'separator', 'suggestions', 'minScore')"/>
-      <xsl:for-each select="map:keys($settings)[not(. = $known)]" xmlns:map="http://www.w3.org/2005/xpath-functions/map">
+      <xsl:if test="exists($settings?nameColumn) or exists($settings?definitionColumn) or exists($settings?backstageColumn)">
+         <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: nameColumn, definitionColumn and backstageColumn are gone (1.163.0): give the columns in "columns", e.g. "columns": { "name": "appName", "shortName": "shortAppName", "id": "appId", "category": "category", "status": "status", "shortDescription": "shortDescription", "fullDescription": "fullDescription" } (see sampleconfig/model/find-my-application.json).</xsl:with-param></xsl:call-template>
+      </xsl:if>
+      <xsl:variable name="known" select="('columns', 'separator', 'suggestions', 'minScore')"/>
+      <xsl:for-each select="map:keys($settings)[not(. = $known)]">
          <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: "<xsl:value-of select="."/>" is not a setting. Use <xsl:value-of select="$known" separator=", "/>.</xsl:with-param></xsl:call-template>
       </xsl:for-each>
-      <xsl:for-each select="('nameColumn', 'definitionColumn', 'backstageColumn', 'separator')">
-         <xsl:if test="exists($settings(.)) and not($settings(.) instance of xs:string)">
-            <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: "<xsl:value-of select="."/>" must be text.</xsl:with-param></xsl:call-template>
+      <xsl:variable name="given" select="($settings?columns, map {})[1]"/>
+      <xsl:if test="not($given instance of map(*))">
+         <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: "columns" must be an object naming the CSV's columns, e.g. { "name": "appName", "shortDescription": "shortDescription" }.</xsl:with-param></xsl:call-template>
+      </xsl:if>
+      <xsl:for-each select="map:keys($given)">
+         <xsl:if test="not(. = map:keys($defaults))">
+            <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: "columns" has "<xsl:value-of select="."/>", which is not something a column can hold. Use <xsl:value-of select="map:keys($defaults)" separator=", "/>.</xsl:with-param></xsl:call-template>
+         </xsl:if>
+         <xsl:if test="not($given(.) instance of xs:string)">
+            <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: "columns" "<xsl:value-of select="."/>" must be a column's name (text).</xsl:with-param></xsl:call-template>
          </xsl:if>
       </xsl:for-each>
-      <xsl:variable name="nameColumn" select="f:key(($settings?nameColumn, 'name')[1])"/>
-      <xsl:variable name="definitionColumn" select="f:key(($settings?definitionColumn, 'definition')[1])"/>
-      <xsl:variable name="backstageColumn" select="f:key(($settings?backstageColumn, 'backstage')[1])"/>
+      <!-- each role's column name, as compared -->
+      <xsl:variable name="columns" select="map:merge(for $k in map:keys($defaults) return map { $k: f:key(($given($k), $defaults($k))[1]) })"/>
+      <xsl:if test="exists($settings?separator) and not($settings?separator instance of xs:string)">
+         <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: "separator" must be text.</xsl:with-param></xsl:call-template>
+      </xsl:if>
       <xsl:variable name="suggestions" select="($settings?suggestions, 10e0)[1]"/>
       <xsl:if test="not($suggestions instance of xs:double) or $suggestions lt 1 or $suggestions != floor($suggestions)">
          <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: "suggestions" must be a whole number of at least 1 (how many applications are listed), not <xsl:value-of select="$suggestions"/>.</xsl:with-param></xsl:call-template>
@@ -74,7 +106,7 @@
          <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: "separator" must be ",", ";", "tab" or "auto", not "<xsl:value-of select="$separatorSetting"/>".</xsl:with-param></xsl:call-template>
       </xsl:if>
 
-      <findMyApplication file="{$fileName}" suggestions="{$suggestions}" minScore="{$minScore}">
+      <applications file="{$fileName}" suggestions="{$suggestions}" minScore="{$minScore}">
          <xsl:choose>
             <xsl:when test="not(unparsed-text-available($applications, 'UTF-8'))">
                <xsl:call-template name="config-note"><xsl:with-param name="text">No applications CSV (<xsl:value-of select="$fileName"/>): Find my application has no applications. Put them in config/model/applications.csv, or build with -Dapplications.file=&lt;your CSV&gt;.</xsl:with-param></xsl:call-template>
@@ -87,12 +119,17 @@
                      else (for $s in (',', ';', '&#9;') return $s)[string-length($firstLine) - string-length(replace($firstLine, ., '')) = max(for $c in (',', ';', '&#9;') return string-length($firstLine) - string-length(replace($firstLine, $c, '')))][1]"/>
                <xsl:variable name="rows" select="f:rows($text, $separator)[some $v in ?* satisfies normalize-space($v) != '']"/>
                <xsl:variable name="header" select="for $h in $rows[1]?* return f:key($h)"/>
-               <xsl:variable name="nameAt" select="index-of($header, $nameColumn)[1]"/>
-               <xsl:variable name="definitionAt" select="index-of($header, $definitionColumn)[1]"/>
-               <xsl:variable name="backstageAt" select="index-of($header, $backstageColumn)[1]"/>
-               <xsl:if test="empty($nameAt) or empty($definitionAt)">
-                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$fileName"/>: the first line must name the columns, with a "<xsl:value-of select="$nameColumn"/>" and a "<xsl:value-of select="$definitionColumn"/>" column (nameColumn and definitionColumn in find-my-application.json); it has <xsl:value-of select="for $h in $header return '&quot;' || $h || '&quot;'" separator=", "/> (separated by "<xsl:value-of select="if ($separator = '&#9;') then 'tab' else $separator"/>").</xsl:with-param></xsl:call-template>
+               <!-- each role's position in the CSV (absent when the CSV lacks the column) -->
+               <xsl:variable name="at" select="map:merge(for $k in map:keys($columns) return
+                     for $i in index-of($header, $columns($k))[1] return map { $k: $i })"/>
+               <xsl:if test="not(map:contains($at, 'name')) or not(map:contains($at, 'shortDescription') or map:contains($at, 'fullDescription'))">
+                  <xsl:call-template name="config-error"><xsl:with-param name="text"><xsl:value-of select="$fileName"/>: the first line must name the columns, with at least "<xsl:value-of select="$columns?name"/>" and "<xsl:value-of select="$columns?shortDescription"/>" or "<xsl:value-of select="$columns?fullDescription"/>" ("columns" in find-my-application.json); it has <xsl:value-of select="for $h in $header return '&quot;' || $h || '&quot;'" separator=", "/> (separated by "<xsl:value-of select="if ($separator = '&#9;') then 'tab' else $separator"/>").</xsl:with-param></xsl:call-template>
                </xsl:if>
+               <xsl:for-each select="map:keys($columns)[not(map:contains($at, .))]">
+                  <xsl:sort select="."/>
+                  <xsl:call-template name="config-note"><xsl:with-param name="text"><xsl:value-of select="$fileName"/> has no "<xsl:value-of select="$columns(current())"/>" column: every application's <xsl:value-of select="."/> is empty.</xsl:with-param></xsl:call-template>
+               </xsl:for-each>
+               <xsl:variable name="nameAt" select="$at?name"/>
                <xsl:variable name="names" select="for $row in $rows[position() gt 1] return f:key(f:cell($row, $nameAt))"/>
                <xsl:for-each select="$rows[position() gt 1]">
                   <xsl:variable name="row" select="."/>
@@ -100,19 +137,24 @@
                   <xsl:variable name="name" select="normalize-space(f:cell($row, $nameAt))"/>
                   <xsl:choose>
                      <xsl:when test="$name = ''">
-                        <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$fileName"/>: row <xsl:value-of select="$line"/> has no <xsl:value-of select="$nameColumn"/>, so it was left out.</xsl:with-param></xsl:call-template>
+                        <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$fileName"/>: row <xsl:value-of select="$line"/> has no <xsl:value-of select="$columns?name"/>, so it was left out.</xsl:with-param></xsl:call-template>
                      </xsl:when>
                      <xsl:when test="index-of($names, f:key($name))[1] lt position()">
                         <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="$fileName"/>: row <xsl:value-of select="$line"/> repeats the application "<xsl:value-of select="$name"/>", so it was left out (the first one is kept).</xsl:with-param></xsl:call-template>
                      </xsl:when>
                      <xsl:otherwise>
                         <application name="{$name}">
-                           <xsl:if test="exists($backstageAt) and normalize-space(f:cell($row, $backstageAt)) != ''">
-                              <xsl:attribute name="backstage" select="normalize-space(f:cell($row, $backstageAt))"/>
-                           </xsl:if>
-                           <definition><xsl:value-of select="normalize-space(f:cell($row, $definitionAt))"/></definition>
+                           <xsl:for-each select="$attributes[map:contains($at, .)]">
+                              <xsl:variable name="value" select="normalize-space(f:cell($row, $at(current())))"/>
+                              <xsl:if test="$value != ''">
+                                 <xsl:attribute name="{.}" select="$value"/>
+                              </xsl:if>
+                           </xsl:for-each>
+                           <shortDescription><xsl:value-of select="normalize-space(f:cell($row, $at?shortDescription))"/></shortDescription>
+                           <fullDescription><xsl:value-of select="normalize-space(f:cell($row, $at?fullDescription))"/></fullDescription>
+                           <xsl:variable name="used" select="for $k in map:keys($at) return $at($k)"/>
                            <xsl:for-each select="1 to count($header)">
-                              <xsl:if test="not(. = ($nameAt, $definitionAt, $backstageAt)) and $header[current()] != ''">
+                              <xsl:if test="not(. = $used) and $header[current()] != ''">
                                  <field name="{normalize-space($rows[1]?(current()))}"><xsl:value-of select="normalize-space(f:cell($row, .))"/></field>
                               </xsl:if>
                            </xsl:for-each>
@@ -123,7 +165,7 @@
                <xsl:call-template name="config-note"><xsl:with-param name="text">Find my application: <xsl:value-of select="count($rows) - 1"/> rows read from <xsl:value-of select="$fileName"/>.</xsl:with-param></xsl:call-template>
             </xsl:otherwise>
          </xsl:choose>
-      </findMyApplication>
+      </applications>
    </xsl:template>
 
    <!-- A column name as compared: lower case, spaces collapsed -->

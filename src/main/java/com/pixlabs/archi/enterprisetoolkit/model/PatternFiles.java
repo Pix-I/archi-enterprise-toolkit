@@ -22,12 +22,16 @@ import org.osgi.framework.FrameworkUtil;
  * (what the build makes of the patterns model). They are those downloaded from the patterns
  * repository's release branch (Sync patterns), kept in the plugin's folder of Archi's settings
  * (the workspace's .metadata/.plugins/&lt;bundle&gt;/patterns), and else those built into the
- * plugin. The downloaded set is used whole: a file it lacks is missing, not taken from the jar.
+ * plugin. The downloaded set is used whole: a file it lacks is missing, not taken from the jar,
+ * except applications.xml (Find my application), which a release made before 1.163.0 lacks: the
+ * plugin's own is used then.
  */
 public final class PatternFiles {
 
     /** The files of a release: what the build writes into target/patterns-release. */
-    public static final List<String> FILES = List.of("patterns.xml", "patterns.archimate", "rules.json", "release.json");
+    public static final List<String> FILES = List.of("patterns.xml", "patterns.archimate", "rules.json", "release.json", "applications.xml");
+    /** The applications of Find my application (built from the applications CSV): synced with the patterns. */
+    public static final String APPLICATIONS = "applications.xml";
     /** The file of the downloaded set saying where it comes from (properties). */
     static final String SOURCE = "source.properties";
 
@@ -87,7 +91,12 @@ public final class PatternFiles {
     public static InputStream open(String name) throws IOException {
         if(source() != null) {
             Path file = folder().resolve(name);
-            return Files.isRegularFile(file) ? Files.newInputStream(file) : null;
+            if(Files.isRegularFile(file)) {
+                return Files.newInputStream(file);
+            }
+            if(!APPLICATIONS.equals(name)) {
+                return null;
+            }
         }
         return PatternFiles.class.getResourceAsStream("/" + name);
     }
@@ -151,6 +160,20 @@ public final class PatternFiles {
         }
         catch(Exception ex) {
             return "patterns.xml can't be read: " + ex.getMessage();
+        }
+        byte[] applications = files.get(APPLICATIONS);
+        if(applications != null) {
+            try {
+                javax.xml.parsers.DocumentBuilderFactory factory = javax.xml.parsers.DocumentBuilderFactory.newInstance();
+                factory.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
+                String root = factory.newDocumentBuilder().parse(new java.io.ByteArrayInputStream(applications)).getDocumentElement().getTagName();
+                if(!"applications".equals(root)) {
+                    return APPLICATIONS + " is not a list of applications";
+                }
+            }
+            catch(Exception ex) {
+                return APPLICATIONS + " can't be read: " + ex.getMessage();
+            }
         }
         byte[] rules = files.get("rules.json");
         if(rules != null) {

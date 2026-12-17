@@ -45,8 +45,8 @@ public final class ApplicationLookupDialog extends Dialog {
     private final Backstage backstage;
     private final RepositoryConnector connector;
     private final ApplicationLookup.Config config;
+    private final ApplicationLookup.Target target;
     private final String application;
-    private final String reference;
     private final IArchimateDiagramModel view;
     private ApplicationLookup.Answer answer;
     private Text call;
@@ -56,24 +56,24 @@ public final class ApplicationLookupDialog extends Dialog {
     private Text raw;
 
     private ApplicationLookupDialog(Shell shell, Backstage backstage, RepositoryConnector connector, ApplicationLookup.Config config,
-            String application, String reference, IArchimateDiagramModel view, ApplicationLookup.Answer answer) {
+            ApplicationLookup.Target target, IArchimateDiagramModel view, ApplicationLookup.Answer answer) {
         super(shell);
         this.backstage = backstage;
         this.connector = connector;
         this.config = config;
-        this.application = application;
-        this.reference = reference;
+        this.target = target;
+        this.application = target.name();
         this.view = view;
         this.answer = answer;
         setShellStyle(getShellStyle() | SWT.RESIZE);
     }
 
     /**
-     * Looks the application up in Backstage and shows the answer. reference: its Backstage
-     * reference (e.g. component:default/crm), or null to use the configured path; view: the
+     * Looks the application up in Backstage and shows the answer: by its Backstage reference
+     * (e.g. component:default/crm) when it has one, else at the configured path; view: the
      * active view (Import into model draws there), or null.
      */
-    public static void show(Shell shell, String application, String reference, IArchimateDiagramModel view) {
+    public static void show(Shell shell, ApplicationLookup.Target target, IArchimateDiagramModel view) {
         Backstage backstage = BackstageRun.open(shell, TITLE);
         if(backstage == null) {
             return;
@@ -89,12 +89,12 @@ public final class ApplicationLookupDialog extends Dialog {
             MessageDialog.openError(shell, TITLE, "Could not read config/connectors/application-lookup.json:\n" + ex.getMessage());
             return;
         }
-        Object found = BackstageRun.busy(shell, () -> ApplicationLookup.lookUp(backstage, connector, config, application, reference));
+        Object found = BackstageRun.busy(shell, () -> ApplicationLookup.lookUp(backstage, connector, config, target));
         if(found instanceof Exception ex) {
             MessageDialog.openError(shell, TITLE, "Could not call Backstage:\n" + ex.getMessage());
             return;
         }
-        new ApplicationLookupDialog(shell, backstage, connector, config, application, reference, view, (ApplicationLookup.Answer)found).open();
+        new ApplicationLookupDialog(shell, backstage, connector, config, target, view, (ApplicationLookup.Answer)found).open();
     }
 
     @Override
@@ -249,7 +249,7 @@ public final class ApplicationLookupDialog extends Dialog {
             importSelected();
         }
         else if(buttonId == AGAIN) {
-            Object found = BackstageRun.busy(getShell(), () -> ApplicationLookup.lookUp(backstage, connector, config, application, reference));
+            Object found = BackstageRun.busy(getShell(), () -> ApplicationLookup.lookUp(backstage, connector, config, target));
             if(found instanceof ApplicationLookup.Answer again) {
                 answer = again;
                 show();

@@ -24,6 +24,7 @@ import org.eclipse.swt.widgets.Text;
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
+import com.pixlabs.archi.enterprisetoolkit.connectors.ApplicationLookup;
 import com.pixlabs.archi.enterprisetoolkit.connectors.ApplicationLookupDialog;
 import com.pixlabs.archi.enterprisetoolkit.model.FindMyApplication.Application;
 import com.pixlabs.archi.enterprisetoolkit.model.PatternMatcher.Suggestion;
@@ -31,9 +32,9 @@ import com.pixlabs.archi.enterprisetoolkit.model.PatternMatcher.TermScore;
 
 /**
  * Find my application: type what an application should do, and the applications of the CSV
- * closest to it in meaning are listed as it is typed, best first, with a score from 0 to 1 and
- * the matched terms (as Suggest application patterns). The selected one shows its definition,
- * its other columns and how it was matched. Look up in Backstage shows what Backstage says
+ * closest to it in meaning (names and descriptions) are listed as it is typed, best first, with a
+ * score from 0 to 1 and the matched terms (as Suggest application patterns). The selected one
+ * shows its id, category, status, descriptions, other columns and how it was matched. Look up in Backstage shows what Backstage says
  * about it ({@link ApplicationLookupDialog}); Linked patterns... lists the patterns linked to
  * it. Nothing is changed in the model here.
  */
@@ -86,8 +87,8 @@ final class FindApplicationDialog extends Dialog {
         table = new Table(sash, SWT.BORDER | SWT.SINGLE | SWT.FULL_SELECTION);
         table.setHeaderVisible(true);
         table.setLinesVisible(true);
-        String[] columns = {"Application", "Score", "Matched terms", "In the model"};
-        int[] widths = {190, 60, 260, 90};
+        String[] columns = {"Application", "Short name", "Category", "Status", "Score", "Matched terms", "In the model"};
+        int[] widths = {180, 90, 100, 80, 55, 220, 80};
         for(int i = 0; i < columns.length; i++) {
             TableColumn column = new TableColumn(table, SWT.LEFT);
             column.setText(columns[i]);
@@ -125,16 +126,19 @@ final class FindApplicationDialog extends Dialog {
         table.removeAll();
         for(Suggestion<Application> suggestion : shown) {
             TableItem item = new TableItem(table, SWT.NONE);
-            item.setText(new String[] {suggestion.document().name(), text.isEmpty() ? "" : String.format(java.util.Locale.ROOT, "%.2f", suggestion.score()),
+            Application application = suggestion.document();
+            item.setText(new String[] {application.name(), application.shortName(), application.category(), application.status(),
+                    text.isEmpty() ? "" : String.format(java.util.Locale.ROOT, "%.2f", suggestion.score()),
                     String.join(", ", suggestion.terms().stream().map(TermScore::explain).toList()),
-                    FindMyApplication.inModel(model, suggestion.document().name()) != null ? "yes" : ""});
+                    FindMyApplication.inModel(model, application) != null ? "yes" : ""});
         }
         if(table.getItemCount() > 0) {
             table.select(0);
         }
         long ms = (System.nanoTime() - start) / 1_000_000;
         status.setText(text.isEmpty()
-                ? settings.applications().size() + " applications (from " + settings.file() + "). Type what the application should do to rank them."
+                ? settings.applications().size() + " applications (from " + settings.file() + ", " + FindMyApplication.where()
+                        + "). Type what the application should do to rank them."
                 : shown.size() + " of " + settings.applications().size() + " applications match, in " + ms + " ms."
                         + (unknown.isEmpty() ? "" : " No application has: " + String.join(", ", unknown) + ".")
                         + " Lists: " + settings.synonyms().where() + "; " + settings.stopWords().where() + ".");
@@ -160,8 +164,18 @@ final class FindApplicationDialog extends Dialog {
 
     private String describe(Suggestion<Application> suggestion) {
         Application application = suggestion.document();
-        StringBuilder text = new StringBuilder(application.name()).append("\n\n");
-        text.append(application.definition() == null || application.definition().isBlank() ? "(no definition)" : application.definition());
+        StringBuilder text = new StringBuilder(application.name());
+        if(!application.shortName().isBlank()) {
+            text.append(" (").append(application.shortName()).append(")");
+        }
+        text.append("\n");
+        line(text, "Id", application.id());
+        line(text, "Category", application.category());
+        line(text, "Status", application.status());
+        text.append("\n\n").append(application.shortDescription().isBlank() ? "(no short description)" : application.shortDescription());
+        if(!application.fullDescription().isBlank()) {
+            text.append("\n\n").append(application.fullDescription());
+        }
         text.append("\n");
         if(application.backstage() != null) {
             text.append("\nBackstage: ").append(application.backstage());
@@ -171,7 +185,7 @@ final class FindApplicationDialog extends Dialog {
                 text.append('\n').append(field.getKey()).append(": ").append(field.getValue());
             }
         }
-        IArchimateElement element = FindMyApplication.inModel(model, application.name());
+        IArchimateElement element = FindMyApplication.inModel(model, application);
         text.append("\n\n").append(element != null ? "In the model: " + element.getName() + " (application component)" : "Not in the model.");
         if(!suggestion.terms().isEmpty()) {
             text.append(String.format(java.util.Locale.ROOT, "\n\nScore %.2f, from:", suggestion.score()));
@@ -180,6 +194,12 @@ final class FindApplicationDialog extends Dialog {
             }
         }
         return text.toString();
+    }
+
+    private static void line(StringBuilder text, String label, String value) {
+        if(value != null && !value.isBlank()) {
+            text.append('\n').append(label).append(": ").append(value);
+        }
     }
 
     @Override
@@ -199,8 +219,8 @@ final class FindApplicationDialog extends Dialog {
         else if(buttonId == LINKED) {
             Suggestion<Application> suggestion = selected();
             if(suggestion != null) {
-                String name = suggestion.document().name();
-                LinkedPatternsDialog.open(getShell(), name, FindMyApplication.inModel(model, name), view);
+                Application application = suggestion.document();
+                LinkedPatternsDialog.open(getShell(), application.name(), FindMyApplication.inModel(model, application), view);
             }
         }
         else if(buttonId == REFRESH) {
@@ -225,7 +245,9 @@ final class FindApplicationDialog extends Dialog {
     private void lookUp() {
         Suggestion<Application> suggestion = selected();
         if(suggestion != null) {
-            ApplicationLookupDialog.show(getShell(), suggestion.document().name(), suggestion.document().backstage(), view);
+            Application application = suggestion.document();
+            ApplicationLookupDialog.show(getShell(), new ApplicationLookup.Target(application.name(), application.shortName(), application.id(),
+                    application.backstage()), view);
         }
     }
 }

@@ -8,45 +8,74 @@ and stop-word lists, TF-IDF and cosine similarity. Nothing in the model is chang
 
 ## The applications CSV
 
-The applications are a CSV file built into the plugin:
+The applications are a CSV file:
 
 * `config/model/applications.csv` by default (a sample is in `sampleconfig/model/`);
 * or any CSV, with `mvn package -Dapplications.file=<path to the CSV>`.
 
-Its first line names the columns. Two columns are needed, and one more is optional:
+Its first line names the columns:
+
+```
+shortAppName,appName,appId,category,status,shortDescription,fullDescription
+CRM,Customer Relationship Management,APP-001,Sales,Live,"Customers, contacts and sales.","Keeps the customers, ..."
+```
 
 | Column | What it holds |
 | --- | --- |
-| `name` | the application's name, as in the model (e.g. `CRM`) |
-| `definition` | what the application does, matched with the name |
-| `backstage` (optional) | its Backstage reference, e.g. `component:default/crm` |
+| `appName` | the application's name, as its application component in the model (needed) |
+| `shortAppName` | its short name or acronym (e.g. `CRM`) |
+| `appId` | its identifier |
+| `category`, `status` | shown in the list and the details |
+| `shortDescription` | what it does, in a line |
+| `fullDescription` | what it does, in full |
 
-Any other column (`owner`, `domain`...) is kept and shown with the application. Values can
-be quoted (`"..."`, with `""` for a quote) to hold the separator or line breaks. A UTF-8 file
-saved by Excel (`;` as separator, with a byte order mark) works as it is.
+The name, short name and both descriptions are matched against what you type. The CSV needs
+`appName` and one of the descriptions; a column it lacks is empty, with a note in the build. A
+`backstage` column (e.g. `component:default/crm`) is optional, and any other column is kept and
+shown with the application. Values can be quoted (`"..."`, with `""` for a quote) to hold the
+separator or line breaks. A UTF-8 file saved by Excel (`;` as separator, with a byte order mark)
+works as it is.
 
-`config/model/find-my-application.json` sets how the CSV is read:
+`config/model/find-my-application.json` says which column holds what, and how the CSV is read:
 
 ```json
 {
-  "nameColumn": "name",
-  "definitionColumn": "definition",
-  "backstageColumn": "backstage",
+  "columns": {
+    "name": "appName",
+    "shortName": "shortAppName",
+    "id": "appId",
+    "category": "category",
+    "status": "status",
+    "shortDescription": "shortDescription",
+    "fullDescription": "fullDescription"
+  },
   "separator": "auto",
   "suggestions": 10,
   "minScore": 0.05
 }
 ```
 
-* `nameColumn`, `definitionColumn`, `backstageColumn`: the columns' names (case and extra spaces
-  ignored);
+* `columns`: the CSV's column for each of `name`, `shortName`, `id`, `category`, `status`,
+  `shortDescription`, `fullDescription` and `backstage` (case and extra spaces ignored; the
+  values above are the defaults);
 * `separator`: `","`, `";"`, `"tab"`, or `"auto"` (the most frequent of them in the first
   line);
 * `suggestions`: how many applications are listed; `minScore`: the lowest score listed (0 to 1).
 
-The build stops when the name or definition column is missing. It warns, and leaves the row
-out, when a row has no name or repeats a name (case and extra spaces ignored). Without a CSV,
-the plugin is built with no applications, and a note says so.
+The build stops when the name column, or both description columns, are missing. It warns, and
+leaves the row out, when a row has no name or repeats a name (case and extra spaces ignored).
+Without a CSV, the plugin is built with no applications, and a note says so. The settings of
+1.161.0 (`nameColumn`, `definitionColumn`) stop the build with a message saying what to write.
+
+## Syncing the applications
+
+The build turns the CSV into `applications.xml`. It puts it in the plugin and in
+`target/patterns-release/`, next to `rules.json`. Publish it with the patterns: commit it into
+the `releaseFolder` of the patterns repository's release branch (see
+[patterns.md](patterns.md#publishing-patterns)). Sync patterns then brings it to every Archi, at
+start-up and on demand, with the patterns and rules, so a new list of applications needs no new
+plugin. Until a release holds it (releases made before 1.163.0 don't), the plugin's own copy is
+used. The window's status line says which one it shows.
 
 ## The window
 
@@ -55,8 +84,9 @@ the plugin is built with no applications, and a note says so.
   `archive (archiving ~ retention)`), and **In the model** when the open model has an
   application component of that name. When nothing is typed, every application is listed by
   name. The status line names the words no application has.
-* The pane on the right shows the selected application's definition, its other columns, its
-  Backstage reference, and how the score was made.
+* The list shows each application's name, short name, category and status. The pane on the
+  right shows the selected one's id, descriptions, other columns, Backstage reference, and how
+  the score was made.
 * **Look up in Backstage** (or double-click): see [below](#look-up-in-backstage).
 * **Linked patterns...**: the patterns linked to the application (see
   [Linked patterns](#linked-patterns)).
@@ -89,8 +119,11 @@ Where to look is set in `config/connectors/application-lookup.json`:
 
 * `path`: the address after the Backstage's URL. Its placeholders are filled in, URL-encoded:
   * `{kind}` and `{componentType}`: the two settings below;
-  * `{name}`: the application as a Backstage name, so `Customer Portal` becomes
+  * `{name}`: the application's `appName` as a Backstage name, so `Customer Portal` becomes
     `customer-portal`;
+  * `{shortName}`: its `shortAppName` the same way (`CRM` becomes `crm`), or `{name}` when it has
+    none;
+  * `{id}`: its `appId`, as written;
   * `{title}`: the name as written;
   * `{namespace}`: `default`.
 
@@ -112,7 +145,8 @@ for the application component CRM. It is still the pattern's source everywhere (
 
 Right-click an application component (on a view or in the model tree) > **Linked
 patterns...** lists the patterns and stacks linked to it, by name (case and extra spaces
-ignored). For each one the window shows its kind, its source's type, its targets, a preview and
+ignored). When the CSV has the application, by `appName` or `shortAppName`, both names count, so
+`{source="CRM"}` and `{source="Customer Relationship Management"}` are both linked to it. For each one the window shows its kind, its source's type, its targets, a preview and
 its documentation. When nothing is linked, it says which applications have linked patterns.
 Find my application's **Linked patterns...** opens the same window for the selected
 application.
@@ -126,7 +160,8 @@ window opened, with the application as `{source}`:
   create the element;
 * a technology stack is drawn around the application;
 * the application is the right-clicked component. From Find my application, it is the model's
-  application component of that name, or a new one when there is none;
+  application component named as its `appName`, else its `shortAppName`, or a new one when
+  there is none;
 * the pattern's other elements and relationships are the model's own when they exist, otherwise
   they are created, as in Apply template. It is one Edit > Undo step, and a message lists what
   was created.

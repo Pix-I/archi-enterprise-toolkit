@@ -811,3 +811,13 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   stacks linked to it, with a preview and documentation. Apply pattern draws the selected one on the active view with
   the application as `{source}`. It first asks for each target, offering the elements the application is already
   related to and creating the ones you type. One undo step. See `find-my-application.md`.
+* Sync patterns button without icon (connectors): the Sync patterns button in the toolbar, next to its progress bar,
+  shows only its "Sync patterns" text; the circular-arrow icon, which didn't display well on Windows, is gone.
+* Applications CSV columns and sync (model): the applications CSV now has the columns `shortAppName`, `appName`,
+  `appId`, `category`, `status`, `shortDescription` and `fullDescription` (only `appName` and one description are
+  needed; `columns` in `config/model/find-my-application.json` maps them, replacing `nameColumn` and
+  `definitionColumn`). Find my application matches the names and both descriptions, and lists the short name,
+  category and status. Look up in Backstage has `{shortName}` and `{id}` placeholders, and Linked patterns counts
+  both names. The build writes the applications as `applications.xml` into `target/patterns-release/`, next to
+  `rules.json`. Published on the patterns repository's release branch, Sync patterns brings it to every Archi with
+  the patterns; until then the plugin's own copy is used. See `find-my-application.md`.

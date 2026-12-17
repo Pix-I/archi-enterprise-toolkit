@@ -1,10 +1,6 @@
 package com.pixlabs.archi.enterprisetoolkit.connectors;
 
-import java.net.URL;
-
-import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Composite;
@@ -17,14 +13,13 @@ import org.eclipse.ui.menus.WorkbenchWindowControlContribution;
 /**
  * The Sync patterns button in Archi's main toolbar, with a small progress bar next to it while
  * patterns are being synced ({@link PatternSync}); its tooltip says where the patterns in use
- * come from and how the last sync went. The button is a flat tool item with an icon (as Archi's
+ * come from and how the last sync went. The button is a flat tool item with text only (as Archi's
  * own toolbar buttons), so it takes the toolbar's height and font on every system: a push
- * button was squeezed and unreadable on Windows.
+ * button was squeezed and unreadable on Windows, and its icon didn't display well there.
  */
 public class PatternSyncControl extends WorkbenchWindowControlContribution {
 
     private ToolItem button;
-    private Image icon;
     private ProgressBar bar;
     private final Runnable listener = this::changed;
 
@@ -44,13 +39,6 @@ public class PatternSyncControl extends WorkbenchWindowControlContribution {
         ToolBar tools = new ToolBar(area, SWT.FLAT | SWT.RIGHT);
         tools.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, true));
         button = new ToolItem(tools, SWT.PUSH);
-        URL url = PatternSyncControl.class.getResource("/icons/sync.png");
-        if(url != null) {
-            icon = ImageDescriptor.createFromURL(url).createImage(false); // @2x picked up on HiDPI screens
-        }
-        if(icon != null) {
-            button.setImage(icon);
-        }
         button.setText("Sync patterns");
         button.addListener(SWT.Selection, e -> PatternSync.start(true));
         bar = new ProgressBar(area, SWT.HORIZONTAL | SWT.SMOOTH);
@@ -60,12 +48,7 @@ public class PatternSyncControl extends WorkbenchWindowControlContribution {
         bar.setLayoutData(barData);
         bar.setMaximum(100);
         PatternSync.addListener(listener);
-        area.addListener(SWT.Dispose, e -> {
-            PatternSync.removeListener(listener);
-            if(icon != null) {
-                icon.dispose();
-            }
-        });
+        area.addListener(SWT.Dispose, e -> PatternSync.removeListener(listener));
         show();
         return area;
     }

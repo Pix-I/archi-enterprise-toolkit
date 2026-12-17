@@ -68,7 +68,7 @@ final class LinkedPatternsDialog extends Dialog {
     static void open(Shell shell, String application, IArchimateElement element, IArchimateDiagramModel view) {
         List<LinkedPatterns.Linked> linked;
         try {
-            linked = LinkedPatterns.of(application);
+            linked = LinkedPatterns.of(LinkedPatterns.names(application));
         }
         catch(Exception ex) {
             ILog.of(LinkedPatternsDialog.class).error("Could not read the patterns model", ex);
@@ -76,17 +76,19 @@ final class LinkedPatternsDialog extends Dialog {
             return;
         }
         if(linked.isEmpty()) {
+            List<String> names = LinkedPatterns.names(application);
             String others;
             try {
-                java.util.Set<String> names = LinkedPatterns.applications();
-                others = names.isEmpty() ? "No pattern of the patterns model is linked to an application yet."
-                        : "Patterns are linked to: " + String.join(", ", names) + ".";
+                java.util.Set<String> linkedTo = LinkedPatterns.applications();
+                others = linkedTo.isEmpty() ? "No pattern of the patterns model is linked to an application yet."
+                        : "Patterns are linked to: " + String.join(", ", linkedTo) + ".";
             }
             catch(Exception ex) {
                 others = "";
             }
             MessageDialog.openInformation(shell, TITLE, "No pattern or technology stack is linked to \"" + application + "\".\n\n"
-                    + "A pattern is linked to it when its {source} is named {source=\"" + application + "\"} in the patterns model.\n\n" + others);
+                    + "A pattern is linked to it when its {source} is named "
+                    + String.join(" or ", names.stream().map(n -> "{source=\"" + n + "\"}").toList()) + " in the patterns model.\n\n" + others);
             return;
         }
         new LinkedPatternsDialog(shell, application, element, linked, view).open();

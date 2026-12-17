@@ -17,22 +17,35 @@ import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
 
 /**
- * Find my application: the applications of the CSV built into the plugin
- * (config/model/applications.csv, or the file given with -Dapplications.file, read with
- * config/model/find-my-application.json into find-my-application.xml), ranked by how close
- * their name and definition are in meaning to what the user types. The matching is Suggest
+ * Find my application: the applications of the CSV (config/model/applications.csv, or the file
+ * given with -Dapplications.file, read with config/model/find-my-application.json into
+ * applications.xml), ranked by how close their names and descriptions are in meaning to what
+ * the user types. applications.xml is published with the patterns (next to rules.json), so
+ * Sync patterns brings the latest one ({@link PatternFiles}); else the plugin's own is used. The matching is Suggest
  * application patterns' ({@link PatternMatcher}: stemming, the synonym and stop-word lists of
  * config/model/pattern-suggestions/, TF-IDF and cosine similarity).
  */
 final class FindMyApplication {
 
-    static final String CONFIG = "/find-my-application.xml";
+    /**
+     * One application of the CSV: its name (appName), short name (shortAppName), id (appId),
+     * category, status, short and full descriptions, Backstage reference, and its other columns.
+     * Empty texts are "" (backstage: null).
+     */
+    record Application(String name, String shortName, String id, String category, String status, String shortDescription,
+            String fullDescription, String backstage, Map<String, String> fields) {
 
-    /** One application of the CSV: its name, definition, Backstage reference (or null) and its other columns. */
-    record Application(String name, String definition, String backstage, Map<String, String> fields) {
-
+        /** What is matched: the names and both descriptions. */
         String text() {
-            return name + ". " + (definition == null ? "" : definition);
+            return name + ". " + shortName + ". " + shortDescription + ". " + fullDescription;
+        }
+
+        /** The short description, else the start of the full one. */
+        String summary() {
+            if(!shortDescription.isBlank()) {
+                return shortDescription;
+            }
+            return fullDescription.length() > 120 ? fullDescription.substring(0, 117) + "..." : fullDescription;
         }
     }
 
@@ -52,8 +65,16 @@ final class FindMyApplication {
     private record Read(List<Application> applications, int suggestions, double minScore, String file) {
     }
 
+    /** Where applications.xml was read from, for the status line. */
+    static String where() {
+        return PatternFiles.source() != null && PatternFiles.folder() != null
+                && java.nio.file.Files.isRegularFile(PatternFiles.folder().resolve(PatternFiles.APPLICATIONS))
+                        ? "synced with the patterns (" + PatternFiles.source().branch() + " @ " + PatternFiles.source().shortCommit() + ")"
+                        : "built into the plugin";
+    }
+
     private static Read read() throws Exception {
-        try(InputStream in = FindMyApplication.class.getResourceAsStream(CONFIG)) {
+        try(InputStream in = PatternFiles.open(PatternFiles.APPLICATIONS)) {
             if(in == null) {
                 return new Read(List.of(), 10, 0, "");
             }
@@ -64,13 +85,17 @@ final class FindMyApplication {
             NodeList nodes = root.getElementsByTagName("application");
             for(int i = 0; i < nodes.getLength(); i++) {
                 Element application = (Element)nodes.item(i);
-                String definition = "";
+                String shortDescription = "";
+                String fullDescription = "";
                 Map<String, String> fields = new LinkedHashMap<>();
                 NodeList children = application.getChildNodes();
                 for(int j = 0; j < children.getLength(); j++) {
                     if(children.item(j) instanceof Element child) {
-                        if("definition".equals(child.getTagName())) {
-                            definition = child.getTextContent().strip();
+                        if("shortDescription".equals(child.getTagName())) {
+                            shortDescription = child.getTextContent().strip();
+                        }
+                        else if("fullDescription".equals(child.getTagName())) {
+                            fullDescription = child.getTextContent().strip();
                         }
                         else if("field".equals(child.getTagName())) {
                             fields.put(child.getAttribute("name"), child.getTextContent().strip());
@@ -78,7 +103,9 @@ final class FindMyApplication {
                     }
                 }
                 String backstage = application.getAttribute("backstage");
-                result.add(new Application(application.getAttribute("name"), definition, backstage.isBlank() ? null : backstage, Map.copyOf(fields)));
+                result.add(new Application(application.getAttribute("name"), application.getAttribute("shortName"), application.getAttribute("id"),
+                        application.getAttribute("category"), application.getAttribute("status"), shortDescription, fullDescription,
+                        backstage.isBlank() ? null : backstage, java.util.Collections.unmodifiableMap(fields)));
             }
             return new Read(List.copyOf(result), integer(root.getAttribute("suggestions"), 10), decimal(root.getAttribute("minScore"), 0),
                     root.getAttribute("file"));
@@ -107,9 +134,18 @@ final class FindMyApplication {
         return new PatternMatcher.Result<>(kept, result.unknownWords());
     }
 
-    /** The model's application component with the application's name (case and extra spaces ignored), or null. */
+    /**
+     * The model's application component named as the application (case and extra spaces
+     * ignored), else as its short name, or null.
+     */
+    static IArchimateElement inModel(IArchimateModel model, Application application) {
+        IArchimateElement byName = inModel(model, application.name());
+        return byName != null || application.shortName().isBlank() ? byName : inModel(model, application.shortName());
+    }
+
+    /** The model's application component with that name (case and extra spaces ignored), or null. */
     static IArchimateElement inModel(IArchimateModel model, String name) {
-        if(model == null) {
+        if(model == null || name == null || name.isBlank()) {
             return null;
         }
         String wanted = DuplicateNames.normalise(name);

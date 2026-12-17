@@ -80,17 +80,52 @@ public class LinkedPatterns extends PropertyTester {
 
     /** The technical patterns, then the technology stacks, linked to the application (by name). */
     static List<Linked> of(String application) throws Exception {
-        String wanted = DuplicateNames.normalise(application);
+        return of(List.of(application));
+    }
+
+    /** The same, for an application known by several names (its appName and shortAppName in the CSV). */
+    static List<Linked> of(List<String> names) throws Exception {
+        Set<String> wanted = new HashSet<>();
+        for(String name : names) {
+            if(name != null && !name.isBlank()) {
+                wanted.add(DuplicateNames.normalise(name));
+            }
+        }
         List<Linked> result = new ArrayList<>();
         for(TemplateListDialog.Kind kind : TemplateListDialog.Kind.values()) {
             for(TemplateListDialog.Row row : TemplateListDialog.rows(kind)) {
                 String linked = applicationOf(row.root());
-                if(linked != null && DuplicateNames.normalise(linked).equals(wanted)) {
+                if(linked != null && wanted.contains(DuplicateNames.normalise(linked))) {
                     result.add(new Linked(kind == TemplateListDialog.Kind.STACKS, row));
                 }
             }
         }
         return result;
+    }
+
+    /**
+     * The names an application is known by: the name given, and, when the applications CSV has an
+     * application of that name or short name, its appName and shortAppName.
+     */
+    static List<String> names(String name) {
+        List<String> names = new ArrayList<>(List.of(name));
+        try {
+            String wanted = DuplicateNames.normalise(name);
+            for(FindMyApplication.Application application : FindMyApplication.applications()) {
+                if(DuplicateNames.normalise(application.name()).equals(wanted) || DuplicateNames.normalise(application.shortName()).equals(wanted)) {
+                    for(String other : List.of(application.name(), application.shortName())) {
+                        if(!other.isBlank() && names.stream().noneMatch(n -> DuplicateNames.normalise(n).equals(DuplicateNames.normalise(other)))) {
+                            names.add(other);
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        catch(Exception ex) {
+            org.eclipse.core.runtime.ILog.of(LinkedPatterns.class).warn("Could not read the applications: " + ex.getMessage());
+        }
+        return names;
     }
 
     /** Every application some template is linked to, as written in the patterns model (sorted, case ignored). */

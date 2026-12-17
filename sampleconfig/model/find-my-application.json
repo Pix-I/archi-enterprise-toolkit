@@ -1,7 +1,13 @@
 {
-  "nameColumn": "name",
-  "definitionColumn": "definition",
-  "backstageColumn": "backstage",
+  "columns": {
+    "name": "appName",
+    "shortName": "shortAppName",
+    "id": "appId",
+    "category": "category",
+    "status": "status",
+    "shortDescription": "shortDescription",
+    "fullDescription": "fullDescription"
+  },
   "separator": "auto",
   "suggestions": 10,
   "minScore": 0.05

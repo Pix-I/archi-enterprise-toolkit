@@ -37,7 +37,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.161.0</version>
+  <version>1.163.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -78,7 +78,7 @@
     <!-- Find my application > Look up in Backstage: the path called and the component type -->
     <application.lookup.file>${config.dir}/connectors/application-lookup.json</application.lookup.file>
     <!-- Where the build writes the patterns to publish on the patterns repository's release branch
-         (patterns.xml, patterns.archimate, rules.json, release.json): set it to that folder of a
+         (patterns.xml, patterns.archimate, rules.json, release.json, applications.xml): set it to that folder of a
          clone of the release branch to update it directly -->
     <patterns.release.dir>${project.build.directory}/patterns-release</patterns.release.dir>
     <!-- Archi's plugins folder, compiled against (default: macOS install) -->
@@ -469,7 +469,7 @@
                 <tstamp><format property="patterns.release.built" pattern="yyyy-MM-dd HH:mm"/></tstamp>
                 <mkdir dir="${patterns.release.dir}"/>
                 <delete quiet="true">
-                  <fileset dir="${patterns.release.dir}" includes="patterns.xml,patterns.archimate,rules.json,release.json"/>
+                  <fileset dir="${patterns.release.dir}" includes="patterns.xml,patterns.archimate,rules.json,release.json,applications.xml"/>
                 </delete>
                 <copy todir="${patterns.release.dir}" overwrite="true">
                   <fileset dir="${project.build.outputDirectory}" includes="patterns.xml,patterns.archimate,rules.json"/>
@@ -562,7 +562,8 @@
             </configuration>
           </execution>
           <!-- Reads the applications CSV (config/model/applications.csv, or -Dapplications.file) with
-               config/model/find-my-application.json into find-my-application.xml in the jar (Find my application) -->
+               config/model/find-my-application.json into applications.xml, in the jar (Find my application) and in
+               the patterns release folder next to rules.json (Sync patterns brings it to every Archi) -->
           <execution>
             <id>find-my-application</id>
             <phase>process-resources</phase>
@@ -572,7 +573,7 @@
                 <makeurl file="${find.my.application.file}" property="find.my.application.url"/>
                 <makeurl file="${applications.file}" property="applications.url" validate="false"/>
                 <xslt in="${project.basedir}/src/build/find-my-application.xsl"
-                      out="${project.build.outputDirectory}/find-my-application.xml"
+                      out="${project.build.outputDirectory}/applications.xml"
                       style="${project.basedir}/src/build/find-my-application.xsl"
                       force="true"
                       classpathref="maven.plugin.classpath">
@@ -580,6 +581,7 @@
                   <param name="config" expression="${find.my.application.url}"/>
                   <param name="applications" expression="${applications.url}"/>
                 </xslt>
+                <copy file="${project.build.outputDirectory}/applications.xml" todir="${patterns.release.dir}" overwrite="true"/>
               </target>
             </configuration>
           </execution>

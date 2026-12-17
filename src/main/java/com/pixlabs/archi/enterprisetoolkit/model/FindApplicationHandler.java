@@ -32,8 +32,9 @@ public class FindApplicationHandler extends AbstractHandler {
         }
         if(settings.applications().isEmpty()) {
             MessageDialog.openInformation(shell, FindApplicationDialog.TITLE, "The plugin has no applications to search.\n\n"
-                    + "Put them in config/model/applications.csv (a \"name\" and a \"definition\" column; see find-my-application.json), "
-                    + "or build with -Dapplications.file=<your CSV>, then rebuild the plugin.");
+                    + "Put them in config/model/applications.csv (shortAppName, appName, appId, category, status, shortDescription, fullDescription; "
+                    + "see find-my-application.json), "
+                    + "or build with -Dapplications.file=<your CSV>, then rebuild the plugin and publish target/patterns-release/applications.xml with the patterns.");
             return null;
         }
         IArchimateDiagramModel view = LinkedPatternsHandler.activeView(HandlerUtil.getActiveEditor(event));
