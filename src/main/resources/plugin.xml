@@ -108,6 +108,12 @@
             id="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
             name="%suggestPatterns.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.findApplication"
+            name="%findApplication.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.linkedPatterns"
+            name="%linkedPatterns.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.importSwagger"
             name="%importSwagger.label"/>
       <command
@@ -299,6 +305,13 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="backstageElement,backstageLoadable"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.BackstagePropertyTester"/>
+      <!-- Model: "linkedPatternsApplicable" is true for application components (Linked patterns...) -->
+      <propertyTester
+            id="com.pixlabs.archi.enterprisetoolkit.linkedPatternsTester"
+            type="java.lang.Object"
+            namespace="com.pixlabs.archi.enterprisetoolkit"
+            properties="linkedPatternsApplicable"
+            class="com.pixlabs.archi.enterprisetoolkit.model.LinkedPatterns"/>
    </extension>
 
    <extension point="org.eclipse.ui.handlers">
@@ -410,6 +423,14 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
             class="com.pixlabs.archi.enterprisetoolkit.model.SuggestPatternsHandler"/>
+      <!-- Model: Find my application (the applications CSV built into the plugin, config/model/find-my-application.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.findApplication"
+            class="com.pixlabs.archi.enterprisetoolkit.model.FindApplicationHandler"/>
+      <!-- Model: Linked patterns (the templates whose source is {source="<application>"}) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.linkedPatterns"
+            class="com.pixlabs.archi.enterprisetoolkit.model.LinkedPatternsHandler"/>
       <!-- Model: Find duplicates (same type, same name) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
@@ -607,6 +628,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="suggestPatterns" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Find my application: the applications of the CSV closest in meaning to what is typed -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.findApplication"
+                  label="%findApplication.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="findApplication" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <separator name="selection" visible="true"/>
@@ -1280,6 +1310,46 @@
                   id="com.pixlabs.archi.enterprisetoolkit.generate.tree.items"
                   class="com.pixlabs.archi.enterprisetoolkit.model.GenerateMenuItems"/>
          </menu>
+      </menuContribution>
+      <!-- Linked patterns...: at the top level of the right-click menu, on an application component -->
+      <menuContribution
+            locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=group_properties">
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.linkedPatterns"
+               label="%linkedPatterns.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="linkedPatterns" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.linkedPatternsApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+      </menuContribution>
+      <!-- Linked patterns...: at the top level of the right-click menu, on an application component -->
+      <menuContribution
+            locationURI="popup:com.archimatetool.editor.treeModelView?after=additions">
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.linkedPatterns"
+               label="%linkedPatterns.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="linkedPatterns" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.linkedPatternsApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
       </menuContribution>
       <!-- Backstage: at the top level of the right-click menu (views and model tree) -->
       <menuContribution

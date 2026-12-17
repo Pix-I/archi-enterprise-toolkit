@@ -178,7 +178,7 @@ final class ApplicationPatternApply {
             if(it.next() instanceof IDiagramModelArchimateObject object && object.getArchimateElement() != null
                     && !concepts.containsKey(object.getArchimateElement())) {
                 IArchimateElement e = object.getArchimateElement();
-                if(name(e).equals("{source}")) {
+                if(TemplateViews.isSourceName(name(e))) {
                     source = e;
                     concepts.put(e, service);
                 }

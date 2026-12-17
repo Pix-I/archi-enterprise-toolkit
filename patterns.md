@@ -223,6 +223,16 @@ is applied:
   Generate takes its connection from the source's own figure off the new view (it is drawn
   from the other figure instead), as when the pattern goes another way.
 
+**Patterns linked to an application.** A technical pattern or technology stack made for one
+application names it in its source: `{source="CRM"}` (also `{source='CRM'}` or `{source=CRM}`)
+instead of `{source}`. It is still the source, everywhere `{source}` is (the build, Apply
+pattern, Generate, the Pattern Toolbox), and the build writes `application="CRM"` on it in
+`patterns.xml`. Right-click the application component CRM (case and extra spaces ignored) >
+**Linked patterns...** lists the patterns and stacks linked to it, and Apply pattern draws one on
+the active view with CRM as its source, asking each target (an element the source is already
+related to is offered first; type a name to create one). See
+[find-my-application.md](find-my-application.md#linked-patterns).
+
 A view or grouping whose `template` property is not `technical-pattern`,
 `application-pattern`, `technology-stack`, `view` (views only) or `rule` (or the older
 `pattern`), or that has it twice, doesn't stop the build: it prints a CONFIGURATION WARNING

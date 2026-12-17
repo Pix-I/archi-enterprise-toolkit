@@ -224,11 +224,33 @@ public class TemplateViews extends PropertyTester {
      */
     public static String endKey(String name) {
         String n = name == null ? "" : name.strip();
-        if(n.equals("{source}")) {
+        if(SOURCE_NAME.matcher(n).matches()) {
             return "source";
         }
         java.util.regex.Matcher m = TARGET_NAME.matcher(n);
         return m.matches() && !m.group(1).startsWith("0") ? "target" + m.group(1) : null;
+    }
+
+    /**
+     * {source}, or {source="CRM"} (also {source='CRM'} and {source=CRM}): the source of a pattern or technology
+     * stack linked to the application component named CRM (right-click it > Linked patterns...).
+     */
+    private static final java.util.regex.Pattern SOURCE_NAME = java.util.regex.Pattern.compile(
+            "\\{source(?:\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\"'}]*)))?\\}");
+
+    /** Whether the name is {source}, or {source="<application>"}. */
+    public static boolean isSourceName(String name) {
+        return "source".equals(endKey(name));
+    }
+
+    /** The application {source="<application>"} names (spaces collapsed), or null for any other name. */
+    public static String linkedApplication(String name) {
+        java.util.regex.Matcher m = SOURCE_NAME.matcher(name == null ? "" : name.strip());
+        if(!m.matches()) {
+            return null;
+        }
+        String application = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3);
+        return application == null || application.isBlank() ? null : application.strip().replaceAll("\\s+", " ");
     }
 
     /** Whether the name is {target}, {target1}, {target2}... */
@@ -304,7 +326,7 @@ public class TemplateViews extends PropertyTester {
     /** Gives a {source} figure its dark green, a {target} its red (others are left as they are). */
     public static void colourEnd(IDiagramModelArchimateObject figure) {
         if(isEnd(figure)) {
-            figure.setFillColor("{source}".equals(figure.getArchimateElement().getName()) ? SOURCE_FILL : TARGET_FILL);
+            figure.setFillColor(isSourceName(figure.getArchimateElement().getName()) ? SOURCE_FILL : TARGET_FILL);
             figure.setFontColor(END_FONT);
         }
     }

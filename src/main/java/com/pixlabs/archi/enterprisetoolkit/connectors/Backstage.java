@@ -413,6 +413,24 @@ public final class Backstage {
         return element instanceof IApplicationComponent ? "component" : element instanceof IApplicationInterface ? "api" : null;
     }
 
+    /** A GET call to any address of the Backstage (with the connector's headers and sign-in). */
+    public RepositoryConnector.Result fetch(String url) {
+        return get(url);
+    }
+
+    /** The entities of a catalog answer: a list, an object with "items", or one entity. */
+    public static List<Entity> entities(Object json) {
+        List<Entity> entities = new ArrayList<>();
+        Object items = json instanceof Map<?, ?> map && map.containsKey("items") ? map.get("items") : json;
+        for(Object each : items instanceof List<?> list ? list : List.of(items == null ? List.of() : items)) {
+            Entity entity = Entity.from(each);
+            if(entity != null) {
+                entities.add(entity);
+            }
+        }
+        return entities;
+    }
+
     private RepositoryConnector.Result get(String url) {
         return connector.call(new RepositoryConnector.Request(null, null, URI.create(url)));
     }

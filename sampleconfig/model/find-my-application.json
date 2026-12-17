@@ -1,0 +1,8 @@
+{
+  "nameColumn": "name",
+  "definitionColumn": "definition",
+  "backstageColumn": "backstage",
+  "separator": "auto",
+  "suggestions": 10,
+  "minScore": 0.05
+}

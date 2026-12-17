@@ -37,12 +37,29 @@ final class TemplateEndsDialog extends Dialog {
     private String sourceName;
     private final java.util.Map<String, String> targetNames = new java.util.LinkedHashMap<>();
 
+    /** Linked patterns: the source given (not asked), the targets' starting names, and the button's label. */
+    private final String fixedSource;
+    private final java.util.Map<String, String> defaults;
+    private final String action;
+
     TemplateEndsDialog(Shell shell, String template, IArchimateDiagramModel view, EClass sourceType, java.util.Map<String, EClass> targetTypes) {
+        this(shell, template, view, sourceType, targetTypes, null, java.util.Map.of(), "Import");
+    }
+
+    /**
+     * With fixedSource, {source} is that element (shown, not editable); defaults: the names the
+     * target lists start with, by key; action: the OK button's label.
+     */
+    TemplateEndsDialog(Shell shell, String template, IArchimateDiagramModel view, EClass sourceType, java.util.Map<String, EClass> targetTypes,
+            String fixedSource, java.util.Map<String, String> defaults, String action) {
         super(shell);
         this.template = template;
         this.view = view;
         this.sourceType = sourceType;
         this.targetTypes = targetTypes;
+        this.fixedSource = fixedSource;
+        this.defaults = defaults;
+        this.action = action;
     }
 
     String sourceName() {
@@ -57,7 +74,7 @@ final class TemplateEndsDialog extends Dialog {
     @Override
     protected void configureShell(Shell shell) {
         super.configureShell(shell);
-        shell.setText("Import " + template);
+        shell.setText(action + " " + template);
     }
 
     @Override
@@ -65,10 +82,22 @@ final class TemplateEndsDialog extends Dialog {
         Composite area = (Composite)super.createDialogArea(parent);
         area.setLayout(new GridLayout(2, false));
         Label note = new Label(area, SWT.WRAP);
-        note.setText("Pick an element of the model, or type a name to create one.");
+        note.setText(fixedSource == null ? "Pick an element of the model, or type a name to create one."
+                : "Onto \"" + view.getName() + "\". Pick an element of the model for each target, or type a name to create one.");
         note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1));
         source = combo(area, "{source} (" + TemplateListDialog.label(sourceType) + "):", sourceType);
-        targetTypes.forEach((key, type) -> targets.put(key, combo(area, "{" + key + "} (" + TemplateListDialog.label(type) + "):", type)));
+        if(fixedSource != null) {
+            source.setText(fixedSource);
+            source.setEnabled(false);
+        }
+        targetTypes.forEach((key, type) -> {
+            Combo combo = combo(area, "{" + key + "} (" + TemplateListDialog.label(type) + "):", type);
+            String start = defaults.get(key);
+            if(start != null) {
+                combo.setText(start);
+            }
+            targets.put(key, combo);
+        });
         return area;
     }
 
@@ -109,7 +138,7 @@ final class TemplateEndsDialog extends Dialog {
     @Override
     protected void createButtonsForButtonBar(Composite parent) {
         super.createButtonsForButtonBar(parent);
-        getButton(IDialogConstants.OK_ID).setText("Import");
+        getButton(IDialogConstants.OK_ID).setText(action);
         update();
     }
 

@@ -34,7 +34,10 @@
   the pattern is applied to. A pattern with several targets names them {target1}, {target2}...
   instead (at least two, each once): it is written with <target key="target1" type="..."/>...,
   its rules for one target with end="target1"... {source} may be drawn several times (each
-  figure with its own label); a target only once. On a technology-stack view (or grouping), one element is named
+  figure with its own label); a target only once. {source} can name the application the
+  template is linked to, {source="CRM"}: it is still the source, and the template is written
+  with application="CRM" (right-click an application component > Linked patterns... lists the
+  templates linked to it). On a technology-stack view (or grouping), one element is named
   {source} and none {target}; the matching rules are the view's (or grouping's) own
   properties besides "template" ({source}'s properties are copied onto the element it is
   applied to, not rules): "elementType" (a comma-separated list of
@@ -272,6 +275,19 @@
          'AssociationRelationship', 'CompositionRelationship', 'FlowRelationship', 'InfluenceRelationship',
          'RealizationRelationship', 'ServingRelationship', 'SpecializationRelationship', 'TriggeringRelationship')"/>
 
+   <!-- Whether a template element's name is {source}, or {source="<application>"} (also with ' quotes, or none) -->
+   <xsl:function name="f:isSource" as="xs:boolean">
+      <xsl:param name="name"/>
+      <xsl:sequence select="matches(normalize-space(string($name)), '^\{source(\s*=\s*(&quot;[^&quot;]*&quot;|''[^'']*''|[^&quot;''}]*))?\}$')"/>
+   </xsl:function>
+
+   <!-- The application {source="<application>"} names (spaces collapsed), or '' -->
+   <xsl:function name="f:linkedApplication" as="xs:string">
+      <xsl:param name="name"/>
+      <xsl:variable name="n" select="normalize-space(string($name))"/>
+      <xsl:sequence select="if (f:isSource($n) and contains($n, '=')) then normalize-space(replace($n, '^\{source\s*=\s*[&quot;'']?(.*?)[&quot;'']?\}$', '$1')) else ''"/>
+   </xsl:function>
+
    <xsl:function name="f:gone" as="xs:string*">
       <xsl:param name="doc" as="document-node()"/>
       <xsl:param name="gone" as="xs:string*"/>
@@ -446,7 +462,9 @@
       </xsl:if>
       <!-- the elements drawn in it -->
       <xsl:variable name="drawn" select="for $id in distinct-values($root//child/@archimateElement) return $model//element[@id = $id]"/>
-      <xsl:variable name="sources" select="$drawn[normalize-space(@name) = '{source}']"/>
+      <!-- {source}, or {source="CRM"}: the source, linked to the application component CRM -->
+      <xsl:variable name="sources" select="$drawn[f:isSource(@name)]"/>
+      <xsl:variable name="application" select="f:linkedApplication(($sources/@name)[1])"/>
       <!-- the targets: {target}, or {target1}, {target2}... (a technical pattern with several targets) -->
       <xsl:variable name="targets" select="$drawn[matches(normalize-space(@name), '^\{target([1-9][0-9]*)?\}$')]"/>
       <xsl:variable name="templates" select="$owner/property[lower-case(normalize-space(@key)) = 'template']"/>
@@ -566,6 +584,9 @@
                <xsl:if test="$scope != ''">
                   <xsl:attribute name="scope" select="$scope"/>
                </xsl:if>
+               <xsl:if test="$application != ''">
+                  <xsl:attribute name="application" select="$application"/>
+               </xsl:if>
                <xsl:if test="exists($relationshipTypes)">
                   <xsl:attribute name="relationships" select="string-join(distinct-values($relationshipTypes), ' ')"/>
                </xsl:if>
@@ -652,6 +673,9 @@
                   types="{string-join(distinct-values(if (exists($types)) then $types else $sourceType), ' ')}">
                <xsl:if test="$scope != ''">
                   <xsl:attribute name="scope" select="$scope"/>
+               </xsl:if>
+               <xsl:if test="$application != ''">
+                  <xsl:attribute name="application" select="$application"/>
                </xsl:if>
                <xsl:for-each select="$match">
                   <match key="{normalize-space(@key)}" value="{normalize-space(@value)}"/>

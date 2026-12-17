@@ -1,0 +1,5 @@
+{
+  "path": "api/catalog/entities/by-query?filter=kind={kind},spec.type={componentType},metadata.name={name}",
+  "kind": "component",
+  "componentType": "service"
+}

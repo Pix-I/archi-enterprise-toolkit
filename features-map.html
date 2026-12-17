@@ -177,6 +177,8 @@ const GROUPS = [
     { n: "Apply pattern", d: "Draws a technical pattern for the selected relationships on the technological view.", w: "Right-click › Archi Toolbox › Apply pattern › (pattern)", c: "patterns model", doc: "patterns.md", e: "rclick" },
     { n: "Technical patterns… / Technology stacks…", d: "Lists templates with preview and documentation; Import source element, Import template, Apply template.", w: "Archi Toolbox menu", c: "patterns model", doc: "patterns.md", e: "menubar" },
     { n: "Suggest application patterns…", d: "Ranks application patterns for services by meaning; Accept links the service, or draws the pattern.", w: "Right-click › Archi Toolbox; Archi Toolbox menu", c: "model/pattern-suggestions/*.txt", doc: "pattern-suggestions.md", e: "rclick" },
+    { n: "Find my application…", d: "Ranks the applications of the CSV by meaning against what you type; Look up in Backstage, Linked patterns….", w: "Archi Toolbox menu", c: "model/applications.csv, model/find-my-application.json", doc: "find-my-application.md", e: "menubar" },
+    { n: "Linked patterns…", d: "The patterns and stacks whose source is {source=\"<application>\"}; Apply pattern draws one on the active view, asking the targets.", w: "Right-click an application component", c: "patterns model", doc: "find-my-application.md", e: "rtop" },
     { n: "Safe applying", d: "Warns before changing an element's technology-stack; colours the source and target figures.", w: "Automatic, when a template is applied", e: "auto" },
   ]},
   { id: "authoring", type: "model", name: "Template project", blurb: "Draw and maintain the patterns model (patterns.archimate).", features: [
@@ -207,6 +209,7 @@ const GROUPS = [
   ]},
   { id: "backstage", type: "connectors", name: "Backstage", blurb: "Read the Backstage software catalog (GET only).", features: [
     { n: "Backstage catalog…", d: "Searches Components and APIs, previews them, imports the ticked ones with their links.", w: "Archi Toolbox menu", c: "connectors/repository-connector.json", e: "menubar" },
+    { n: "Look up in Backstage", d: "Calls Backstage for an application found by Find my application and shows its answer: entities, details, raw JSON; Open or Import.", w: "Find my application window", c: "connectors/application-lookup.json", doc: "find-my-application.md", e: "menubar" },
     { n: "Load from Backstage", d: "Refreshes the selected components and interfaces and brings in what they link to.", w: "Right-click › Backstage", c: "connectors/repository-connector.json", e: "rtop" },
     { n: "Open in Backstage", d: "Opens an element's catalog page in the browser.", w: "Right-click › Backstage", e: "rtop" },
     { n: "Lifecycle to status", d: "Maps an API's lifecycle to a Status on import, with its status note.", w: "sourceConfig.lifecycleStatus", c: "connectors/repository-connector.json", e: "auto" },

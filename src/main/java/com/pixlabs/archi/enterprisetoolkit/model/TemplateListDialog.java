@@ -278,7 +278,7 @@ final class TemplateListDialog extends Dialog {
     }
 
     /** The documentation of the template's view in the patterns model (for a grouping, of the view holding it). */
-    private static String documentationOf(Row row) {
+    static String documentationOf(Row row) {
         IDiagramModelContainer root = row.root();
         IDiagramModel diagram = root instanceof IDiagramModel whole ? whole
                 : root instanceof IDiagramModelObject figure ? figure.getDiagramModel() : null;

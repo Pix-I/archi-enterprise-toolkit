@@ -74,7 +74,7 @@ final class TemplateProperties {
                 for(var inside = figure.eAllContents(); inside.hasNext();) {
                     if(inside.next() instanceof IDiagramModelArchimateObject child && child.getArchimateElement() != null) {
                         String name = String.valueOf(child.getArchimateElement().getName()).strip();
-                        if(name.equals("{source}")) {
+                        if(TemplateViews.isSourceName(name)) {
                             sources.add(child.getArchimateElement());
                             sourceType = sourceType == null ? child.getArchimateElement().eClass() : sourceType;
                         }

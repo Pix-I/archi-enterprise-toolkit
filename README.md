@@ -786,3 +786,28 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   patterns on the relationships left; Apply pattern and Technical patterns... handle them too. A pattern or
   technology stack can draw `{source}` several times, each figure with its own label: the source's figure is used
   for the first, a new figure of the source is drawn for each other. See `patterns.md`.
+* Applications CSV (model): a CSV of the organisation's applications, `config/model/applications.csv` (or any file with
+  `-Dapplications.file=<path>`), is built into the plugin. It needs a `name` and a `definition` column, and can have a
+  `backstage` reference (e.g. `component:default/crm`) and any other column. `config/model/find-my-application.json`
+  names the columns and sets the separator (`,`, `;`, tab or auto), how many applications are listed and the lowest
+  score. The build stops without a name or definition column, and warns about rows with no name or a repeated name.
+  See `find-my-application.md`.
+* Find my application (model): Archi Toolbox (menu bar) > Find my application... ranks the CSV's applications by how
+  close their name and definition are in meaning to what you type, as you type. It uses the matching of Suggest
+  application patterns (stemming, synonym and stop-word lists, TF-IDF), with a score from 0 to 1, the matched terms,
+  and whether the model has the application. The selected one shows its definition and other columns. See
+  `find-my-application.md`.
+* Look up in Backstage (connectors): in Find my application, Look up in Backstage calls the Backstage of the
+  repository connector for the selected application and shows its answer: the address called, the HTTP status, the
+  entities found (name, title, kind, type, lifecycle, owner, system; description, tags, APIs and page of the selected
+  one) and the raw JSON. Open in Backstage opens its page, and Import into model brings it into the active view's
+  model. Where to look is set in `config/connectors/application-lookup.json`: the `path` after the Backstage's URL
+  (placeholders `{kind}`, `{componentType}`, `{name}`, `{title}`, `{namespace}`), the `kind` (component) and the
+  `componentType` (the Component's `spec.type`, e.g. service). An application with a `backstage` reference in the CSV
+  is read by that reference. Read only. See `find-my-application.md`.
+* Linked patterns (model): a technical pattern or technology stack whose source is named `{source="CRM"}` (or
+  `{source='CRM'}`, `{source=CRM}`) is linked to the application component CRM, and is still the source everywhere.
+  Right-click an application component > Linked patterns... (also from Find my application) lists the patterns and
+  stacks linked to it, with a preview and documentation. Apply pattern draws the selected one on the active view with
+  the application as `{source}`. It first asks for each target, offering the elements the application is already
+  related to and creating the ones you type. One undo step. See `find-my-application.md`.

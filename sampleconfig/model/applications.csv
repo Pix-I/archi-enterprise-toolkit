@@ -1,0 +1,15 @@
+name,definition,backstage,owner
+CRM,"Keeps the customers, their contacts and the history of what was sold to them; sales teams follow their leads and opportunities.",component:default/crm,Sales IT
+Customer Portal,"The web site where customers sign in to see their contracts, invoices and requests, and update their details.",,Digital
+Contract Manager,"Drafts, approves and stores customer and supplier contracts, with electronic signature and renewal reminders.",,Legal IT
+Billing,"Calculates what each customer owes, issues invoices and credit notes, and sends them by mail or e-mail.",,Finance IT
+Payments Hub,"Takes card and bank transfer payments, matches them against invoices and handles refunds.",,Finance IT
+Document Archive,"Keeps signed documents and records for the legal retention period, read only, and deletes them at the end of it.",,Records
+HR Portal,"Employees request leave, see their payslips and update their personal details; managers approve requests.",,HR IT
+Payroll,"Computes salaries, taxes and social contributions every month and pays the employees.",,HR IT
+Data Warehouse,"Gathers data from the other applications every night for reporting, dashboards and analysis.",,Data
+Identity Provider,"Signs users in once for every application (single sign-on) and manages their accounts, groups and access rights.",,Security
+Notification Service,"Sends e-mails, text messages and push notifications to customers and employees on behalf of other applications.",,Platform
+Inventory,"Tracks the stock of each product in each warehouse, with goods received, moved and shipped.",,Logistics IT
+Order Management,"Takes customer orders from every channel, checks stock and prices, and follows each order until delivery.",,Sales IT
+Service Desk,"Records incidents and requests raised by users, assigns them to support teams and follows them until they are solved.",,IT Operations
