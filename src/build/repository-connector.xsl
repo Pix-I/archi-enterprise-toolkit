@@ -61,7 +61,7 @@
   is the element property that ties an element to its catalog entity, e.g.
   catalogRef = component:default/crm. "lifecycleStatus" (optional) gives the status an
   imported API gets from its lifecycle, e.g. { "candidate": "New" }: each status must be one
-  of model/status.json's; lifecycles ignore case, spaces, - and _. Written as
+  of model/set-values/status.json's; lifecycles ignore case, spaces, - and _. Written as
   <catalog catalogPath refProperty><status lifecycle value/>...</catalog>.
   Keys are in camelCase; header names too (authorization, accept, contentType are sent as
   Authorization, Accept, Content-Type).
@@ -86,7 +86,7 @@
    <xsl:include href="archi-elements.xsl"/>
 
    <xsl:param name="connector" as="xs:string" required="yes"/>
-   <!-- config/model/status.json (a URL): the statuses lifecycleStatus may give -->
+   <!-- config/model/set-values/status.json (a URL): the statuses lifecycleStatus may give -->
    <xsl:param name="statusFile" as="xs:string" required="yes"/>
 
    <xsl:variable name="types" select="($allElements, 'Grouping', 'Junction')"/>
@@ -138,7 +138,7 @@
                <xsl:variable name="value" select="$lifecycleStatus(current())"/>
                <xsl:variable name="status" select="$statuses[$value instance of xs:string and lower-case(.) = lower-case(normalize-space($value))][1]"/>
                <xsl:if test="$lifecycle = '' or empty($status)">
-                  <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sourceConfig "lifecycleStatus" "<xsl:value-of select="."/>" must give one of the statuses of model/status.json (<xsl:value-of select="$statuses" separator=", "/>), not "<xsl:value-of select="$value"/>".</xsl:with-param></xsl:call-template>
+                  <xsl:call-template name="config-error"><xsl:with-param name="text">repository-connector.json: sourceConfig "lifecycleStatus" "<xsl:value-of select="."/>" must give one of the statuses of model/set-values/status.json (<xsl:value-of select="$statuses" separator=", "/>), not "<xsl:value-of select="$value"/>".</xsl:with-param></xsl:call-template>
                </xsl:if>
                <status lifecycle="{$lifecycle}" value="{$status}"/>
             </xsl:for-each>

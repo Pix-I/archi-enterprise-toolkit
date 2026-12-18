@@ -832,3 +832,17 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `features-map.html`, `pattern-sync.html`) are now in `docs/`, where the "See ..." references above point. The
   plugin's XML reading, property lookups and model-matching keys are shared helpers (`Xml`, `PropertyValues`,
   `DuplicateNames.key`) instead of a copy in each class. Nothing changes in Archi.
+* Clean technical properties (model): right-click elements, relationships, views or folders > Archi Toolbox > Clean
+  technical properties... removes the properties the technical setup leaves on the model, listed in
+  `config/model/properties/clean-technical-properties.json` (read when the plugin is built). Each entry has a
+  `propertyName`, an optional `value` (only that value is removed), `on` (any of `elements`, `relationships` and
+  `views`; all three when left out) and optional `elementTypes`. The sample removes Generate's `Applied patterns` and
+  `Applied technology stacks` on views and `derived` = `true` on relationships. A view also cleans what is drawn on
+  it, a folder everything in it. It lists what will be removed and asks first; one undo step
+* Grouped configuration: the files of `config/model/` are now in folders: `patterns/` (patterns.json, the patterns
+  model, pattern-request-templates/, pattern-suggestions/), `applications/` (applications.csv,
+  find-my-application.json), `properties/` (defaultProperties, incompatible-properties, property-propagation,
+  find-my-properties, clean-technical-properties), `set-values/` (status, vital, access-channel), `views/`
+  (diagram-types, frameworks, generate/) and `folders/` (folder-structures, init-folder); `useful-links.json` moved
+  to `config/connectors/`. The build moves the files of a `config/` in the old layout to their new place (keeping
+  them as they are) and warns about a file found at both places

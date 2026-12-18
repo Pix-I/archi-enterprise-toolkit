@@ -20,10 +20,10 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
- * The "Set status" menu's configuration (config/model/status.json, built into
+ * The "Set status" menu's configuration (config/model/set-values/status.json, built into
  * status.xml): the property it sets, its allowed values and, optionally, the element
  * and relationship types it applies to (every element and relationship when none are given).
- * The "Set access channel" menu has the same configuration (config/model/access-channel.json,
+ * The "Set access channel" menu has the same configuration (config/model/set-values/access-channel.json,
  * built into access-channel.xml): see {@link #accessChannel()}.
  */
 public final class StatusProperty {

@@ -42,7 +42,7 @@
    <!-- The old rules folder (a URL ending in /) and its file names, separated by "/" -->
    <xsl:param name="rulesDir" as="xs:string" required="yes"/>
    <xsl:param name="rulesFiles" as="xs:string" required="yes"/>
-   <!-- config/model/patterns.json (a URL): names the patterns model -->
+   <!-- config/model/patterns/patterns.json (a URL): names the patterns model -->
    <xsl:param name="config" as="xs:string" required="yes"/>
    <xsl:param name="diagramTypesFile" as="xs:string" required="yes"/>
    <!-- src/archi/relationships.xml and its key letters: which relationships ArchiMate allows -->

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/incompatible-properties.json ($incompatible, a URL) into
+  Turns config/model/properties/incompatible-properties.json ($incompatible, a URL) into
   incompatible-properties.xml, which the plugin reads at runtime:
 
     <incompatibleProperties>

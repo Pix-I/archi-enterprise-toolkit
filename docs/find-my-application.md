@@ -10,7 +10,7 @@ and stop-word lists, TF-IDF and cosine similarity. Nothing in the model is chang
 
 The applications are a CSV file:
 
-* `config/model/applications.csv` by default (a sample is in `sampleconfig/model/`);
+* `config/model/applications/applications.csv` by default (a sample is in `sampleconfig/model/`);
 * or any CSV, with `mvn package -Dapplications.file=<path to the CSV>`.
 
 Its first line names the columns:
@@ -36,7 +36,7 @@ shown with the application. Values can be quoted (`"..."`, with `""` for a quote
 separator or line breaks. A UTF-8 file saved by Excel (`;` as separator, with a byte order mark)
 works as it is.
 
-`config/model/find-my-application.json` says which column holds what, and how the CSV is read:
+`config/model/applications/find-my-application.json` says which column holds what, and how the CSV is read:
 
 ```json
 {

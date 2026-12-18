@@ -9,7 +9,7 @@ The menu item only shows for elements and relationships that have questions.
 
 ## The file
 
-`config/model/find-my-properties.json` is an array of **questionnaires**:
+`config/model/properties/find-my-properties.json` is an array of **questionnaires**:
 
 ```json
 [

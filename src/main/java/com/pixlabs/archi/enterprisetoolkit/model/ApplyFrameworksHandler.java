@@ -34,7 +34,7 @@ public class ApplyFrameworksHandler extends AbstractHandler {
             return null;
         }
         if(frameworks.isEmpty()) {
-            MessageDialog.openInformation(shell, "Apply frameworks", "No frameworks are configured (config/model/frameworks.json).");
+            MessageDialog.openInformation(shell, "Apply frameworks", "No frameworks are configured (config/model/views/frameworks.json).");
             return null;
         }
 

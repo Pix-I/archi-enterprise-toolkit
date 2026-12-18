@@ -28,7 +28,7 @@ technology stacks when it builds the technical view (see
 
 ## The patterns model
 
-The patterns are drawn in an ordinary Archi model. `config/model/patterns.json` names it:
+The patterns are drawn in an ordinary Archi model. `config/model/patterns/patterns.json` names it:
 
 ```json
 {
@@ -40,7 +40,7 @@ The path is relative to `config/model/` (an absolute path also works). The model
 into the plugin when it is built, so rebuild and reinstall the plugin after changing it, or
 publish it on the patterns repository's release branch so every Archi gets it without a new
 plugin (see [Sync patterns](#sync-patterns)).
-The sample is `sampleconfig/model/patterns.archimate`: open it in Archi to see how a
+The sample is `sampleconfig/model/patterns/patterns.archimate`: open it in Archi to see how a
 pattern is drawn.
 
 If the model has an unresolved reference (something pointing to an id the model doesn't
@@ -293,7 +293,7 @@ Right-click the view (or several request views at once) > **Submit pattern reque
 
 1. **Describe each request.** The Markdown editor opens on each request in turn (Next, then Save
    and continue for the last one), with a description to fill in: the kind's template of
-   `config/model/pattern-request-templates/` (`technical-pattern.md`, `application-pattern.md`,
+   `config/model/patterns/pattern-request-templates/` (`technical-pattern.md`, `application-pattern.md`,
    `technology-stack.md`), where `{name}`, `{kind}`, `{requestedBy}`, `{requested}` and
    `{description}` (the view's documentation so far) are filled in. One description per pattern
    or technology stack. It is saved as the view's documentation (one undo step), so a second
@@ -648,7 +648,7 @@ the view. Prettify diagram is a step of its own.
 ## View templates
 
 A view template (`template` = `view`) also has a `diagramType` property: one of the
-diagram types of `config/model/diagram-types.json` (see `generate.md`). There is at most
+diagram types of `config/model/views/diagram-types.json` (see `generate.md`). There is at most
 one per diagram type. It is drawn as the view should start: e.g. the Internet, the DMZ and
 the LAN side by side, a legend note, groups for the layers.
 

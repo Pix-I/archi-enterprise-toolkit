@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/diagram-types.json ($diagramTypesFile, a URL) into diagram-types.xml,
+  Turns config/model/views/diagram-types.json ($diagramTypesFile, a URL) into diagram-types.xml,
   which the plugin reads at runtime (Archi Toolbox > Generate):
 
     <diagramTypes>

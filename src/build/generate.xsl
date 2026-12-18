@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns the files of config/model/generate/ ($generateDir, a URL, and $generateFiles,
+  Turns the files of config/model/views/generate/ ($generateDir, a URL, and $generateFiles,
   their names separated by "/") into generate.xml, which the plugin reads at runtime
   (Archi Toolbox > Generate):
 
@@ -75,7 +75,7 @@
   written <add whenTypes whenKey whenValue type name><property key value/>
   <link types relationship name/><trigger types relationship linkedTo><property key value/></trigger></add>.
   "applyTechnologyStacks" (optional, true or false): the technology stack templates of the
-  patterns model (config/model/patterns.json) are applied to the elements of the new view
+  patterns model (config/model/patterns/patterns.json) are applied to the elements of the new view
   they fit, written stacks="true".
   "applyPatterns" (optional, true or false): after the technology stacks, the patterns of the
   patterns model that have matching rules (connectionType, source.<property>,

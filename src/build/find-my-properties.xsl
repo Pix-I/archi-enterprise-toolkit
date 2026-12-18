@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/find-my-properties.json ($questions, a URL) into find-my-properties.xml,
+  Turns config/model/properties/find-my-properties.json ($questions, a URL) into find-my-properties.xml,
   which the plugin reads at runtime (right-click > Find my properties...):
 
     <questionnaires>

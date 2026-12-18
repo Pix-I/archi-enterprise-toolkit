@@ -18,7 +18,7 @@ import com.pixlabs.archi.enterprisetoolkit.model.PropertyPropagation.Propagation
 
 /**
  * Archi Toolbox > Propagate properties, on elements, views or folders: passes the
- * properties of config/model/property-propagation.json from the selected elements down the
+ * properties of config/model/properties/property-propagation.json from the selected elements down the
  * chain of connected elements (see {@link PropertyPropagation}). A summary lists every
  * change first; they are made in one step that Edit > Undo reverts.
  */
@@ -39,7 +39,7 @@ public class PropagatePropertiesHandler extends AbstractHandler {
             return null;
         }
         if(propagations.isEmpty()) {
-            MessageDialog.openInformation(shell, TITLE, "No properties to propagate: add them to config/model/property-propagation.json.");
+            MessageDialog.openInformation(shell, TITLE, "No properties to propagate: add them to config/model/properties/property-propagation.json.");
             return null;
         }
         Set<IArchimateElement> elements = SyncHandler.elements(HandlerUtil.getCurrentSelection(event));

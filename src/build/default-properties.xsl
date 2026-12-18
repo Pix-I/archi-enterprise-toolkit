@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/defaultProperties.json ($defaults, a URL) into
+  Turns config/model/properties/defaultProperties.json ($defaults, a URL) into
   default-properties.xml, which the plugin reads at runtime:
 
     <defaultProperties>

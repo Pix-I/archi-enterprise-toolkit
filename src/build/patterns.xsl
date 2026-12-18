@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/patterns.json ($config, a URL) into patterns.xml, which the plugin
+  Turns config/model/patterns/patterns.json ($config, a URL) into patterns.xml, which the plugin
   reads at runtime, and copies the patterns model it names into the jar as
   patterns.archimate ($out, the URL of that copy):
 
@@ -96,7 +96,7 @@
       </xsl:variable>
       <xsl:if test="not($json instance of map(*)) or not($json?('archimate.model') instance of xs:string)
                     or normalize-space($json?('archimate.model')) = ''">
-         <xsl:call-template name="config-error"><xsl:with-param name="text">patterns.json: the file must be an object with "archimate.model": the patterns model (.archimate), relative to config/model/.</xsl:with-param></xsl:call-template>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">patterns.json: the file must be an object with "archimate.model": the patterns model (.archimate), relative to config/model/patterns/.</xsl:with-param></xsl:call-template>
       </xsl:if>
 
       <xsl:variable name="file" select="normalize-space($json?('archimate.model'))"/>
@@ -106,7 +106,7 @@
       <xsl:variable name="relative" select="string-join(for $i in 1 to count($parts) return
             if ($i = 1 and matches($parts[1], '^[A-Za-z]:$')) then $parts[1] else encode-for-uri($parts[$i]), '/')"/>
       <xsl:variable name="url" select="if (matches($file, '^(/|[A-Za-z]:[\\/])')) then 'file:' || (if (starts-with($file, '/')) then '' else '/') || $relative else resolve-uri($relative, $config)"/>
-      <xsl:variable name="label" select="'model/' || $file"/>
+      <xsl:variable name="label" select="'model/patterns/' || $file"/>
 
       <!-- a file that can't be read as XML: missing, or not plain XML (Archi saves a model holding
            images as a compressed archive). The folder's listing tells which, without parsing it. -->

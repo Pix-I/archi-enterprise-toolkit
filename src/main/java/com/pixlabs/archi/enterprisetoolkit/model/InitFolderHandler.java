@@ -11,7 +11,7 @@ import com.pixlabs.archi.enterprisetoolkit.model.FolderStructures.Structure;
 
 /**
  * "Init folder" in the Archi Toolbox submenu of the model tree: creates the folders of
- * config/model/init-folder.json inside each selected folder, keeping and filling in
+ * config/model/folders/init-folder.json inside each selected folder, keeping and filling in
  * folders already there, as one step that Edit > Undo reverts (as Init folder structure).
  */
 public class InitFolderHandler extends AbstractHandler {
@@ -31,7 +31,7 @@ public class InitFolderHandler extends AbstractHandler {
             return null;
         }
         if(structure == null || structure.folders().isEmpty()) {
-            MessageDialog.openInformation(shell, TITLE, "No folders are configured: add them to config/model/init-folder.json.");
+            MessageDialog.openInformation(shell, TITLE, "No folders are configured: add them to config/model/folders/init-folder.json.");
             return null;
         }
         InitFolderStructureHandler.apply(event, shell, TITLE, structure, TITLE);

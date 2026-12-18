@@ -27,7 +27,7 @@ import com.pixlabs.archi.enterprisetoolkit.connectors.SyncHandler;
 /**
  * "Check properties" in the Archi Toolbox submenu: lists the selected elements
  * (or the elements on a view or in a folder) that have a combination of properties
- * listed in config/model/incompatible-properties.json (see {@link IncompatibleProperties}).
+ * listed in config/model/properties/incompatible-properties.json (see {@link IncompatibleProperties}).
  * The model is not changed.
  */
 public class CheckPropertiesHandler extends AbstractHandler {
@@ -46,7 +46,7 @@ public class CheckPropertiesHandler extends AbstractHandler {
             return null;
         }
         if(incompatible.isEmpty()) {
-            MessageDialog.openInformation(shell, "Check properties", "No incompatible properties are configured (config/model/incompatible-properties.json).");
+            MessageDialog.openInformation(shell, "Check properties", "No incompatible properties are configured (config/model/properties/incompatible-properties.json).");
             return null;
         }
 

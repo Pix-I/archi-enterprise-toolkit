@@ -15,13 +15,13 @@ import com.archimatetool.model.IArchimateModel;
 import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
- * Find my application: the applications of the CSV (config/model/applications.csv, or the file
- * given with -Dapplications.file, read with config/model/find-my-application.json into
+ * Find my application: the applications of the CSV (config/model/applications/applications.csv, or the file
+ * given with -Dapplications.file, read with config/model/applications/find-my-application.json into
  * applications.xml), ranked by how close their names and descriptions are in meaning to what
  * the user types. applications.xml is published with the patterns (next to rules.json), so
  * Sync patterns brings the latest one ({@link PatternFiles}); else the plugin's own is used. The matching is Suggest
  * application patterns' ({@link PatternMatcher}: stemming, the synonym and stop-word lists of
- * config/model/pattern-suggestions/, TF-IDF and cosine similarity).
+ * config/model/patterns/pattern-suggestions/, TF-IDF and cosine similarity).
  */
 final class FindMyApplication {
 

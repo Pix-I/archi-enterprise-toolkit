@@ -38,7 +38,7 @@ import com.pixlabs.archi.enterprisetoolkit.Xml;
  * the element is resized.
  * <p>
  * The property name, allowed element types and values come from
- * config/model/vital.json, which the build turns into /vital.xml inside this bundle.
+ * config/model/set-values/vital.json, which the build turns into /vital.xml inside this bundle.
  */
 public final class Vital {
 

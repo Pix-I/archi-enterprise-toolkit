@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/property-propagation.json ($propagations, a URL) into
+  Turns config/model/properties/property-propagation.json ($propagations, a URL) into
   property-propagation.xml, which the plugin reads at runtime (Archi Toolbox > Propagate
   properties):
 

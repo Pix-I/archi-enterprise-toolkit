@@ -20,7 +20,7 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
- * The questionnaires of config/model/find-my-properties.json (built into
+ * The questionnaires of config/model/properties/find-my-properties.json (built into
  * /find-my-properties.xml), for right-click > Find my properties... on elements and
  * relationships: questions whose answers set properties (see {@link FindPropertiesDialog}).
  */

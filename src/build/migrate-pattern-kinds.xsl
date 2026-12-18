@@ -3,7 +3,7 @@
   Patterns are technical patterns or application patterns since 1.144.0: every template that
   was "pattern" before is a technical pattern. Run at every build (pom.xml, execution
   migrate-pattern-kinds), before the patterns are read: it finds the patterns model that
-  config/model/patterns.json ($config) names and writes, as its result,
+  config/model/patterns/patterns.json ($config) names and writes, as its result,
 
     model.path=<the model's file>
     legacy.patterns=<how many views, groupings and folders still have template = pattern>
@@ -24,7 +24,7 @@
    <xsl:include href="errors.xsl"/>
    <xsl:output method="text" encoding="UTF-8"/>
 
-   <!-- config/model/patterns.json (a URL): names the patterns model -->
+   <!-- config/model/patterns/patterns.json (a URL): names the patterns model -->
    <xsl:param name="config" as="xs:string" required="yes"/>
 
    <xsl:template match="/">

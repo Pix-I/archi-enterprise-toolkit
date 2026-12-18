@@ -18,7 +18,7 @@ import org.eclipse.ui.services.IServiceLocator;
 import com.pixlabs.archi.enterprisetoolkit.model.DiagramTypes.DiagramType;
 
 /**
- * The items of the Generate submenu: one per diagram type of config/model/diagram-types.json,
+ * The items of the Generate submenu: one per diagram type of config/model/views/diagram-types.json,
  * or, when a view with a diagramType property is selected or open, one per diagram type it
  * connects to.
  */
@@ -79,7 +79,7 @@ public class GenerateMenuItems extends CompoundContributionItem implements IWork
             CommandContributionItemParameter none = new CommandContributionItemParameter(locator,
                     COMMAND + ".none", COMMAND, CommandContributionItem.STYLE_PUSH);
             none.label = from != null ? "No diagram type is connected to " + from.replace("&", "&&")
-                    : "No diagram types in config/model/diagram-types.json";
+                    : "No diagram types in config/model/views/diagram-types.json";
             items.add(new CommandContributionItem(none));
         }
         return items.toArray(new IContributionItem[0]);

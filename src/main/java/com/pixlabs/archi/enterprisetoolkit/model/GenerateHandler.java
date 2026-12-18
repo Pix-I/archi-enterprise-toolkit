@@ -31,7 +31,7 @@ import com.pixlabs.archi.enterprisetoolkit.model.DiagramTypes.Generation;
 /**
  * Archi Toolbox > Generate > (diagram type): creates a view of that diagram type in a
  * folder the user chooses. When a view is selected (or open) and a rule of
- * config/model/generate/ generates the type from that view's type, the new view is built
+ * config/model/views/generate/ generates the type from that view's type, the new view is built
  * from it (see {@link ViewGenerator}), copying only the selected figures when some are
  * selected on the open view; otherwise it is empty. One undoable step.
  */
@@ -99,7 +99,7 @@ public class GenerateHandler extends AbstractHandler {
         DiagramType type = types.named(event.getParameter(DIAGRAM_TYPE_PARAMETER));
         if(type == null) {
             MessageDialog.openInformation(shell, TITLE, types.types().isEmpty()
-                    ? "No diagram types are configured: add them to config/model/diagram-types.json."
+                    ? "No diagram types are configured: add them to config/model/views/diagram-types.json."
                     : "Choose a diagram type in the Generate menu.");
             return null;
         }

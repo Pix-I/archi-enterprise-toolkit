@@ -43,7 +43,7 @@ import com.pixlabs.archi.enterprisetoolkit.Xml;
  * (patternRequest = when, requestedBy), the starting content of such a template and short notes
  * saying what to fill in. Submit pattern request (right-click one or more request views) asks a
  * Markdown description of each one (from the kind's template of
- * config/model/pattern-request-templates/, kept as the view's documentation) and pushes them
+ * config/model/patterns/pattern-request-templates/, kept as the view's documentation) and pushes them
  * together to a new branch of the git repository of config/connectors/pattern-requests.json, each
  * in its own folder with its .archimate file, its description (.md) and a request.json; Ongoing
  * requests lists the requests of those branches.
@@ -307,7 +307,7 @@ public final class PatternRequests {
                 .replace("{description}", description);
     }
 
-    /** The kind's template (config/model/pattern-request-templates/&lt;kind&gt;.md, built into the plugin), or a plain one. */
+    /** The kind's template (config/model/patterns/pattern-request-templates/&lt;kind&gt;.md, built into the plugin), or a plain one. */
     static String template(String kind) {
         try(InputStream in = PatternRequests.class.getResourceAsStream(TEMPLATES + kind + ".md")) {
             if(in != null) {

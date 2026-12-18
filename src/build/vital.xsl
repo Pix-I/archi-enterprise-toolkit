@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/vital.json ($vital, a URL) into vital.xml, which the plugin
+  Turns config/model/set-values/vital.json ($vital, a URL) into vital.xml, which the plugin
   reads at runtime:
 
     <vital propertyName="Vital">

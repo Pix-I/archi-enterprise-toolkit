@@ -21,7 +21,7 @@ import com.archimatetool.model.util.ArchimateResourceFactory;
 import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
- * The templates of config/model/patterns.json: technical patterns (template =
+ * The templates of config/model/patterns/patterns.json: technical patterns (template =
  * technical-pattern), application patterns, technology stacks and view templates of the
  * patterns model ("archimate.model"), each named after its view or grouping. The build checks the model and
  * puts it in the jar as patterns.archimate, with the list of patterns in patterns.xml. Sync patterns
@@ -380,7 +380,7 @@ public final class Patterns {
                 if(in == null) {
                     throw new IllegalStateException(PatternFiles.source() != null
                             ? "The patterns model is missing from the patterns downloaded from the release branch: run Sync patterns again, or ask the patterns team to publish patterns.archimate."
-                            : "The patterns model is missing from the plugin: check config/model/patterns.json and rebuild."
+                            : "The patterns model is missing from the plugin: check config/model/patterns/patterns.json and rebuild."
                             + " If the build warned that it can't read the patterns model, run Archi Toolbox > Remove images from project... on it, save it and rebuild.");
                 }
                 model = load(in);

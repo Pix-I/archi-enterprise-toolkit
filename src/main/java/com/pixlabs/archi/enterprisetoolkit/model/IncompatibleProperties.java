@@ -14,7 +14,7 @@ import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
  * Property combinations that must not occur together on one element, built from
- * config/model/incompatible-properties.json (turned into /incompatible-properties.xml
+ * config/model/properties/incompatible-properties.json (turned into /incompatible-properties.xml
  * inside this bundle by the build).
  * <p>
  * A combination applies to its element types and is broken when the element has

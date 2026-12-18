@@ -2,7 +2,7 @@ package com.pixlabs.archi.enterprisetoolkit.model;
 
 /**
  * Access channels with a specification: everything after the first "." of an access
- * channel value (config/model/access-channel.json's propertyName) specifies it, e.g.
+ * channel value (config/model/set-values/access-channel.json's propertyName) specifies it, e.g.
  * customer.app and customer.web are the channel customer. The specification only counts
  * when it is asked for: a rule asking for "customer" matches customer, customer.app and
  * customer.web; a rule asking for "customer.app" matches only customer.app. Other

@@ -49,7 +49,7 @@ public class CreateTemplateViewHandler extends AbstractHandler {
         if(TemplateViews.VIEW.equals(kind)) {
             String type = event.getParameter(TYPE_PARAMETER);
             if(type == null || type.isBlank()) {
-                MessageDialog.openInformation(shell, TITLE, "There are no diagram types in config/model/diagram-types.json.");
+                MessageDialog.openInformation(shell, TITLE, "There are no diagram types in config/model/views/diagram-types.json.");
                 return null;
             }
             var existing = TemplateViews.viewTemplateOf(model, type);

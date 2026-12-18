@@ -1,7 +1,7 @@
 # Validation rules
 
 The validation rules are **drawn in Archi**, in the patterns model (the "pattern project",
-`config/model/patterns.archimate`, see [patterns.md](patterns.md)). Each rule is a view (or
+`config/model/patterns/patterns.archimate`, see [patterns.md](patterns.md)). Each rule is a view (or
 a grouping) that shows what breaks the rule: for example a business process with a red
 Serving relationship to a node, for "The business layer doesn't connect directly to the
 technology layer".
@@ -101,7 +101,7 @@ draws a business process serving a node, with `elementType` = `$BusinessElements
 |---|---|---|
 | `template` | | `rule`: this view or grouping is a validation rule. |
 | `severity` | `error` | `error`, `warning` or `info`. Validate lists errors first. |
-| `diagramType` | every type | The diagram types the rule applies to, comma separated (names of `config/model/diagram-types.json`). Without it, the rule applies to every view. |
+| `diagramType` | every type | The diagram types the rule applies to, comma separated (names of `config/model/views/diagram-types.json`). Without it, the rule applies to every view. |
 | `active` | `true` | `false`: the rule is kept and listed (greyed out) in Validation rules..., but Validate doesn't check it. |
 | `link` | | A link to an outside source: `https://...`, or `label \| https://...`. Add the property once per link. Addresses written in the documentation become links too. |
 | `elementType`, `targetElementType`, `connectionType` | the drawn types | See [Covering more types](#covering-more-types). |
@@ -198,7 +198,7 @@ or the property's current value. You can change it before you confirm; Cancel ch
 nothing. The property is added when the element doesn't have it. With `both`, the source and
 the target both get the value, in one step.
 
-When `fix.key` is the status property of `config/model/status.json` (e.g. `Status`), the
+When `fix.key` is the status property of `config/model/set-values/status.json` (e.g. `Status`), the
 status notes follow, as with Set status: the elements' notes are replaced on every view.
 
 ### Change the relationship's type
@@ -285,7 +285,7 @@ same name get ` (2)`, ` (3)`...: rename them in Archi (Rule properties...).
 
 ## Diagram types file
 
-The diagram types are listed in `config/model/diagram-types.json`:
+The diagram types are listed in `config/model/views/diagram-types.json`:
 
 ```json
 {

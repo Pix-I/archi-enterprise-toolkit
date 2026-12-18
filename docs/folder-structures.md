@@ -5,7 +5,7 @@ the folders you right-click in the model tree, so every model is organised the s
 
 ## The file
 
-`config/model/folder-structures.json` is an array of structures. Each structure has a
+`config/model/folders/folder-structures.json` is an array of structures. Each structure has a
 `name`, shown in the menu, and its `folders`:
 
 ```json
@@ -56,7 +56,7 @@ were kept.
 ## Init folder
 
 Archi Toolbox > **Init folder** creates one fixed set of folders, without a submenu to
-choose from. It is defined in `config/model/init-folder.json`, a single structure:
+choose from. It is defined in `config/model/folders/init-folder.json`, a single structure:
 
 ```json
 {

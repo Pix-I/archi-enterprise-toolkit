@@ -28,6 +28,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.removeImages"
             name="%removeImages.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.cleanTechnicalProperties"
+            name="%cleanTechnicalProperties.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             name="%exportHtml.label"/>
       <command
@@ -45,7 +48,7 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.setDiagramType"
             name="%setDiagramType.label">
-         <!-- The diagram type: a name in config/model/diagram-types.json; absent clears it -->
+         <!-- The diagram type: a name in config/model/views/diagram-types.json; absent clears it -->
          <commandParameter
                id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.type"
                name="Diagram type"
@@ -59,7 +62,7 @@
                id="com.pixlabs.archi.enterprisetoolkit.createTemplateView.kind"
                name="Kind"
                optional="true"/>
-         <!-- For a view template: a name in config/model/diagram-types.json -->
+         <!-- For a view template: a name in config/model/views/diagram-types.json -->
          <commandParameter
                id="com.pixlabs.archi.enterprisetoolkit.createTemplateView.diagramType"
                name="Diagram type"
@@ -68,7 +71,7 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.generate"
             name="%generate.label">
-         <!-- The diagram type: a name in config/model/diagram-types.json -->
+         <!-- The diagram type: a name in config/model/views/diagram-types.json -->
          <commandParameter
                id="com.pixlabs.archi.enterprisetoolkit.generate.diagramType"
                name="Diagram type"
@@ -77,7 +80,7 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.applyPattern"
             name="%applyPattern.label">
-         <!-- The pattern: a view name in the patterns model (config/model/patterns.json) -->
+         <!-- The pattern: a view name in the patterns model (config/model/patterns/patterns.json) -->
          <commandParameter
                id="com.pixlabs.archi.enterprisetoolkit.applyPattern.pattern"
                name="Pattern"
@@ -242,7 +245,7 @@
       </command>
    </extension>
 
-   <!-- Model: "vitalApplicable" is true for elements of the types in config/model/vital.json -->
+   <!-- Model: "vitalApplicable" is true for elements of the types in config/model/set-values/vital.json -->
    <extension point="org.eclipse.core.expressions.propertyTesters">
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.vitalPropertyTester"
@@ -250,7 +253,7 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="vitalApplicable"
             class="com.pixlabs.archi.enterprisetoolkit.model.VitalPropertyTester"/>
-      <!-- Model: "statusApplicable" is true for elements Set status applies to (config/model/status.json) -->
+      <!-- Model: "statusApplicable" is true for elements Set status applies to (config/model/set-values/status.json) -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.statusPropertyTester"
             type="java.lang.Object"
@@ -276,7 +279,7 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="isView"
             class="com.pixlabs.archi.enterprisetoolkit.model.DiagramTypeViews"/>
-      <!-- Model: "hasQuestions" is true for elements and relationships with questions (config/model/find-my-properties.json) -->
+      <!-- Model: "hasQuestions" is true for elements and relationships with questions (config/model/properties/find-my-properties.json) -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.findPropertiesTester"
             type="java.lang.Object"
@@ -327,6 +330,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.removeImages"
             class="com.pixlabs.archi.enterprisetoolkit.model.RemoveImagesHandler"/>
+      <!-- Model: Clean technical properties (those of clean-technical-properties.json, on the selection) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.cleanTechnicalProperties"
+            class="com.pixlabs.archi.enterprisetoolkit.model.CleanTechnicalPropertiesHandler"/>
       <!-- Model: Template properties... (a grouping of the template project) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.templateProperties"
@@ -359,7 +366,7 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.ruleProperties"
             class="com.pixlabs.archi.enterprisetoolkit.model.RulePropertiesHandler"/>
-      <!-- Model: Set diagram type on views (config/model/diagram-types.json) -->
+      <!-- Model: Set diagram type on views (config/model/views/diagram-types.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setDiagramType"
             class="com.pixlabs.archi.enterprisetoolkit.model.SetDiagramTypeHandler"/>
@@ -367,23 +374,23 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.createTemplateView"
             class="com.pixlabs.archi.enterprisetoolkit.model.CreateTemplateViewHandler"/>
-      <!-- Model: Generate (config/model/diagram-types.json and config/model/generate/) -->
+      <!-- Model: Generate (config/model/views/diagram-types.json and config/model/views/generate/) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.generate"
             class="com.pixlabs.archi.enterprisetoolkit.model.GenerateHandler"/>
-      <!-- Model: Apply pattern (config/model/patterns.json) -->
+      <!-- Model: Apply pattern (config/model/patterns/patterns.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.applyPattern"
             class="com.pixlabs.archi.enterprisetoolkit.model.ApplyPatternHandler"/>
-      <!-- Model: Technology stack on an element: its technology-stack property (config/model/patterns.json templates) -->
+      <!-- Model: Technology stack on an element: its technology-stack property (config/model/patterns/patterns.json templates) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setTechnologyStack"
             class="com.pixlabs.archi.enterprisetoolkit.model.SetTechnologyStackHandler"/>
-      <!-- Model: Init folder (config/model/init-folder.json) -->
+      <!-- Model: Init folder (config/model/folders/init-folder.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.initFolder"
             class="com.pixlabs.archi.enterprisetoolkit.model.InitFolderHandler"/>
-      <!-- Model: Propagate properties (config/model/property-propagation.json) -->
+      <!-- Model: Propagate properties (config/model/properties/property-propagation.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
             class="com.pixlabs.archi.enterprisetoolkit.model.PropagatePropertiesHandler"/>
@@ -402,7 +409,7 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.technologyStacks"
             class="com.pixlabs.archi.enterprisetoolkit.model.TemplateListHandler"/>
-      <!-- Model: Find my properties (config/model/find-my-properties.json) -->
+      <!-- Model: Find my properties (config/model/properties/find-my-properties.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
             class="com.pixlabs.archi.enterprisetoolkit.model.FindPropertiesHandler">
@@ -415,15 +422,15 @@
             </with>
          </enabledWhen>
       </handler>
-      <!-- Model: Check properties (config/model/incompatible-properties.json) -->
+      <!-- Model: Check properties (config/model/properties/incompatible-properties.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
             class="com.pixlabs.archi.enterprisetoolkit.model.CheckPropertiesHandler"/>
-      <!-- Model: Suggest application patterns (application patterns of the patterns model, lists in config/model/pattern-suggestions/) -->
+      <!-- Model: Suggest application patterns (application patterns of the patterns model, lists in config/model/patterns/pattern-suggestions/) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
             class="com.pixlabs.archi.enterprisetoolkit.model.SuggestPatternsHandler"/>
-      <!-- Model: Find my application (the applications CSV built into the plugin, config/model/find-my-application.json) -->
+      <!-- Model: Find my application (the applications CSV built into the plugin, config/model/applications/find-my-application.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findApplication"
             class="com.pixlabs.archi.enterprisetoolkit.model.FindApplicationHandler"/>
@@ -465,7 +472,7 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.features"
             class="com.pixlabs.archi.enterprisetoolkit.PreferencesHandler"/>
-      <!-- Model: Apply frameworks (config/model/frameworks.json) -->
+      <!-- Model: Apply frameworks (config/model/views/frameworks.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
             class="com.pixlabs.archi.enterprisetoolkit.model.ApplyFrameworksHandler"/>
@@ -484,7 +491,7 @@
             </with>
          </enabledWhen>
       </handler>
-      <!-- Model: Set status (config/model/status.json) -->
+      <!-- Model: Set status (config/model/set-values/status.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setAccessChannel"
             class="com.pixlabs.archi.enterprisetoolkit.model.SetAccessChannelHandler"/>
@@ -508,7 +515,7 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setTemplate"
             class="com.pixlabs.archi.enterprisetoolkit.model.SetTemplateHandler"/>
-      <!-- Model: Set vital (config/model/vital.json) -->
+      <!-- Model: Set vital (config/model/set-values/vital.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setVital"
             class="com.pixlabs.archi.enterprisetoolkit.model.SetVitalHandler"/>
@@ -658,7 +665,7 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <!-- Items are generated at build time from config/useful-links.json -->
+            <!-- Items are generated at build time from config/connectors/useful-links.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.usefulLinks"
                   label="%usefulLinks.label">
@@ -870,7 +877,7 @@
                </and>
             </visibleWhen>
          </command>
-         <!-- Set diagram type: on views (config/model/diagram-types.json) -->
+         <!-- Set diagram type: on views (config/model/views/diagram-types.json) -->
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.tree"
                label="%setDiagramType.label">
@@ -946,7 +953,7 @@
                      id="com.pixlabs.archi.enterprisetoolkit.setStatus.tree.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.StatusMenuItems"/>
             </menu>
-            <!-- Set access channel, just under Set status: only for the element types in config/model/access-channel.json -->
+            <!-- Set access channel, just under Set status: only for the element types in config/model/set-values/access-channel.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.tree"
                   label="%setAccessChannel.label">
@@ -964,7 +971,7 @@
                      id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.tree.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.AccessChannelMenuItems"/>
             </menu>
-            <!-- Set vital: only for the element types in config/model/vital.json -->
+            <!-- Set vital: only for the element types in config/model/set-values/vital.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.setVital.tree"
                   label="%setVital.label">
@@ -982,7 +989,7 @@
                      id="com.pixlabs.archi.enterprisetoolkit.setVital.tree.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
             </menu>
-            <!-- Technology stack: the stacks that fit the selected element (config/model/patterns.json, access-channel included) -->
+            <!-- Technology stack: the stacks that fit the selected element (config/model/patterns/patterns.json, access-channel included) -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.technologyStack.tree"
                   label="%technologyStack.label">
@@ -1093,7 +1100,7 @@
                </and>
             </visibleWhen>
          </command>
-         <!-- Set diagram type: on views (config/model/diagram-types.json) -->
+         <!-- Set diagram type: on views (config/model/views/diagram-types.json) -->
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.diagram"
                label="%setDiagramType.label">
@@ -1169,7 +1176,7 @@
                      id="com.pixlabs.archi.enterprisetoolkit.setStatus.diagram.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.StatusMenuItems"/>
             </menu>
-            <!-- Set access channel, just under Set status: only for the element types in config/model/access-channel.json -->
+            <!-- Set access channel, just under Set status: only for the element types in config/model/set-values/access-channel.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.diagram"
                   label="%setAccessChannel.label">
@@ -1187,7 +1194,7 @@
                      id="com.pixlabs.archi.enterprisetoolkit.setAccessChannel.diagram.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.AccessChannelMenuItems"/>
             </menu>
-            <!-- Set vital: only for the element types in config/model/vital.json -->
+            <!-- Set vital: only for the element types in config/model/set-values/vital.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram"
                   label="%setVital.label">
@@ -1205,7 +1212,7 @@
                      id="com.pixlabs.archi.enterprisetoolkit.setVital.diagram.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.VitalMenuItems"/>
             </menu>
-            <!-- Technology stack: the stacks that fit the selected element (config/model/patterns.json, access-channel included) -->
+            <!-- Technology stack: the stacks that fit the selected element (config/model/patterns/patterns.json, access-channel included) -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.technologyStack.view"
                   label="%technologyStack.label">
@@ -1461,7 +1468,7 @@
                      id="com.pixlabs.archi.enterprisetoolkit.validate.diagram.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
             </menu>
-            <!-- Check properties: incompatible property combinations (config/model/incompatible-properties.json) -->
+            <!-- Check properties: incompatible property combinations (config/model/properties/incompatible-properties.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
                   label="%checkProperties.label"
@@ -1486,6 +1493,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeImages" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Clean technical properties: the properties of clean-technical-properties.json, on the selection, after asking -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.cleanTechnicalProperties"
+                  label="%cleanTechnicalProperties.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="cleanTechnicalProperties" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Request new pattern / technology stack: a view in the selected model asking for one, with notes -->
@@ -1550,7 +1566,7 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="statusNotes" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <!-- Apply frameworks: link elements to their framework's zone (config/model/frameworks.json) -->
+            <!-- Apply frameworks: link elements to their framework's zone (config/model/views/frameworks.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
                   label="%applyFrameworks.label"
@@ -1559,7 +1575,7 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <!-- Propagate properties: down the chain of connected elements (config/model/property-propagation.json) -->
+            <!-- Propagate properties: down the chain of connected elements (config/model/properties/property-propagation.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
                   label="%propagateProperties.label"
@@ -1568,7 +1584,7 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="propagateProperties" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <!-- Apply pattern: the selected relationships, drawn on the "technological view" (config/model/patterns.json) -->
+            <!-- Apply pattern: the selected relationships, drawn on the "technological view" (config/model/patterns/patterns.json) -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.applyPattern.diagram"
                   label="%applyPattern.label">
@@ -1726,7 +1742,7 @@
                      id="com.pixlabs.archi.enterprisetoolkit.validate.tree.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
             </menu>
-            <!-- Check properties: incompatible property combinations (config/model/incompatible-properties.json) -->
+            <!-- Check properties: incompatible property combinations (config/model/properties/incompatible-properties.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
                   label="%checkProperties.label"
@@ -1751,6 +1767,15 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeImages" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Clean technical properties: the properties of clean-technical-properties.json, on the selection, after asking -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.cleanTechnicalProperties"
+                  label="%cleanTechnicalProperties.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="cleanTechnicalProperties" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Request new pattern / technology stack: a view in the selected model asking for one, with notes -->
@@ -1849,7 +1874,7 @@
                   </and>
                </visibleWhen>
             </command>
-            <!-- Apply frameworks: link elements to their framework's zone (config/model/frameworks.json) -->
+            <!-- Apply frameworks: link elements to their framework's zone (config/model/views/frameworks.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
                   label="%applyFrameworks.label"
@@ -1858,7 +1883,7 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <!-- Propagate properties: down the chain of connected elements (config/model/property-propagation.json) -->
+            <!-- Propagate properties: down the chain of connected elements (config/model/properties/property-propagation.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
                   label="%propagateProperties.label"
@@ -1891,7 +1916,7 @@
       </menuContribution>
    </extension>
 
-   <!-- Model: adds default properties (config/model/defaultProperties.json) to new elements -->
+   <!-- Model: adds default properties (config/model/properties/defaultProperties.json) to new elements -->
    <extension point="org.eclipse.ui.startup">
       <startup class="com.pixlabs.archi.enterprisetoolkit.model.DefaultPropertiesStartup"/>
    </extension>

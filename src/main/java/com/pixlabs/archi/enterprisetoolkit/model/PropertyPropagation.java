@@ -23,7 +23,7 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
- * Propagate properties (config/model/property-propagation.json, built into
+ * Propagate properties (config/model/properties/property-propagation.json, built into
  * /property-propagation.xml): passes a property's values from the selected elements down
  * the chain of elements they are connected to.
  * <p>

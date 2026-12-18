@@ -14,7 +14,7 @@ import org.eclipse.ui.services.IServiceLocator;
 
 import com.pixlabs.archi.enterprisetoolkit.model.Patterns.Pattern;
 
-/** The items of the Apply pattern submenu: one per view of the patterns model (config/model/patterns.json). */
+/** The items of the Apply pattern submenu: one per view of the patterns model (config/model/patterns/patterns.json). */
 public class PatternMenuItems extends CompoundContributionItem implements IWorkbenchContribution {
 
     static final String COMMAND = "com.pixlabs.archi.enterprisetoolkit.applyPattern";
@@ -52,7 +52,7 @@ public class PatternMenuItems extends CompoundContributionItem implements IWorkb
         if(items.isEmpty()) {
             CommandContributionItemParameter none = new CommandContributionItemParameter(locator,
                     COMMAND + ".none", COMMAND, CommandContributionItem.STYLE_PUSH);
-            none.label = "No patterns (config/model/patterns.json)";
+            none.label = "No patterns (config/model/patterns/patterns.json)";
             items.add(new CommandContributionItem(none));
         }
         return items.toArray(new IContributionItem[0]);

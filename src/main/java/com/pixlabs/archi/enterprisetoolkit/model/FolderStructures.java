@@ -13,10 +13,10 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
- * The folder structures of config/model/folder-structures.json (built into
+ * The folder structures of config/model/folders/folder-structures.json (built into
  * /folder-structures.xml), and creating one inside a folder of the model tree
  * (Archi Toolbox > Init folder structure > (structure)); and the single structure of
- * config/model/init-folder.json (built into /init-folder.xml, Archi Toolbox > Init folder).
+ * config/model/folders/init-folder.json (built into /init-folder.xml, Archi Toolbox > Init folder).
  * <p>
  * A folder that is already there (same name, case and extra spaces ignored) is kept and
  * filled in; only the missing folders are created, so a structure can be applied again.
@@ -66,7 +66,7 @@ public final class FolderStructures {
         }
     }
 
-    /** The Init folder structure (config/model/init-folder.json), or null when there is none (read once). */
+    /** The Init folder structure (config/model/folders/init-folder.json), or null when there is none (read once). */
     public static synchronized Structure initFolder() throws Exception {
         if(initFolder == null) {
             initFolder = loadInitFolder();

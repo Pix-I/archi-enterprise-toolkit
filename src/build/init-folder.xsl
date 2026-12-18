@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/init-folder.json ($initFolder, a URL) into init-folder.xml, which the
+  Turns config/model/folders/init-folder.json ($initFolder, a URL) into init-folder.xml, which the
   plugin reads at runtime (Archi Toolbox > Init folder on folders):
 
     <structure name="Init folder">

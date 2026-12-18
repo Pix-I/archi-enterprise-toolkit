@@ -11,7 +11,7 @@ network.
 
 ## Trying it
 
-1. Build and install the plugin: the sample patterns model (`sampleconfig/model/patterns.archimate`)
+1. Build and install the plugin: the sample patterns model (`sampleconfig/model/patterns/patterns.archimate`)
    has ten application patterns in Views > Application patterns.
 2. Open `samples/application-services.archimate` in Archi: ten application services, each with
    a documentation.
@@ -100,8 +100,8 @@ Matching a few hundred services takes a few milliseconds.
 
 ## The lists
 
-Both are plain text files, in `config/model/pattern-suggestions/` (samples in
-`sampleconfig/model/pattern-suggestions/`). Lines starting with `#` are comments.
+Both are plain text files, in `config/model/patterns/pattern-suggestions/` (samples in
+`sampleconfig/model/patterns/pattern-suggestions/`). Lines starting with `#` are comments.
 
 * `synonyms.txt`: one group per line, terms separated by commas, the first naming the group:
 
@@ -131,7 +131,7 @@ Suggest application patterns window, has a sub-tab for each list:
   it is matched with, with the lists as edited (e.g. `archiving -> archive (synonym)`), and
   the words left out.
 
-OK saves the lists that changed, in `config/model/pattern-suggestions/` when the build's
+OK saves the lists that changed, in `config/model/patterns/pattern-suggestions/` when the build's
 config folder is on this computer, else in Archi's workspace (for this computer only).
 Cancel, or closing the window, asks before dropping changes. Opened from Suggest application
 patterns, OK also refreshes the suggestions.

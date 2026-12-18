@@ -5,7 +5,7 @@ menu (on a model, a folder or a view) and in a view's menu.
 
 * With a **view** selected (or open), the menu lists only the diagram types that view's
   type connects to: the `connectedDiagrams` of its `diagramType` property, in
-  `config/model/diagram-types.json` (see [rules.md](rules.md#diagram-types)). A view
+  `config/model/views/diagram-types.json` (see [rules.md](rules.md#diagram-types)). A view
   without a known `diagramType` property gets every diagram type.
 * With a model or a folder selected, the menu lists every diagram type.
 
@@ -34,7 +34,7 @@ the Views folder starts a view from it.
 
 ## Generate rules
 
-The rules are in `config/model/generate/`, in as many `.json` files as you like. Each
+The rules are in `config/model/views/generate/`, in as many `.json` files as you like. Each
 file is an array of rules:
 
 ```json
@@ -350,8 +350,8 @@ clear message when a rule names an unknown diagram type or element type, when `f
 isn't connected to `diagramType`, or when two rules generate the same pair.
 
 The files are read when the plugin is built: rebuild and reinstall the plugin after a
-change. The sample rules are in `sampleconfig/model/generate/`; like the validation rules,
-they are copied into `config/` only when `config/model/generate/` doesn't exist yet.
+change. The sample rules are in `sampleconfig/model/views/generate/`; like the validation rules,
+they are copied into `config/` only when `config/model/views/generate/` doesn't exist yet.
 
 ### Placeholders and regex
 

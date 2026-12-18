@@ -21,7 +21,7 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.model.FindMyProperties.Questionnaire;
 
 /**
- * Archi Toolbox > Find my properties... on elements and relationships (from the menu bar): asks the questions of config/model/find-my-properties.json one at a time
+ * Archi Toolbox > Find my properties... on elements and relationships (from the menu bar): asks the questions of config/model/properties/find-my-properties.json one at a time
  * (see {@link FindPropertiesDialog}), then sets the properties the answers give, as one step
  * that Edit > Undo reverts.
  */
@@ -43,7 +43,7 @@ public class FindPropertiesHandler extends AbstractHandler {
         }
         if(questionnaires.isEmpty()) {
             MessageDialog.openInformation(shell, FindPropertiesDialog.TITLE,
-                    "No questions are set up for the selected elements and relationships (config/model/find-my-properties.json).");
+                    "No questions are set up for the selected elements and relationships (config/model/properties/find-my-properties.json).");
             return null;
         }
 

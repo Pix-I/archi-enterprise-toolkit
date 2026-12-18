@@ -31,7 +31,7 @@ import com.pixlabs.archi.enterprisetoolkit.model.Patterns.ApplicationPattern;
  * <ul>
  * <li>The application patterns (template = application-pattern) of the patterns model, built
  * into the plugin; each is matched by its name and documentation.</li>
- * <li>The synonym and stop-word lists, config/model/pattern-suggestions/synonyms.txt and
+ * <li>The synonym and stop-word lists, config/model/patterns/pattern-suggestions/synonyms.txt and
  * stop-words.txt, read at runtime from the config folder the plugin was built from (so a
  * changed line counts at the next Refresh, without a rebuild), else from Archi's workspace
  * (where Preferences > Pattern matching saves them when that folder isn't on this computer),
@@ -95,7 +95,7 @@ final class PatternSuggestions {
                 return null;
             }
             String text = new String(in.readAllBytes(), StandardCharsets.UTF_8).strip();
-            Path folder = text.isEmpty() || text.contains("${") ? null : Path.of(text, "model", FOLDER);
+            Path folder = text.isEmpty() || text.contains("${") ? null : Path.of(text, "model", "patterns", FOLDER);
             return folder != null && Files.isDirectory(folder) ? folder : null;
         }
         catch(Exception ex) {

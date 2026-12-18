@@ -20,7 +20,7 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
  * Set diagram type > (type) on views: sets their diagramType property (the one Validate and
- * Generate read) to a type of config/model/diagram-types.json, or removes it ("Clear").
+ * Generate read) to a type of config/model/views/diagram-types.json, or removes it ("Clear").
  * One undoable step per model.
  */
 public class SetDiagramTypeHandler extends AbstractHandler {

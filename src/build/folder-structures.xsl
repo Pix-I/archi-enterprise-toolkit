@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/folder-structures.json ($structures, a URL) into folder-structures.xml,
+  Turns config/model/folders/folder-structures.json ($structures, a URL) into folder-structures.xml,
   which the plugin reads at runtime (Archi Toolbox > Init folder structure on folders):
 
     <structures>

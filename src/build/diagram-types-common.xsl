@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  The diagram types of config/model/diagram-types.json:
+  The diagram types of config/model/views/diagram-types.json:
     {
       "diagramTypes": [
         { "name": "Business support", "description": "...", "connectedDiagrams": ["Application architecture"] }

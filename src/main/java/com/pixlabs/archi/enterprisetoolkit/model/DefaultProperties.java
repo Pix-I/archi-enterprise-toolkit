@@ -31,7 +31,7 @@ import com.pixlabs.archi.enterprisetoolkit.Xml;
 /**
  * Adds default properties to new elements.
  * <p>
- * The defaults come from config/model/defaultProperties.json, which the build
+ * The defaults come from config/model/properties/defaultProperties.json, which the build
  * turns into /default-properties.xml inside this bundle. Whenever an element is
  * added to an open model (drawn on a view, created in the model tree, pasted or
  * imported), each configured property it does not already have is added with its

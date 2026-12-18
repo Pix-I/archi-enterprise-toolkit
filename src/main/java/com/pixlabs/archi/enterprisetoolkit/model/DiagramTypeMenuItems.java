@@ -20,7 +20,7 @@ import com.pixlabs.archi.enterprisetoolkit.model.DiagramTypes.DiagramType;
 
 /**
  * The items of the Set diagram type submenu: one per diagram type of
- * config/model/diagram-types.json (the selected views' type ticked), then Clear.
+ * config/model/views/diagram-types.json (the selected views' type ticked), then Clear.
  */
 public class DiagramTypeMenuItems extends CompoundContributionItem implements IWorkbenchContribution {
 
@@ -64,7 +64,7 @@ public class DiagramTypeMenuItems extends CompoundContributionItem implements IW
         if(items.isEmpty()) {
             CommandContributionItemParameter none = new CommandContributionItemParameter(locator,
                     COMMAND + ".none", COMMAND, CommandContributionItem.STYLE_PUSH);
-            none.label = "No diagram types in config/model/diagram-types.json";
+            none.label = "No diagram types in config/model/views/diagram-types.json";
             none.parameters = Map.of(SetDiagramTypeHandler.TYPE_PARAMETER, "");
             items.add(new CommandContributionItem(none));
             return items.toArray(new IContributionItem[0]);

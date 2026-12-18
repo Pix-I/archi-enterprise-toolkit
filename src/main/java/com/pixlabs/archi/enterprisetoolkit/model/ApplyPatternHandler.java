@@ -41,7 +41,7 @@ public class ApplyPatternHandler extends AbstractHandler {
             pattern = Patterns.named(event.getParameter(PATTERN_PARAMETER));
             if(pattern == null) {
                 MessageDialog.openInformation(shell, TITLE, Patterns.get().isEmpty()
-                        ? "No patterns are configured: set \"archimate.model\" in config/model/patterns.json."
+                        ? "No patterns are configured: set \"archimate.model\" in config/model/patterns/patterns.json."
                         : "Choose a pattern in the Apply pattern menu.");
                 return null;
             }

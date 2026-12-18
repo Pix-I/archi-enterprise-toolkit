@@ -16,7 +16,7 @@ import com.pixlabs.archi.enterprisetoolkit.model.DiagramTypes.DiagramType;
 
 /**
  * The items of Create new template view > View template: one per diagram type of
- * config/model/diagram-types.json.
+ * config/model/views/diagram-types.json.
  */
 public class TemplateViewMenuItems extends CompoundContributionItem implements IWorkbenchContribution {
 
@@ -55,7 +55,7 @@ public class TemplateViewMenuItems extends CompoundContributionItem implements I
         if(items.isEmpty()) {
             CommandContributionItemParameter none = new CommandContributionItemParameter(locator,
                     command + ".none", command, CommandContributionItem.STYLE_PUSH);
-            none.label = "No diagram types in config/model/diagram-types.json";
+            none.label = "No diagram types in config/model/views/diagram-types.json";
             none.parameters = Map.of(CreateTemplateViewHandler.KIND_PARAMETER, TemplateViews.VIEW);
             items.add(new CommandContributionItem(none));
         }

@@ -25,7 +25,7 @@ import com.pixlabs.archi.enterprisetoolkit.PropertyValues;
  * Status notes: a small coloured note with a letter in the top-left corner of an
  * element on a view, chosen by the element's status property.
  * <p>
- * The statuses, letters and colours are the values of config/model/status.json that
+ * The statuses, letters and colours are the values of config/model/set-values/status.json that
  * have a "letter" and a "colour" (the same file as the Set status menu), which the
  * build turns into /status.xml inside this bundle. Set status adds the note itself.
  */

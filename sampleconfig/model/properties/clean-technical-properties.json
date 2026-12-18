@@ -1,0 +1,8 @@
+{
+  "description": "The properties Archi Toolbox > Clean technical properties... removes: those the technical setup (Generate's Application to technical, technical patterns and technology stacks) leaves on the model. propertyName (and value, when given) are compared ignoring case; on is any of elements, relationships and views (default: all three); elementTypes narrows the elements.",
+  "properties": [
+    { "propertyName": "Applied patterns", "on": ["views"] },
+    { "propertyName": "Applied technology stacks", "on": ["views"] },
+    { "propertyName": "derived", "value": "true", "on": ["relationships"] }
+  ]
+}

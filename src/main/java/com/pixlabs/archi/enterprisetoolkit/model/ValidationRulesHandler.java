@@ -26,7 +26,7 @@ public class ValidationRulesHandler extends AbstractHandler {
         }
         if(rules.isEmpty()) {
             MessageDialog.openInformation(shell, ValidationRulesDialog.TITLE, "No validation rules are built into this plugin.\n\n"
-                    + "Rules are drawn in the patterns model (config/model/patterns.archimate): in Archi, right-click it in the "
+                    + "Rules are drawn in the patterns model (config/model/patterns/patterns.archimate): in Archi, right-click it in the "
                     + "Models tree > Create new template view > Validation rule..., save it, then rebuild and reinstall the plugin.");
             return null;
         }

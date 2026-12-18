@@ -38,7 +38,7 @@ public class InitFolderStructureHandler extends AbstractHandler {
             structure = FolderStructures.named(event.getParameter(STRUCTURE_PARAMETER));
             if(structure == null) {
                 MessageDialog.openInformation(shell, TITLE, FolderStructures.get().isEmpty()
-                        ? "No folder structures are configured: add them to config/model/folder-structures.json."
+                        ? "No folder structures are configured: add them to config/model/folders/folder-structures.json."
                         : "Choose a structure in the Init folder structure menu.");
                 return null;
             }

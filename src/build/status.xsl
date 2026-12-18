@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/status.json ($status, a URL) into status.xml, which the plugin
+  Turns config/model/set-values/status.json ($status, a URL) into status.xml, which the plugin
   reads at runtime (the Set status menu and the status notes):
 
     <status propertyName="Status" allTypes="true">
@@ -29,7 +29,7 @@
   relationships (flow, flow-relationship or FlowRelationship); they
   are written as <type name="..."/> and allTypes is then false.
 
-  Also used for config/model/access-channel.json (Set access channel, $file names the file
+  Also used for config/model/set-values/access-channel.json (Set access channel, $file names the file
   in messages); there letters and colours are not used.
 
   The input document is ignored. XSLT 3.0: run by Saxon-HE at build time (see pom.xml).

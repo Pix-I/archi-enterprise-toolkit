@@ -5,7 +5,7 @@ down the chain of elements they call. For example, a phone app with `access-chan
 `customer` calls a back-end API: the API gets `customer` too, and so does everything the
 API calls in turn.
 
-The properties to propagate, and how, are in `config/model/property-propagation.json`.
+The properties to propagate, and how, are in `config/model/properties/property-propagation.json`.
 The file is read when the plugin is built: rebuild and reinstall the plugin after a
 change. The build stops with a clear message when the file has a mistake.
 

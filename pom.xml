@@ -13,9 +13,9 @@
     time. config/ is git-ignored and holds one client's configuration; sampleconfig/ (in git)
     holds the samples, and any of its files missing from config/ is copied there when building.
     The build produces two bundles:
-      - ${bundle.id}: the menus (plugin.xml), with Useful links from config/useful-links.json,
+      - ${bundle.id}: the menus (plugin.xml), with Useful links from config/connectors/useful-links.json,
         and the Java code (src/main/java), e.g. default properties from
-        config/model/defaultProperties.json
+        config/model/properties/defaultProperties.json
       - ${bundle.id}.viewpoints: a fragment of Archi's model bundle that supplies
         Archi's viewpoints plus the ones in config/visuals/enterprise-viewpoints.json
     and an .archiplugin installer zip holding both.
@@ -37,7 +37,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.166.0</version>
+  <version>1.167.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -47,30 +47,32 @@
     <config.dir>${project.basedir}/config</config.dir>
     <!-- Sample configuration (in git): any file missing from config.dir is copied from here when building -->
     <sampleconfig.dir>${project.basedir}/sampleconfig</sampleconfig.dir>
-    <useful.links.file>${config.dir}/useful-links.json</useful.links.file>
+    <useful.links.file>${config.dir}/connectors/useful-links.json</useful.links.file>
     <viewpoints.file>${config.dir}/visuals/enterprise-viewpoints.json</viewpoints.file>
     <viewpoints.dir>${project.build.directory}/viewpoints-fragment</viewpoints.dir>
     <viewpoints.jar>${project.build.directory}/${bundle.id}.viewpoints_${project.version}.jar</viewpoints.jar>
-    <default.properties.file>${config.dir}/model/defaultProperties.json</default.properties.file>
-    <incompatible.properties.file>${config.dir}/model/incompatible-properties.json</incompatible.properties.file>
+    <default.properties.file>${config.dir}/model/properties/defaultProperties.json</default.properties.file>
+    <incompatible.properties.file>${config.dir}/model/properties/incompatible-properties.json</incompatible.properties.file>
     <snakeyaml.version>2.7</snakeyaml.version>
-    <frameworks.file>${config.dir}/model/frameworks.json</frameworks.file>
+    <frameworks.file>${config.dir}/model/views/frameworks.json</frameworks.file>
     <!-- The old JSON rules folder (before 1.142.0): the build stops while it is there, or migrates it with -Dmigrate.rules -->
     <old.rules.dir>${config.dir}/model/rules</old.rules.dir>
-    <diagram.types.file>${config.dir}/model/diagram-types.json</diagram.types.file>
-    <generate.dir>${config.dir}/model/generate</generate.dir>
-    <patterns.file>${config.dir}/model/patterns.json</patterns.file>
-    <folder.structures.file>${config.dir}/model/folder-structures.json</folder.structures.file>
-    <init.folder.file>${config.dir}/model/init-folder.json</init.folder.file>
-    <property.propagation.file>${config.dir}/model/property-propagation.json</property.propagation.file>
-    <find.my.properties.file>${config.dir}/model/find-my-properties.json</find.my.properties.file>
+    <diagram.types.file>${config.dir}/model/views/diagram-types.json</diagram.types.file>
+    <generate.dir>${config.dir}/model/views/generate</generate.dir>
+    <patterns.file>${config.dir}/model/patterns/patterns.json</patterns.file>
+    <folder.structures.file>${config.dir}/model/folders/folder-structures.json</folder.structures.file>
+    <init.folder.file>${config.dir}/model/folders/init-folder.json</init.folder.file>
+    <property.propagation.file>${config.dir}/model/properties/property-propagation.json</property.propagation.file>
+    <find.my.properties.file>${config.dir}/model/properties/find-my-properties.json</find.my.properties.file>
+    <!-- Clean technical properties: the properties the technical setup leaves, removed by Archi Toolbox > Clean technical properties -->
+    <clean.technical.properties.file>${config.dir}/model/properties/clean-technical-properties.json</clean.technical.properties.file>
     <!-- Find my application: its settings, and the CSV of applications (name, definition...) built into the plugin.
          Build with -Dapplications.file=<a CSV> to use another one. -->
-    <find.my.application.file>${config.dir}/model/find-my-application.json</find.my.application.file>
-    <applications.file>${config.dir}/model/applications.csv</applications.file>
-    <vital.file>${config.dir}/model/vital.json</vital.file>
-    <status.file>${config.dir}/model/status.json</status.file>
-    <access.channel.file>${config.dir}/model/access-channel.json</access.channel.file>
+    <find.my.application.file>${config.dir}/model/applications/find-my-application.json</find.my.application.file>
+    <applications.file>${config.dir}/model/applications/applications.csv</applications.file>
+    <vital.file>${config.dir}/model/set-values/vital.json</vital.file>
+    <status.file>${config.dir}/model/set-values/status.json</status.file>
+    <access.channel.file>${config.dir}/model/set-values/access-channel.json</access.channel.file>
     <swagger.import.file>${config.dir}/connectors/swagger-import.json</swagger.import.file>
     <swagger.samples.dir>${config.dir}/connectors/swagger</swagger.samples.dir>
     <repository.connector.file>${config.dir}/connectors/repository-connector.json</repository.connector.file>
@@ -111,7 +113,7 @@
       </resource>
       <!-- The lists' copies, used when the config folder is not on the computer running Archi -->
       <resource>
-        <directory>${config.dir}/model/pattern-suggestions</directory>
+        <directory>${config.dir}/model/patterns/pattern-suggestions</directory>
         <targetPath>pattern-suggestions</targetPath>
         <filtering>false</filtering>
         <includes>
@@ -121,7 +123,7 @@
       </resource>
       <!-- The descriptions a pattern request starts with (Submit pattern request), one per kind -->
       <resource>
-        <directory>${config.dir}/model/pattern-request-templates</directory>
+        <directory>${config.dir}/model/patterns/pattern-request-templates</directory>
         <targetPath>pattern-request-templates</targetPath>
         <filtering>false</filtering>
         <includes>
@@ -158,7 +160,7 @@
         <version>3.3.1</version>
       </plugin>
       <!--
-        Fills the "Useful links" submenu in plugin.xml from config/useful-links.json
+        Fills the "Useful links" submenu in plugin.xml from config/connectors/useful-links.json
         (one menu item per entry). Saxon-HE (XSLT 3.0, reads JSON) is only used
         during the build; nothing is added to the plugin jar.
       -->
@@ -174,6 +176,62 @@
           </dependency>
         </dependencies>
         <executions>
+          <!-- The configuration is grouped in folders since 1.167.0 (model/patterns/, model/applications/,
+               model/properties/, model/set-values/, model/views/, model/folders/; useful-links.json in
+               connectors/). A config/ still in the old layout has each file moved to its new place, so the
+               client's own files are kept (and sampleconfig/ doesn't seed new copies over them). A file
+               found at both places is left where it was, with a warning: only the new place is read. -->
+          <execution>
+            <id>config-layout</id>
+            <phase>initialize</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target xmlns:if="ant:if" xmlns:unless="ant:unless">
+                <macrodef name="config-move">
+                  <attribute name="from"/>
+                  <attribute name="to"/>
+                  <sequential>
+                    <local name="move.old"/>
+                    <local name="move.new"/>
+                    <local name="move.parent"/>
+                    <available property="move.old" file="${config.dir}/@{from}"/>
+                    <available property="move.new" file="${config.dir}/@{to}"/>
+                    <sequential if:set="move.old" unless:set="move.new">
+                      <dirname property="move.parent" file="${config.dir}/@{to}"/>
+                      <mkdir dir="${move.parent}"/>
+                      <move file="${config.dir}/@{from}" tofile="${config.dir}/@{to}"/>
+                      <echo level="warning" message="Configuration regrouped: ${config.dir}/@{from} moved to @{to}"/>
+                    </sequential>
+                    <sequential if:set="move.old">
+                      <echo if:set="move.new" level="warning" message="${config.dir}/@{from} is no longer read (the configuration now uses @{to}, which exists): merge it into @{to} if needed, then delete it."/>
+                    </sequential>
+                  </sequential>
+                </macrodef>
+                <config-move from="useful-links.json" to="connectors/useful-links.json"/>
+                <config-move from="model/patterns.json" to="model/patterns/patterns.json"/>
+                <config-move from="model/patterns.archimate" to="model/patterns/patterns.archimate"/>
+                <config-move from="model/patterns.archimate.bak" to="model/patterns/patterns.archimate.bak"/>
+                <config-move from="model/patterns.archimate.before-rules-migration" to="model/patterns/patterns.archimate.before-rules-migration"/>
+                <config-move from="model/patterns.archimate.before-pattern-kinds" to="model/patterns/patterns.archimate.before-pattern-kinds"/>
+                <config-move from="model/pattern-request-templates" to="model/patterns/pattern-request-templates"/>
+                <config-move from="model/pattern-suggestions" to="model/patterns/pattern-suggestions"/>
+                <config-move from="model/applications.csv" to="model/applications/applications.csv"/>
+                <config-move from="model/find-my-application.json" to="model/applications/find-my-application.json"/>
+                <config-move from="model/defaultProperties.json" to="model/properties/defaultProperties.json"/>
+                <config-move from="model/incompatible-properties.json" to="model/properties/incompatible-properties.json"/>
+                <config-move from="model/property-propagation.json" to="model/properties/property-propagation.json"/>
+                <config-move from="model/find-my-properties.json" to="model/properties/find-my-properties.json"/>
+                <config-move from="model/status.json" to="model/set-values/status.json"/>
+                <config-move from="model/vital.json" to="model/set-values/vital.json"/>
+                <config-move from="model/access-channel.json" to="model/set-values/access-channel.json"/>
+                <config-move from="model/diagram-types.json" to="model/views/diagram-types.json"/>
+                <config-move from="model/generate" to="model/views/generate"/>
+                <config-move from="model/frameworks.json" to="model/views/frameworks.json"/>
+                <config-move from="model/folder-structures.json" to="model/folders/folder-structures.json"/>
+                <config-move from="model/init-folder.json" to="model/folders/init-folder.json"/>
+              </target>
+            </configuration>
+          </execution>
           <!-- The validation rules are now rule views of the patterns model (rules.md). A config/ still
                holding the old JSON rules folder stops the build, unless it is built with
                -Dmigrate.rules: its rules are then turned into rule views of the patterns model (a copy
@@ -229,8 +287,8 @@
             <goals><goal>run</goal></goals>
             <configuration>
               <target xmlns:if="ant:if">
-                <!-- Status notes moved into model/status.json: an old visuals/statusNotes.json would be ignored -->
-                <fail message="${config.dir}/visuals/statusNotes.json is no longer read: status notes are now set in model/status.json. Move each note into that file's &quot;values&quot; as { &quot;name&quot;: &lt;status&gt;, &quot;letter&quot;: ..., &quot;colour&quot;: ... } (see sampleconfig/model/status.json), then delete visuals/statusNotes.json.">
+                <!-- Status notes moved into model/set-values/status.json: an old visuals/statusNotes.json would be ignored -->
+                <fail message="${config.dir}/visuals/statusNotes.json is no longer read: status notes are now set in model/set-values/status.json. Move each note into that file's &quot;values&quot; as { &quot;name&quot;: &lt;status&gt;, &quot;letter&quot;: ..., &quot;colour&quot;: ... } (see sampleconfig/model/set-values/status.json), then delete visuals/statusNotes.json.">
                   <condition><available file="${config.dir}/visuals/statusNotes.json"/></condition>
                 </fail>
                 <!-- The validation rules are rule views of the patterns model: an old model/rules.json would be ignored -->
@@ -238,12 +296,12 @@
                   <condition><available file="${config.dir}/model/rules.json"/></condition>
                 </fail>
                 <mkdir dir="${config.dir}"/>
-                <!-- model/generate/ is copied only when config/ doesn't have the folder yet, so a
+                <!-- model/views/generate/ is copied only when config/ doesn't have the folder yet, so a
                      generate file a client deleted doesn't come back -->
-                <condition property="config.generate.present"><available file="${config.dir}/model/generate" type="dir"/></condition>
+                <condition property="config.generate.present"><available file="${config.dir}/model/views/generate" type="dir"/></condition>
                 <fileset id="config.missing" dir="${sampleconfig.dir}">
                   <present present="srconly" targetdir="${config.dir}"/>
-                  <exclude name="model/generate/**" if:set="config.generate.present"/>
+                  <exclude name="model/views/generate/**" if:set="config.generate.present"/>
                 </fileset>
                 <pathconvert property="config.missing.list" refid="config.missing" pathsep="${line.separator}  ">
                   <map from="${sampleconfig.dir}${file.separator}" to=""/>
@@ -314,7 +372,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/defaultProperties.json into default-properties.xml in the jar -->
+          <!-- Expands config/model/properties/defaultProperties.json into default-properties.xml in the jar -->
           <execution>
             <id>default-properties</id>
             <phase>process-resources</phase>
@@ -333,7 +391,27 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/vital.json into vital.xml in the jar -->
+          <!-- Expands config/model/properties/clean-technical-properties.json into clean-technical-properties.xml
+               (Archi Toolbox > Clean technical properties) -->
+          <execution>
+            <id>clean-technical-properties</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${clean.technical.properties.file}" property="clean.technical.properties.url"/>
+                <xslt in="${project.basedir}/src/build/clean-technical-properties.xsl"
+                      out="${project.build.outputDirectory}/clean-technical-properties.xml"
+                      style="${project.basedir}/src/build/clean-technical-properties.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="clean" expression="${clean.technical.properties.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/model/set-values/vital.json into vital.xml in the jar -->
           <execution>
             <id>vital</id>
             <phase>process-resources</phase>
@@ -352,7 +430,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/status.json into status.xml in the jar (Set status menu and status notes) -->
+          <!-- Expands config/model/set-values/status.json into status.xml in the jar (Set status menu and status notes) -->
           <execution>
             <id>status</id>
             <phase>process-resources</phase>
@@ -371,7 +449,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/access-channel.json into access-channel.xml (Set access channel menu),
+          <!-- Expands config/model/set-values/access-channel.json into access-channel.xml (Set access channel menu),
                with the same format as status.json -->
           <execution>
             <id>access-channel</id>
@@ -392,7 +470,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/diagram-types.json into diagram-types.xml (Archi Toolbox > Generate) -->
+          <!-- Expands config/model/views/diagram-types.json into diagram-types.xml (Archi Toolbox > Generate) -->
           <execution>
             <id>diagram-types</id>
             <phase>process-resources</phase>
@@ -411,7 +489,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/generate/*.json into generate.xml (Archi Toolbox > Generate) -->
+          <!-- Expands config/model/views/generate/*.json into generate.xml (Archi Toolbox > Generate) -->
           <execution>
             <id>generate</id>
             <phase>process-resources</phase>
@@ -438,8 +516,8 @@
               </target>
             </configuration>
           </execution>
-          <!-- Reads the applications CSV (config/model/applications.csv, or -Dapplications.file) with
-               config/model/find-my-application.json into applications.xml, in the jar (Find my application) and in
+          <!-- Reads the applications CSV (config/model/applications/applications.csv, or -Dapplications.file) with
+               config/model/applications/find-my-application.json into applications.xml, in the jar (Find my application) and in
                the patterns release folder next to rules.json (Sync patterns brings it to every Archi). Before the
                patterns: their sources named {<application>} are checked against it -->
           <execution>
@@ -462,7 +540,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/patterns.json into patterns.xml, copies the patterns model it
+          <!-- Expands config/model/patterns/patterns.json into patterns.xml, copies the patterns model it
                names into the jar as patterns.archimate (one Apply pattern item per view), and writes
                the model's validation rules (template = rule) into rules.json, in the jar and in target/ -->
           <execution>
@@ -509,7 +587,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/init-folder.json into init-folder.xml (Archi Toolbox > Init folder) -->
+          <!-- Expands config/model/folders/init-folder.json into init-folder.xml (Archi Toolbox > Init folder) -->
           <execution>
             <id>init-folder</id>
             <phase>process-resources</phase>
@@ -528,7 +606,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/folder-structures.json into folder-structures.xml in the jar
+          <!-- Expands config/model/folders/folder-structures.json into folder-structures.xml in the jar
                (one Init folder structure item per structure) -->
           <execution>
             <id>folder-structures</id>
@@ -548,7 +626,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/property-propagation.json into property-propagation.xml (Archi Toolbox > Propagate properties) -->
+          <!-- Expands config/model/properties/property-propagation.json into property-propagation.xml (Archi Toolbox > Propagate properties) -->
           <execution>
             <id>property-propagation</id>
             <phase>process-resources</phase>
@@ -567,7 +645,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/find-my-properties.json into find-my-properties.xml in the jar
+          <!-- Expands config/model/properties/find-my-properties.json into find-my-properties.xml in the jar
                (the questions of right-click > Find my properties...) -->
           <execution>
             <id>find-my-properties</id>
@@ -587,7 +665,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/incompatible-properties.json into incompatible-properties.xml in the jar -->
+          <!-- Expands config/model/properties/incompatible-properties.json into incompatible-properties.xml in the jar -->
           <execution>
             <id>incompatible-properties</id>
             <phase>process-resources</phase>
@@ -635,7 +713,7 @@
               </target>
             </configuration>
           </execution>
-          <!-- Expands config/model/frameworks.json into frameworks.xml (checked against Archi's relationship rules) -->
+          <!-- Expands config/model/views/frameworks.json into frameworks.xml (checked against Archi's relationship rules) -->
           <execution>
             <id>frameworks</id>
             <phase>process-resources</phase>

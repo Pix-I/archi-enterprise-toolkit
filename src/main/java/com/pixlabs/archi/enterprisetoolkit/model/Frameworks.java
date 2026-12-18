@@ -33,7 +33,7 @@ import com.pixlabs.archi.enterprisetoolkit.ViewGeometry;
 import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
- * Links elements to the zone their framework runs in, from config/model/frameworks.json
+ * Links elements to the zone their framework runs in, from config/model/views/frameworks.json
  * (turned into /frameworks.xml inside this bundle by the build).
  * <p>
  * For an element of the configured type whose framework property matches an entry

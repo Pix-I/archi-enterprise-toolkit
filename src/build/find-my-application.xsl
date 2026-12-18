@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns the applications CSV ($applications, a URL: config/model/applications.csv, or the file
-  given with -Dapplications.file) and config/model/find-my-application.json ($config, a URL)
+  Turns the applications CSV ($applications, a URL: config/model/applications/applications.csv, or the file
+  given with -Dapplications.file) and config/model/applications/find-my-application.json ($config, a URL)
   into applications.xml, which Find my application reads at runtime. The build puts it in the
   jar and in target/patterns-release/, next to rules.json, so Sync patterns brings it too:
 
@@ -70,7 +70,7 @@
          <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: the file must be an object, e.g. { "columns": { "name": "appName" } }.</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:if test="exists($settings?nameColumn) or exists($settings?definitionColumn) or exists($settings?backstageColumn)">
-         <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: nameColumn, definitionColumn and backstageColumn are gone (1.163.0): give the columns in "columns", e.g. "columns": { "name": "appName", "shortName": "shortAppName", "id": "appId", "category": "category", "status": "status", "shortDescription": "shortDescription", "fullDescription": "fullDescription" } (see sampleconfig/model/find-my-application.json).</xsl:with-param></xsl:call-template>
+         <xsl:call-template name="config-error"><xsl:with-param name="text">find-my-application.json: nameColumn, definitionColumn and backstageColumn are gone (1.163.0): give the columns in "columns", e.g. "columns": { "name": "appName", "shortName": "shortAppName", "id": "appId", "category": "category", "status": "status", "shortDescription": "shortDescription", "fullDescription": "fullDescription" } (see sampleconfig/model/applications/find-my-application.json).</xsl:with-param></xsl:call-template>
       </xsl:if>
       <xsl:variable name="known" select="('columns', 'separator', 'suggestions', 'minScore')"/>
       <xsl:for-each select="map:keys($settings)[not(. = $known)]">
@@ -109,7 +109,7 @@
       <applications file="{$fileName}" suggestions="{$suggestions}" minScore="{$minScore}">
          <xsl:choose>
             <xsl:when test="not(unparsed-text-available($applications, 'UTF-8'))">
-               <xsl:call-template name="config-note"><xsl:with-param name="text">No applications CSV (<xsl:value-of select="$fileName"/>): Find my application has no applications. Put them in config/model/applications.csv, or build with -Dapplications.file=&lt;your CSV&gt;.</xsl:with-param></xsl:call-template>
+               <xsl:call-template name="config-note"><xsl:with-param name="text">No applications CSV (<xsl:value-of select="$fileName"/>): Find my application has no applications. Put them in config/model/applications/applications.csv, or build with -Dapplications.file=&lt;your CSV&gt;.</xsl:with-param></xsl:call-template>
             </xsl:when>
             <xsl:otherwise>
                <xsl:variable name="text" select="replace(unparsed-text($applications, 'UTF-8'), '^&#xFEFF;', '')"/>

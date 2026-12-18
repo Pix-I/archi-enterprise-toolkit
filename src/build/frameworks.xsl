@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Turns config/model/frameworks.json ($frameworks, a URL) into frameworks.xml, which
+  Turns config/model/views/frameworks.json ($frameworks, a URL) into frameworks.xml, which
   the plugin reads at runtime:
 
     <frameworks propertyName="framework" elementTypes="ApplicationComponent">

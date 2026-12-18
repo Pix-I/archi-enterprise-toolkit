@@ -15,8 +15,8 @@ import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
- * The diagram types of config/model/diagram-types.json (built into diagram-types.xml) and
- * the generation rules of config/model/generate/ (built into generate.xml), for
+ * The diagram types of config/model/views/diagram-types.json (built into diagram-types.xml) and
+ * the generation rules of config/model/views/generate/ (built into generate.xml), for
  * Archi Toolbox > Generate. A view's diagram type is its "diagramType" property.
  */
 public final class DiagramTypes {

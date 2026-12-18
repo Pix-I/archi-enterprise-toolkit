@@ -68,7 +68,7 @@ public final class PatternProject {
             if(text.isEmpty() || text.contains("${")) {
                 return null;
             }
-            Path file = Path.of(text, "model", TemplateViews.FILE_NAME);
+            Path file = Path.of(text, "model", "patterns", TemplateViews.FILE_NAME);
             return Files.isRegularFile(file) ? file.toFile() : null;
         }
         catch(Exception ex) {
