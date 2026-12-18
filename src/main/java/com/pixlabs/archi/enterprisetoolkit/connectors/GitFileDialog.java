@@ -23,7 +23,7 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
 /**
- * "Load file from git..." in the menu bar's Archi Toolbox menu: asks for a git repository's URL, a branch
+ * "Load file from git..." in the menu bar's In progress menu: asks for a git repository's URL, a branch
  * (empty for the default one), the file's path, a username and a password, reads the file from
  * git ({@link GitFile}) and shows it. "Save as..." writes the file shown to disk. A file address
  * copied from GitHub, GitLab, Gitea or Azure DevOps can be pasted as the URL: it is split into

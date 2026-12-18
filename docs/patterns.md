@@ -278,7 +278,8 @@ config folder is opened):
 * **Request new pattern / technology stack** and **Submit pattern request...**: see below.
 * **Patterns repository sign-in...**: replaces the git sign-in kept for the patterns repository
   (see [Git sign-in](#git-sign-in)).
-* **Open patterns project**.
+
+**Open patterns project** is in the **Archi Toolbox vX.Y.Z** menu.
 
 ## Pattern requests
 
@@ -398,9 +399,10 @@ every build writes it into `target/patterns-release/`:
   model), `rules.json` (the validation rules);
 * `applications.xml` (the applications of Find my application, from the applications CSV: see
   [find-my-application.md](find-my-application.md#syncing-the-applications));
+* `html-publication.xml` (the settings of Publish HTML pages: see [html-pages.md](html-pages.md));
 * `release.json` (the plugin version that built them, and when).
 
-To publish: build the plugin with the patterns model to publish, then commit those five files
+To publish: build the plugin with the patterns model to publish, then commit those six files
 into the `releaseFolder` of the release branch and push. Build with
 `-Dpatterns.release.dir=<that folder of a clone of the release branch>` to have the build
 write them there directly. Patterns built by a newer plugin than the one running are still used,

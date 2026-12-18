@@ -858,3 +858,14 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   toolkit's repository in the browser, filled in with it and the plugin, Archi, system and Java versions. The plugin's
   last errors in Archi's log are added only when ticked, and can be edited first, as issues are public. Nothing is sent
   before the issue is submitted on GitHub; a report too long for the browser's address is copied, to be pasted
+* In progress menu: a fifth menu in the menu bar for the features still being worked on: Check properties, Suggest
+  application patterns, Propagate properties, Apply frameworks, Sync, Load file from git and Import Swagger. Useful
+  links, Open patterns project and Help! My project won't load are now in "Archi Toolbox vX.Y.Z"; the right-click
+  menus are unchanged
+* Publish HTML pages (connectors): "Archi Toolbox > Publish HTML pages" takes the HTML pages of the selected views
+  through three steps: "Promote to central repo" pushes them to a git repository, "Validate the diagrams" checks the
+  views against the validation rules (a broken rule of severity Error blocks), "Promote to archived repo" copies the
+  validated pages to the archived repository. The texts, repositories, branches and folders are in
+  `config/connectors/html-publication.json`, published with the patterns so Sync patterns brings them from the patterns
+  repository; without a `repository`, the patterns repository is used. The state (promoted, validated, archived) is in
+  a .json file next to each page, and in the view's `publicationState` property. See `docs/html-pages.md`

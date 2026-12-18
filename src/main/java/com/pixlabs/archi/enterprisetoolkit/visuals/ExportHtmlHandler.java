@@ -132,6 +132,11 @@ public class ExportHtmlHandler extends AbstractHandler {
         }
     }
 
+    /** The HTML page of one view. Call on the UI thread. */
+    public static String page(IDiagramModel view) throws Exception {
+        return HtmlPage.build(nameOf(view), render(List.of(view)));
+    }
+
     private static List<HtmlPage.View> render(List<IDiagramModel> views) throws Exception {
         SVGExportProvider svg = new SVGExportProvider();
         List<HtmlPage.View> result = new ArrayList<>();

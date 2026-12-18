@@ -1,0 +1,17 @@
+{
+  "central": {
+    "label": "Promote to central repo",
+    "repository": "",
+    "branch": "html-pages",
+    "folder": "pages"
+  },
+  "validate": {
+    "label": "Validate the diagrams"
+  },
+  "archive": {
+    "label": "Promote to archived repo",
+    "repository": "",
+    "branch": "html-archive",
+    "folder": "pages"
+  }
+}

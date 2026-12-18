@@ -267,10 +267,18 @@ public final class GitFile {
      */
     public static Folder loadFolder(String url, String branch, String folder, String username, char[] password,
             Consumer<String> progress, BooleanSupplier cancelled) throws GitFileException {
+        return loadFolder(url, branch, folder, username, password, progress, cancelled, true);
+    }
+
+    /** As above; checkAddress false allows a local repository (tests). */
+    static Folder loadFolder(String url, String branch, String folder, String username, char[] password,
+            Consumer<String> progress, BooleanSupplier cancelled, boolean checkAddress) throws GitFileException {
         String address = url == null ? "" : url.strip();
         String base = normalPath(folder == null ? "" : folder);
         String wanted = branch == null ? "" : branch.strip();
-        checkUrl(address);
+        if(checkAddress) {
+            checkUrl(address);
+        }
         CredentialsProvider credentials = credentials(username, password);
         Path temp = null;
         try {
@@ -361,8 +369,8 @@ public final class GitFile {
         if(lower.contains("protected") || lower.contains("hook declined") || lower.contains("permission") || lower.contains("not allowed")
                 || lower.contains("rule")) {
             return "The server does not let you push the branch \"" + branch + "\": it is protected, or your account may not create "
-                    + "branches there" + (detail.isEmpty() ? "" : " (" + detail + ")") + ". Ask the repository's owners which branches "
-                    + "pattern requests may use.";
+                    + "or change branches there" + (detail.isEmpty() ? "" : " (" + detail + ")") + ". Ask the repository's owners which "
+                    + "branches you may push.";
         }
         return "The server refused the branch \"" + branch + "\": " + status + (detail.isEmpty() ? "" : " (" + detail + ")") + ".";
     }
@@ -437,6 +445,126 @@ public final class GitFile {
             }
             delete(folder);
         }
+    }
+
+    /** A commit on a branch that may exist already (it is created when missing). */
+    public record Update(String url, String branch, String message, String author, String username, char[] password) {
+    }
+
+    /** Reads a file of the branch as it is now (null when missing). */
+    @FunctionalInterface
+    public interface Current {
+        byte[] read(String path) throws IOException;
+    }
+
+    /** The files to write (paths with / to their bytes), from what the branch holds now. */
+    @FunctionalInterface
+    public interface Change {
+        Map<String, byte[]> files(Current current) throws GitFileException, IOException;
+    }
+
+    /**
+     * Commits the change's files on top of the branch and pushes it, never overwriting what others
+     * pushed: when the branch moved meanwhile, it is fetched again and change is asked again. A
+     * missing branch is created with these files alone. Nothing is pushed when the files are
+     * already so. checkAddress false allows a local repository (tests).
+     */
+    static void update(Update update, Change change, Consumer<String> progress, BooleanSupplier cancelled, boolean checkAddress)
+            throws GitFileException {
+        String url = update.url() == null ? "" : update.url().strip();
+        if(checkAddress) {
+            checkUrl(url);
+        }
+        CredentialsProvider credentials = credentials(update.username(), update.password());
+        try {
+            for(int attempt = 1; !updateOnce(url, update, change, credentials, progress, cancelled); attempt++) {
+                if(attempt == 3) {
+                    throw new GitFileException("Others keep pushing to the branch \"" + update.branch() + "\" of " + url + ". Try again.");
+                }
+            }
+        }
+        catch(GitFileException ex) {
+            throw ex;
+        }
+        catch(Exception ex) {
+            if(cancelled.getAsBoolean()) {
+                throw new GitFileException("Cancelled.", ex);
+            }
+            throw new GitFileException(explain(url, ex), ex);
+        }
+        finally {
+            if(credentials instanceof UsernamePasswordCredentialsProvider provider) {
+                provider.clear();
+            }
+        }
+    }
+
+    /** One try of {@link #update}: false when the branch moved between the fetch and the push. */
+    private static boolean updateOnce(String url, Update update, Change change, CredentialsProvider credentials, Consumer<String> progress,
+            BooleanSupplier cancelled) throws Exception {
+        String ref = Constants.R_HEADS + update.branch();
+        progress.accept("Looking up \"" + update.branch() + "\" on " + url + " ...");
+        boolean exists = Git.lsRemoteRepository().setRemote(url).setCredentialsProvider(credentials)
+                .setHeads(true).setTags(false).setTimeout(60).callAsMap().containsKey(ref);
+        if(cancelled.getAsBoolean()) {
+            throw new GitFileException("Cancelled.");
+        }
+        Path folder = Files.createTempDirectory("archi-git-update-");
+        try(Git git = exists
+                ? Git.cloneRepository().setURI(url).setDirectory(folder.toFile()).setCloneAllBranches(false).setBranchesToClone(List.of(ref))
+                        .setBranch(ref).setDepth(1).setCredentialsProvider(credentials).setTimeout(60)
+                        .setProgressMonitor(new Monitor(progress, cancelled)).call()
+                : Git.init().setDirectory(folder.toFile()).setInitialBranch(update.branch()).call()) {
+            if(!exists) {
+                git.remoteAdd().setName("origin").setUri(new org.eclipse.jgit.transport.URIish(url)).call();
+            }
+            Map<String, byte[]> files = change.files(path -> {
+                Path file = inside(folder, path);
+                return Files.isRegularFile(file) ? Files.readAllBytes(file) : null;
+            });
+            for(Map.Entry<String, byte[]> file : files.entrySet()) {
+                Path target = inside(folder, file.getKey());
+                Files.createDirectories(target.getParent());
+                Files.write(target, file.getValue());
+                git.add().addFilepattern(normalPath(file.getKey())).call();
+            }
+            if(git.status().call().isClean()) {
+                return true;
+            }
+            String author = update.author() == null || update.author().isBlank() ? "Archi" : update.author().strip();
+            git.commit().setMessage(update.message()).setAuthor(author, "").setCommitter(author, "").setSign(Boolean.FALSE).call();
+            if(cancelled.getAsBoolean()) {
+                throw new GitFileException("Cancelled.");
+            }
+            progress.accept("Pushing " + update.branch() + " ...");
+            for(var result : git.push().setRemote("origin").setRefSpecs(new org.eclipse.jgit.transport.RefSpec(ref + ":" + ref))
+                    .setCredentialsProvider(credentials).setTimeout(60).call()) {
+                var pushed = result.getRemoteUpdate(ref);
+                if(pushed == null) {
+                    continue;
+                }
+                switch(pushed.getStatus()) {
+                    case OK, UP_TO_DATE -> { }
+                    case REJECTED_NONFASTFORWARD, REJECTED_REMOTE_CHANGED -> {
+                        return false;
+                    }
+                    default -> throw new GitFileException(refusedPush(update.branch(), pushed.getStatus().toString(), pushed.getMessage()));
+                }
+            }
+            return true;
+        }
+        finally {
+            delete(folder);
+        }
+    }
+
+    /** The path in the working folder; one that leads out of it, or into .git, is refused. */
+    private static Path inside(Path folder, String path) throws IOException {
+        Path target = folder.resolve(normalPath(path)).normalize();
+        if(!target.startsWith(folder) || target.equals(folder) || target.startsWith(folder.resolve(".git"))) {
+            throw new IOException("\"" + path + "\" is outside the repository.");
+        }
+        return target;
     }
 
     /** The short names of the server's branches starting with the prefix, sorted. */
@@ -645,6 +773,9 @@ public final class GitFile {
         if(text.contains(" 403") || text.contains("forbidden")) {
             return "The server refused access to " + url + " (403): this user may not read the repository, or the token lacks "
                     + "the right to read code.";
+        }
+        if(text.contains("not permitted")) {
+            return "The server does not let this user push to " + url + " (" + first + ").";
         }
         if(error instanceof InvalidRemoteException || text.contains("not found") || text.contains(" 404")
                 || text.contains("not a git repository")) {

@@ -206,7 +206,7 @@ public final class PatternRequests {
     }
 
     /** "Document archiving (v2)" -> "document-archiving-v2", at most 40 characters. */
-    static String slug(String name) {
+    public static String slug(String name) {
         String slug = String.valueOf(name).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
         if(slug.length() > 40) {
             slug = slug.substring(0, 40).replaceAll("-+$", "");
@@ -340,7 +340,8 @@ public final class PatternRequests {
                 || description.contains(NO_DESCRIPTION);
     }
 
-    private static String escape(String text) {
+    /** The text inside a JSON string. */
+    public static String escape(String text) {
         StringBuilder out = new StringBuilder();
         for(char c : text.toCharArray()) {
             switch(c) {

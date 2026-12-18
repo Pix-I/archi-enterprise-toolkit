@@ -49,7 +49,7 @@ import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ViewRule;
  * at once (Edit > Undo reverts it) and the list is checked again. The window doesn't block
  * Archi, so the views can be looked at while fixing.
  */
-class BrokenRulesDialog extends Dialog {
+public class BrokenRulesDialog extends Dialog {
 
     /**
      * One broken rule: a relationship, the rule, and the views it is drawn on; or a view rule
@@ -86,6 +86,16 @@ class BrokenRulesDialog extends Dialog {
     private Label status;
     private Table table;
     private RuleDetails details;
+
+    /** Lists the broken rules of the views, each checked as its own diagram type. */
+    public static void open(Shell parent, List<IArchimateDiagramModel> views, ConnectionRules rules) {
+        new BrokenRulesDialog(parent, null, views, rules).open();
+    }
+
+    /** How many rules of the severity are broken on the views, each checked as its own diagram type. */
+    public static long count(ConnectionRules rules, List<IArchimateDiagramModel> views, ConnectionRules.Severity severity) {
+        return rows(rules, null, views).stream().filter(row -> row.severity() == severity).count();
+    }
 
     BrokenRulesDialog(Shell parent, String diagramType, List<IArchimateDiagramModel> views, ConnectionRules rules) {
         super(parent);

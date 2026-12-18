@@ -6,10 +6,10 @@
 <title>Archi Enterprise Toolkit: features by menu</title>
 <style>
   :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1f23; --muted:#5d636e; --line:#d9dbe0; --lane:#f1f2f4;
-          --rules:#7a4fc4; --search:#2f7d8a; --toolbox:#3b6fd8; --plugin:#a8641a; --other:#5d636e; }
+          --rules:#7a4fc4; --search:#2f7d8a; --toolbox:#3b6fd8; --plugin:#a8641a; --progress:#b0447a; --other:#5d636e; }
   @media (prefers-color-scheme: dark) {
     :root { --bg:#16181c; --card:#1e2126; --ink:#e8e9ec; --muted:#a1a6b0; --line:#343840; --lane:#23262c;
-            --rules:#b293ea; --search:#6bbcc9; --toolbox:#7aa2f0; --plugin:#e0a75a; --other:#a1a6b0; }
+            --rules:#b293ea; --search:#6bbcc9; --toolbox:#7aa2f0; --plugin:#e0a75a; --progress:#e58bb5; --other:#a1a6b0; }
   }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink);
@@ -19,7 +19,7 @@
   .lede { color:var(--muted); margin:0 0 24px; max-width:760px; }
   a { color:var(--toolbox); }
   .c-rules { --c:var(--rules); } .c-search { --c:var(--search); } .c-toolbox { --c:var(--toolbox); }
-  .c-plugin { --c:var(--plugin); } .c-other { --c:var(--other); }
+  .c-plugin { --c:var(--plugin); } .c-progress { --c:var(--progress); } .c-other { --c:var(--other); }
 
   /* the menu bar, every menu open */
   .board { border:1px solid var(--line); border-radius:12px; background:var(--lane); padding:0 16px 18px; margin-bottom:32px; }
@@ -51,7 +51,7 @@
 <body>
 <main>
   <h1>Archi Enterprise Toolkit: features by menu</h1>
-  <p class="lede">What the plugin does, laid out as you find it in Archi: its four menus in the menu bar, then what is on
+  <p class="lede">What the plugin does, laid out as you find it in Archi: its five menus in the menu bar, then what is on
     right-click, in the toolbar or automatic. Click a menu entry to read about it. For the same features by type, with the
     configuration each one reads, see the <a href="features-map.html">feature map</a>.</p>
 
@@ -76,13 +76,11 @@ const MENUS = [
       { n: "Sync patterns", d: "Downloads the released patterns and validation rules from the patterns repository. Also a toolbar button, and checked when Archi starts.", doc: "pattern-sync.html" }]],
     ["Rules", [
       { n: "Validate", d: "Checks views against the validation rules, as each view's own diagram type or as one you choose. Lists the broken rules, with Fix buttons.", s: "Views or a folder; otherwise the open view", doc: "rules.md" },
-      { n: "Validation rules…", d: "Every rule, active or not, with its picture, what it checks, its documentation and links.", doc: "rules.md" },
-      { n: "Check properties", d: "Lists the elements holding a combination of properties that don't go together.", s: "Elements, a view or a folder" }]],
+      { n: "Validation rules…", d: "Every rule, active or not, with its picture, what it checks, its documentation and links.", doc: "rules.md" }]],
     ["Patterns", [
       { n: "Apply pattern", d: "Draws a technical pattern for relationships on the technological view.", s: "Relationships on a view", doc: "patterns.md" },
       { n: "Technical patterns…", d: "The technical patterns with preview and documentation; pastes one on the open view.", doc: "patterns.md" },
       { n: "Technology stacks…", d: "The technology stacks, in the same window; can also create an element that fits one.", doc: "patterns.md" },
-      { n: "Suggest application patterns…", d: "The three application patterns closest in meaning to each application service.", s: "Services, a view or a model; or type them in", doc: "pattern-suggestions.md" },
       { n: "Linked patterns…", d: "The patterns and technology stacks whose source is this application; applies one on the active view.", s: "One application component", doc: "find-my-application.md" }]],
     ["Pattern requests", [
       { n: "Request new pattern / technology stack", d: "Draws a view with notes saying what to fill in.", s: "Something in the model to draw it in", doc: "patterns.md" },
@@ -90,7 +88,6 @@ const MENUS = [
       { n: "Ongoing requests…", d: "The requests waiting on the server, with their descriptions; opens one in Archi.", doc: "patterns.md" }]],
     ["Patterns project", [
       { n: "Patterns by status…", d: "Every template with its kind, status, picture and the problems the build would skip it for.", doc: "patterns.md" },
-      { n: "Open patterns project", d: "Opens the model the patterns and rules are drawn in (patterns.archimate)." },
       { n: "Patterns repository sign-in…", d: "Replaces the git sign-in kept in Archi's secure storage.", doc: "patterns.md" }]] ] },
 
   { id: "search", name: "Advanced search", bar: true, blurb: "Find an application, the right properties, or what other tools know.", groups: [
@@ -103,33 +100,40 @@ const MENUS = [
 
   { id: "toolbox", name: "Archi Toolbox", bar: true, blurb: "Manage the model: import, clean up, update and document it.", groups: [
     ["Import", [
-      { n: "Import into other model…", d: "Copies views into another open model, merging look-alike elements.", s: "Views or a folder of views; otherwise the open view" },
-      { n: "Import Swagger", d: "Turns each endpoint of an interface's Swagger / OpenAPI file into an application service.", s: "Application interfaces" },
-      { n: "Load file from git…", d: "Reads one file of a git repository, shows it and can save it." },
-      { n: "Sync", d: "Looks elements up in the repository and writes the mapped properties onto them.", s: "Elements, a view or a folder" }]],
+      { n: "Import into other model…", d: "Copies views into another open model, merging look-alike elements.", s: "Views or a folder of views; otherwise the open view" }]],
     ["Clean up", [
       { n: "Find duplicates", d: "Finds elements of the same type with the same name, and offers to merge them.", s: "Elements, a view or a folder" },
       { n: "Remove unused elements…", d: "Deletes the model's elements drawn on no view, after listing them.", s: "Anything in the model" },
       { n: "Remove images from project…", d: "Removes every image of the model, so it is saved as plain XML.", s: "Anything in the model" },
       { n: "Clean technical properties…", d: "Removes the properties the technical setup left, after listing them.", s: "Elements, relationships, views, folders or a model" }]],
     ["Update", [
-      { n: "Propagate properties…", d: "Passes a property, such as the access channel, down the chain of connected elements.", s: "Elements, views or folders", doc: "property-propagation.md" },
-      { n: "Apply frameworks", d: "Puts elements with a framework property inside their zone, such as a K8 cluster.", s: "Elements, a view or a folder" },
       { n: "Status notes", d: "Draws a coloured letter in each element's corner, from its status.", s: "Elements or views" },
       { n: "Prettify diagram", d: "Lays a view out again: linked figures close by, fewer crossing connections.", s: "Views; otherwise the open view" }]],
     ["Documentation", [
       { n: "Edit as Markdown…", d: "Edits any documentation as Markdown with a live preview, and exports it to .md.", s: "One object; greyed out otherwise" },
       { n: "Export to HTML…", d: "One self-contained page with the diagrams, the documentation and the element details.", s: "Views or folders; otherwise the open view" },
-      { n: "Useful links", d: "Opens the links of your configuration in the browser." }]],
-    ["Repair", [
-      { n: "Help! My project won't load…", d: "Repairs a model Archi can't open into a fixed copy; the original is untouched." }]] ] },
+      { n: "Publish HTML pages", d: "Promotes the pages to a central git repository, validates the diagrams with the rules, then promotes them to an archived repository.", s: "ArchiMate views or folders; otherwise the open view", doc: "html-pages.md" }]] ] },
 
-  { id: "plugin", name: "Archi Toolbox vX.Y.Z", bar: true, blurb: "The plugin itself.", groups: [
+  { id: "plugin", name: "Archi Toolbox vX.Y.Z", bar: true, blurb: "The plugin itself, with your links, the patterns project and repairing a model.", groups: [
+    ["Links", [
+      { n: "Useful links", d: "Opens the links of your configuration in the browser." }]],
     ["Plugin", [
       { n: "Plugin version", d: "The version installed." },
       { n: "Preferences…", d: "Switches each feature on or off, and edits the synonyms and stop words of the pattern matching." },
       { n: "Auto-update plugin", d: "Installs the newest build and restarts Archi." },
-      { n: "Report a bug…", d: "Asks what happened and opens a filled-in GitHub issue in the browser, with the versions and, if you tick it, the plugin's last errors." }]] ] },
+      { n: "Open patterns project", d: "Opens the model the patterns and rules are drawn in (patterns.archimate)." },
+      { n: "Report a bug…", d: "Asks what happened and opens a filled-in GitHub issue in the browser, with the versions and, if you tick it, the plugin's last errors." },
+      { n: "Help! My project won't load…", d: "Repairs a model Archi can't open into a fixed copy; the original is untouched." }]] ] },
+
+  { id: "progress", name: "In progress", bar: true, blurb: "Features still being worked on.", groups: [
+    ["In progress", [
+      { n: "Check properties", d: "Lists the elements holding a combination of properties that don't go together.", s: "Elements, a view or a folder" },
+      { n: "Suggest application patterns…", d: "The three application patterns closest in meaning to each application service.", s: "Services, a view or a model; or type them in", doc: "pattern-suggestions.md" },
+      { n: "Propagate properties…", d: "Passes a property, such as the access channel, down the chain of connected elements.", s: "Elements, views or folders", doc: "property-propagation.md" },
+      { n: "Apply frameworks", d: "Puts elements with a framework property inside their zone, such as a K8 cluster.", s: "Elements, a view or a folder" },
+      { n: "Sync", d: "Looks elements up in the repository and writes the mapped properties onto them.", s: "Elements, a view or a folder" },
+      { n: "Load file from git…", d: "Reads one file of a git repository, shows it and can save it." },
+      { n: "Import Swagger", d: "Turns each endpoint of an interface's Swagger / OpenAPI file into an application service.", s: "Application interfaces" }]] ] },
 
   { id: "other", name: "Elsewhere in Archi", blurb: "On right-click, or automatic. Most menu entries above that act on a selection are on right-click › Archi Toolbox too.", groups: [
     ["Right-click", [

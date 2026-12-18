@@ -77,7 +77,7 @@ public class CheckRulesHandler extends AbstractHandler {
     }
 
     /** The ArchiMate views the selection covers, without duplicates. */
-    static Set<IArchimateDiagramModel> views(ISelection selection) {
+    public static Set<IArchimateDiagramModel> views(ISelection selection) {
         Set<IArchimateDiagramModel> result = new LinkedHashSet<>();
         if(selection instanceof IStructuredSelection structured) {
             for(Object item : structured.toList()) {

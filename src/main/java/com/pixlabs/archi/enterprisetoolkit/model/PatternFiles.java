@@ -25,15 +25,18 @@ import com.pixlabs.archi.enterprisetoolkit.Xml;
  * repository's release branch (Sync patterns), kept in the plugin's folder of Archi's settings
  * (the workspace's .metadata/.plugins/&lt;bundle&gt;/patterns), and else those built into the
  * plugin. The downloaded set is used whole: a file it lacks is missing, not taken from the jar,
- * except applications.xml (Find my application), which a release made before 1.163.0 lacks: the
- * plugin's own is used then.
+ * except applications.xml (Find my application) and html-publication.xml (Publish HTML pages),
+ * which releases made before 1.163.0 and 1.172.0 lack: the plugin's own is used then.
  */
 public final class PatternFiles {
 
     /** The files of a release: what the build writes into target/patterns-release. */
-    public static final List<String> FILES = List.of("patterns.xml", "patterns.archimate", "rules.json", "release.json", "applications.xml");
+    public static final List<String> FILES = List.of("patterns.xml", "patterns.archimate", "rules.json", "release.json", "applications.xml",
+            "html-publication.xml");
     /** The applications of Find my application (built from the applications CSV): synced with the patterns. */
     public static final String APPLICATIONS = "applications.xml";
+    /** The settings of Publish HTML pages (built from html-publication.json): synced with the patterns. */
+    public static final String HTML_PUBLICATION = "html-publication.xml";
     /** The file of the downloaded set saying where it comes from (properties). */
     static final String SOURCE = "source.properties";
 
@@ -104,7 +107,7 @@ public final class PatternFiles {
             if(Files.isRegularFile(file)) {
                 return Files.newInputStream(file);
             }
-            if(!APPLICATIONS.equals(name)) {
+            if(!APPLICATIONS.equals(name) && !HTML_PUBLICATION.equals(name)) {
                 return null;
             }
         }
@@ -180,6 +183,19 @@ public final class PatternFiles {
             }
             catch(Exception ex) {
                 return APPLICATIONS + " can't be read: " + ex.getMessage();
+            }
+        }
+        byte[] publication = files.get(HTML_PUBLICATION);
+        if(publication != null) {
+            try {
+                var root = Xml.parse(publication).getDocumentElement();
+                if(!"htmlPublication".equals(root.getTagName()) || Xml.children(root, "central").isEmpty()
+                        || Xml.children(root, "validate").isEmpty() || Xml.children(root, "archive").isEmpty()) {
+                    return HTML_PUBLICATION + " does not hold the steps of Publish HTML pages";
+                }
+            }
+            catch(Exception ex) {
+                return HTML_PUBLICATION + " can't be read: " + ex.getMessage();
             }
         }
         byte[] rules = files.get("rules.json");

@@ -32,7 +32,7 @@ import com.pixlabs.archi.enterprisetoolkit.model.Patterns;
 /**
  * Sync patterns: downloads the patterns published on the release branch of the repository of
  * config/connectors/pattern-requests.json (what the build writes into target/patterns-release:
- * patterns.xml, patterns.archimate, rules.json, release.json), keeps them in Archi's settings
+ * patterns.xml, patterns.archimate, rules.json, release.json, applications.xml, html-publication.xml), keeps them in Archi's settings
  * ({@link PatternFiles}) and makes the plugin use them at once. Runs in the background: when
  * Archi starts (checkAtStartup), and from the toolbar button or the Rules & patterns menu.
  * Nothing is downloaded when the branch has not changed since the last sync. The git sign-in is

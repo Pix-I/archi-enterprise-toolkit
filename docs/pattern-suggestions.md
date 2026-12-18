@@ -1,6 +1,6 @@
 # Suggest application patterns
 
-Archi Toolbox > **Suggest application patterns...** (also in Rules & patterns in Archi's
+Archi Toolbox > **Suggest application patterns...** (also in In progress in Archi's
 menu bar) suggests, for each application service, the three
 [application patterns](patterns.md#application-patterns) closest to it in meaning, not by
 exact words. The architect decides: nothing is changed in the model until a suggestion is

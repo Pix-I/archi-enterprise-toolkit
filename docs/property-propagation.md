@@ -12,7 +12,8 @@ change. The build stops with a clear message when the file has a mistake.
 ## Running it
 
 Right-click elements, a view, or folders in the model tree (or on a view), then
-**Archi Toolbox > Propagate properties...**. The selected elements, the elements drawn
+**Archi Toolbox > Propagate properties...**; or select them and use **In progress > Propagate
+properties...** in the menu bar. The selected elements, the elements drawn
 on the selected views, and the elements in the selected folders are the starting points.
 To propagate everything, select the model's top folders.
 

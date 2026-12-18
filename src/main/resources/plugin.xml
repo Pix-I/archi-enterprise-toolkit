@@ -34,6 +34,15 @@
             id="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             name="%exportHtml.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.publishHtml"
+            name="%publishHtml.label">
+         <!-- central, validate or archive -->
+         <commandParameter
+               id="com.pixlabs.archi.enterprisetoolkit.publishHtml.step"
+               name="Step"
+               optional="false"/>
+      </command>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.sync"
             name="%sync.label"/>
       <command
@@ -349,6 +358,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             class="com.pixlabs.archi.enterprisetoolkit.visuals.ExportHtmlHandler"/>
+      <!-- Connectors: Publish HTML pages (config/connectors/html-publication.json) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.publishHtml"
+            class="com.pixlabs.archi.enterprisetoolkit.connectors.PublishHtmlHandler"/>
       <!-- Visuals: Prettify diagram (one figure per element holding others on a view, laid out, grown to fit) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.rationalizeZones"
@@ -530,7 +543,8 @@
 
    <extension point="org.eclipse.ui.menus">
       <!-- The plugin's menus in Archi's main menu bar, after "Window", in this order: Rules & patterns,
-           Advanced search, Archi Toolbox (managing the model) and Archi Toolbox vX.Y.Z (the plugin itself).
+           Advanced search, Archi Toolbox (managing the model), Archi Toolbox vX.Y.Z (the plugin itself) and
+           In progress (features still being worked on).
            What acts on a selection uses the current one (model tree or view), and says what to select without it -->
       <menuContribution
             allPopups="false"
@@ -549,7 +563,7 @@
                </visibleWhen>
             </command>
             <separator name="rules" visible="true"/>
-            <!-- Rules: on the selected views, elements or folders, or the open view for Validate -->
+            <!-- Rules: on the selected views or folders, or the open view for Validate -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.validate.top"
                   label="%checkRules.label">
@@ -566,14 +580,6 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="validationRules" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
-                  label="%checkProperties.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <separator name="patterns" visible="true"/>
@@ -602,14 +608,6 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patterns" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
-                  label="%suggestPatterns.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="suggestPatterns" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <command
@@ -677,15 +675,6 @@
             </command>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
-                  label="%patternToolbox.open"
-                  style="push">
-               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="open"/>
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternToolbox" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
                   label="%patternToolbox.signin"
                   style="push">
                <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="signin"/>
@@ -737,37 +726,13 @@
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.modelMenu"
                label="%toolbox.label">
-            <!-- Import: into, or from outside, the model -->
+            <!-- Import: into another open model -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
                   label="%importIntoModel.label"
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="importIntoModel" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
-                  label="%importSwagger.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="swaggerImport" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.gitFile"
-                  label="%gitFile.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="gitFile" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.sync"
-                  label="%sync.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="sync" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <separator name="clean" visible="true"/>
@@ -807,22 +772,6 @@
             <separator name="update" visible="true"/>
             <!-- Update the selected elements or views -->
             <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
-                  label="%propagateProperties.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="propagateProperties" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
-                  label="%applyFrameworks.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
                   label="%statusNotes.label"
                   style="push">
@@ -856,24 +805,27 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Publish HTML pages: its steps, named in config/connectors/html-publication.json -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.publishHtml.top"
+                  label="%publishHtml.label">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="publishHtml" forcePluginActivation="true"/>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.publishHtml.top.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.connectors.PublishHtmlMenuItems"/>
+            </menu>
+         </menu>
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.menu"
+               label="%menu.label">
             <!-- Items are generated at build time from config/connectors/useful-links.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.usefulLinks"
                   label="%usefulLinks.label">
             </menu>
-            <separator name="repair" visible="true"/>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.repairModel"
-                  label="%repairModel.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="repairModel" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-         </menu>
-         <menu
-               id="com.pixlabs.archi.enterprisetoolkit.menu"
-               label="%menu.label">
+            <separator name="plugin" visible="true"/>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.showVersion"
                   label="%command.label"
@@ -892,6 +844,16 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="autoUpdate" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Opens the patterns project (patterns.archimate) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+                  label="%patternToolbox.open"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="open"/>
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternToolbox" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Opens a filled-in GitHub issue of the toolkit's repository in the browser -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.reportBug"
@@ -899,6 +861,76 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="reportBug" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <!-- Repairs a model Archi can't open into a fixed copy -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.repairModel"
+                  label="%repairModel.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="repairModel" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+         </menu>
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.progressMenu"
+               label="%progressMenu.label">
+            <!-- Features still being worked on; those that act on a selection are on right-click > Archi Toolbox too -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
+                  label="%checkProperties.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
+                  label="%suggestPatterns.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="suggestPatterns" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
+                  label="%propagateProperties.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="propagateProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
+                  label="%applyFrameworks.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.sync"
+                  label="%sync.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="sync" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.gitFile"
+                  label="%gitFile.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="gitFile" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
+                  label="%importSwagger.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="swaggerImport" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
          </menu>
@@ -1612,6 +1644,17 @@
                      id="com.pixlabs.archi.enterprisetoolkit.validate.diagram.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
             </menu>
+            <!-- Publish HTML pages: its steps, named in config/connectors/html-publication.json -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.publishHtml.diagram"
+                  label="%publishHtml.label">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="publishHtml" forcePluginActivation="true"/>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.publishHtml.diagram.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.connectors.PublishHtmlMenuItems"/>
+            </menu>
             <!-- Check properties: incompatible property combinations (config/model/properties/incompatible-properties.json) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
@@ -1901,6 +1944,17 @@
                <dynamic
                      id="com.pixlabs.archi.enterprisetoolkit.validate.tree.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
+            </menu>
+            <!-- Publish HTML pages: its steps, named in config/connectors/html-publication.json -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.publishHtml.tree"
+                  label="%publishHtml.label">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="publishHtml" forcePluginActivation="true"/>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.publishHtml.tree.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.connectors.PublishHtmlMenuItems"/>
             </menu>
             <!-- Check properties: incompatible property combinations (config/model/properties/incompatible-properties.json) -->
             <command

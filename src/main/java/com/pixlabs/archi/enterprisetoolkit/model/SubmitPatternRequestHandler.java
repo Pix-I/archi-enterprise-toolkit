@@ -211,7 +211,7 @@ public class SubmitPatternRequestHandler extends AbstractHandler {
     }
 
     /** Whether Archi has JGit (else says so). */
-    static boolean hasGit(Shell shell, String title) {
+    public static boolean hasGit(Shell shell, String title) {
         if(Platform.getBundle("org.eclipse.jgit") == null) {
             MessageDialog.openInformation(shell, title, "This needs the git library JGit (bundle org.eclipse.jgit, 6.3 or newer), which this Archi does not have.");
             return false;
