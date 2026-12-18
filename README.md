@@ -869,6 +869,11 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `config/connectors/html-publication.json`, published with the patterns so Sync patterns brings them from the patterns
   repository; without a `repository`, the patterns repository is used. The state (promoted, validated, archived) is in
   a .json file next to each page, and in the view's `publicationState` property. See `docs/html-pages.md`
+* Import into other model: folder lookup (model): the imported views, elements and relationships go into the matching
+  folder of the chosen model, even when it is numbered ("1. Context"), written with other case, hyphens or accents,
+  renamed or moved since it was copied (same id), or inside other folders. With several matches none is used: the
+  folders are created as in the source. "Put the views in a new folder named:" uses that folder when the Views folder
+  already has it. The report lists the folders found elsewhere. See `docs/folder-structures.md`
 * Propose services (model): In progress (menu bar) or right-click > Archi Toolbox > Propose services... adds the steps
   of a business process, typed or taken from the selected process or view, and proposes for each the application
   patterns matching its name as application services (same matching and 0.35 minimum score as Generate; a step with no

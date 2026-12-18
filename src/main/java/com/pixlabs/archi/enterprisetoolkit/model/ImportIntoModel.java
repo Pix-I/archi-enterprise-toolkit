@@ -7,7 +7,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -51,9 +50,9 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
  * relationship whose two ends are already in the other model with the same kind of
  * relationship between them is reused; the others are copied.
  * <p>
- * Copies keep their folder (sub-folders are created by name), specializations (found
- * by name and type, or copied) and images. Everything is one undoable step in the
- * other model.
+ * Copies go into the matching folder of the other model (see {@link FolderLookup}; the
+ * missing sub-folders are created), and keep their specializations (found by name and
+ * type, or copied) and images. Everything is one undoable step in the other model.
  * <p>
  * Relationships are migrated to the current ArchiMate rules (see {@link RelationshipMigration}):
  * Archi renames the old types when it opens an Archi 3 (ArchiMate 2) model, but keeps
@@ -148,8 +147,8 @@ public final class ImportIntoModel {
     /**
      * Plans the import of the views into target. merges maps an element of the views to
      * the element of target it is merged into; the other elements are copied. When
-     * newFolder is not null, a new folder of that name is created in the Views folder of
-     * target and the views go into it (instead of the folders they came from).
+     * newFolder is not null, the views go into the folder of that name in the Views folder
+     * of target, created if it is not there (instead of the folders they came from).
      */
     public static Plan plan(List<? extends IDiagramModel> views, IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges, String newFolder) {
         return new Planner(views, target, merges, newFolder).plan();
@@ -173,7 +172,14 @@ public final class ImportIntoModel {
         private final Map<IArchimateConcept, IArchimateConcept> mapped = new HashMap<>();
         private final Map<IProfile, IProfile> profiles = new HashMap<>();
         private final String newFolder;
-        private final Map<String, IFolder> newFolders = new HashMap<>();
+        private final FolderLookup lookup = new FolderLookup();
+        /** The target's folder for each folder of the source that was looked up. */
+        private final Map<IFolder, IFolder> foldersFor = new HashMap<>();
+        /** The folders to create, by parent and compared name, so that each is created once. */
+        private final Map<IFolder, Map<String, IFolder>> newFolders = new HashMap<>();
+        /** Report lines: folders found at another place, and folders with several matches. */
+        private final List<String> foldersElsewhere = new ArrayList<>();
+        private final List<String> foldersAmbiguous = new ArrayList<>();
         private final Set<String> ids = new HashSet<>();
         private final Map<String, String> images = new HashMap<>();
         private final IArchiveManager sourceArchive;
@@ -212,7 +218,7 @@ public final class ImportIntoModel {
                 copies.put(view, copy);
                 objects.putAll(copier);
             }
-            IFolder viewFolder = newFolder == null ? null : createFolder(target.getDefaultFolderForObject(views.get(0)), newFolder);
+            IFolder viewFolder = newFolder == null ? null : namedViewFolder();
             for(Map.Entry<IDiagramModel, IDiagramModel> entry : copies.entrySet()) {
                 IDiagramModel copy = entry.getValue();
                 fixView(entry.getKey(), copy, objects, copies);
@@ -222,6 +228,8 @@ public final class ImportIntoModel {
                 }
                 add(viewFolder != null ? viewFolder : folderFor(entry.getKey()), copy);
             }
+            note("Folders found under another name or at another place:", foldersElsewhere);
+            note("Folders with several possible matches, so none of those was used:", foldersAmbiguous);
             if(!migrations.isEmpty()) {
                 notes.add(migrations.report(RelationshipMigration.isArchi3(sourceVersion)));
             }
@@ -496,36 +504,77 @@ public final class ImportIntoModel {
             });
         }
 
-        /** The folder in the target model matching the object's folder (sub-folders found by name, or created). */
+        /** The folder in the target model matching the object's folder; its missing levels are created. */
         private IFolder folderFor(EObject object) {
             IFolder top = target.getDefaultFolderForObject(object);
-            List<IFolder> path = new ArrayList<>();
-            for(EObject parent = object.eContainer(); parent instanceof IFolder folder && folder.eContainer() instanceof IFolder; parent = folder.eContainer()) {
-                path.add(0, folder);
+            if(!(object.eContainer() instanceof IFolder folder)) {
+                return top;
             }
-            IFolder current = top;
-            for(IFolder folder : path) {
-                String name = folder.getName() == null ? "" : folder.getName();
-                String key = current.getId() + "/" + name.toLowerCase(Locale.ROOT);
-                IFolder next = newFolders.get(key);
-                if(next == null) {
-                    next = current.getFolders().stream()
-                            .filter(f -> DuplicateNames.normalise(f.getName()).equals(DuplicateNames.normalise(name)))
-                            .findFirst().orElse(null);
-                }
-                if(next == null) {
-                    next = createFolder(current, name);
-                }
-                newFolders.put(key, next);
-                current = next;
+            List<IFolder> path = FolderLookup.path(folder);
+            if(path.isEmpty()) {
+                return top;
+            }
+            IFolder known = foldersFor.get(folder);
+            if(known != null) {
+                return known;
+            }
+            FolderLookup.Found found = lookup.find(path, top);
+            IFolder current = found.folder();
+            String where = fullPath(current);
+            for(IFolder missing : path.subList(found.levels(), path.size())) {
+                IFolder parent = current;
+                String name = missing.getName() == null ? "" : missing.getName();
+                current = newFolders.computeIfAbsent(parent, p -> new HashMap<>())
+                        .computeIfAbsent(FolderLookup.key(name), k -> createFolder(parent, name, missing.getId()));
+                where += " / " + current.getName();
+            }
+            foldersFor.put(folder, current);
+            String line = "\"" + fullPath(folder) + "\" went into \"" + where + "\"";
+            if(!found.ambiguous().isEmpty()) {
+                foldersAmbiguous.add(line + " (matches: " + String.join(", ", found.ambiguous().stream().map(f -> "\"" + fullPath(f) + "\"").toList()) + ")");
+            }
+            else if(found.how() == FolderLookup.How.SAME_ID || found.how() == FolderLookup.How.ELSEWHERE) {
+                foldersElsewhere.add(line);
             }
             return current;
         }
 
-        /** A new folder named name in parent, added by the import's command (undone with it). */
-        private IFolder createFolder(IFolder parent, String name) {
+        /** The folder asked for in the window: the one already in the Views folder, or a new one. */
+        private IFolder namedViewFolder() {
+            IFolder top = target.getDefaultFolderForObject(views.get(0));
+            IFolder there = FolderLookup.child(top, newFolder);
+            if(there != null) {
+                notes.add("The views went into the folder \"" + fullPath(there) + "\", which was already there.");
+                return there;
+            }
+            return createFolder(top, newFolder, null);
+        }
+
+        /** "Views / Sales / Orders", the folder's own name included. */
+        private static String fullPath(IFolder folder) {
+            String parents = folderPath(folder);
+            return (parents.isEmpty() ? "" : parents + " / ") + folder.getName();
+        }
+
+        /** Adds the lines to the report under the title, the first 10 of them. */
+        private void note(String title, List<String> lines) {
+            if(!lines.isEmpty()) {
+                notes.add(title + "\n- " + String.join("\n- ", lines.subList(0, Math.min(10, lines.size())))
+                        + (lines.size() > 10 ? "\n- and " + (lines.size() - 10) + " more" : ""));
+            }
+        }
+
+        /**
+         * A new folder named name in parent, added by the import's command (undone with it). It
+         * keeps the id of the folder it stands for, as copied elements do, so that the next
+         * import finds it even if it is renamed or moved.
+         */
+        private IFolder createFolder(IFolder parent, String name, String id) {
             IFolder created = IArchimateFactory.eINSTANCE.createFolder();
             created.setName(name);
+            if(id != null) {
+                created.setId(id);
+            }
             newId(created);
             edits.add(new EditsCommand.Edit(() -> parent.getFolders().add(created), () -> parent.getFolders().remove(created)));
             return created;
