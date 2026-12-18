@@ -24,9 +24,11 @@ import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Text;
 
 import com.archimatetool.editor.ui.ArchiLabelProvider;
+import com.archimatetool.model.FolderType;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IDiagramModel;
+import com.archimatetool.model.IFolder;
 
 /**
  * Asks which model to import the views into, and which of their elements to merge
@@ -36,9 +38,10 @@ public class ImportIntoModelDialog extends Dialog {
 
     /**
      * The model chosen, the merges (element of the views -> element of the chosen model)
-     * and the name of the new folder for the views (null when they keep their folders).
+     * and the folder for the views: one of the model's, or the name of a new one (both null
+     * when they keep their folders).
      */
-    public record Choice(IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges, String newFolder) {
+    public record Choice(IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges, String newFolder, IFolder folder) {
     }
 
     /** The folder name offered for several views (one view: its own name). */
@@ -46,6 +49,8 @@ public class ImportIntoModelDialog extends Dialog {
 
     private final List<? extends IDiagramModel> views;
     private final List<IArchimateModel> targets;
+    /** The folder to start with, or null. */
+    private final IFolder start;
     private Combo modelCombo;
     private Button newFolderButton;
     private Text folderName;
@@ -58,16 +63,17 @@ public class ImportIntoModelDialog extends Dialog {
     private int[] chosen = new int[0];
     private Choice choice;
 
-    ImportIntoModelDialog(Shell parent, List<? extends IDiagramModel> views, List<IArchimateModel> targets) {
+    ImportIntoModelDialog(Shell parent, List<? extends IDiagramModel> views, List<IArchimateModel> targets, IFolder start) {
         super(parent);
         this.views = views;
         this.targets = targets;
+        this.start = start;
         setShellStyle(getShellStyle() | SWT.RESIZE);
     }
 
     /** The choice, or null when cancelled. */
-    public static Choice ask(Shell parent, List<? extends IDiagramModel> views, List<IArchimateModel> targets) {
-        ImportIntoModelDialog dialog = new ImportIntoModelDialog(parent, views, targets);
+    public static Choice ask(Shell parent, List<? extends IDiagramModel> views, List<IArchimateModel> targets, IFolder start) {
+        ImportIntoModelDialog dialog = new ImportIntoModelDialog(parent, views, targets, start);
         return dialog.open() == OK ? dialog.choice : null;
     }
 
@@ -95,19 +101,31 @@ public class ImportIntoModelDialog extends Dialog {
         for(IArchimateModel model : targets) {
             modelCombo.add(label(model));
         }
-        modelCombo.select(0);
-        modelCombo.addListener(SWT.Selection, e -> refresh());
+        modelCombo.select(start == null ? 0 : Math.max(0, targets.indexOf(start.getArchimateModel())));
+        String startPath = startPath();
 
         newFolderButton = new Button(area, SWT.CHECK);
-        newFolderButton.setText("Put the views in a new folder named:");
+        newFolderButton.setText(startPath == null ? "Put the views in a new folder named:" : "Put the views in the folder:");
         String ownName = views.size() == 1 ? views.get(0).getName() : null;
         folderName = new Text(area, SWT.BORDER);
         // a "/" in the view's name is not meant as a subfolder
-        folderName.setText(ownName == null || ownName.isBlank() ? DEFAULT_FOLDER : ownName.replaceAll("\\s*/\\s*", " - "));
+        String newName = ownName == null || ownName.isBlank() ? DEFAULT_FOLDER : ownName.replaceAll("\\s*/\\s*", " - ");
+        folderName.setText(startPath == null ? newName : startPath);
         folderName.setToolTipText("A / makes a subfolder: Sales/Orders puts the views in Orders, inside Sales.");
-        folderName.setEnabled(false);
+        newFolderButton.setSelection(startPath != null);
+        folderName.setEnabled(startPath != null);
         folderName.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         newFolderButton.addListener(SWT.Selection, e -> folderName.setEnabled(newFolderButton.getSelection()));
+        modelCombo.addListener(SWT.Selection, e -> {
+            // the folder to start with is only in its own model; what the user typed stays
+            boolean own = start != null && target() == start.getArchimateModel();
+            if(startPath != null && folderName.getText().equals(own ? newName : startPath)) {
+                folderName.setText(own ? startPath : newName);
+                newFolderButton.setSelection(own);
+                folderName.setEnabled(own);
+            }
+            refresh();
+        });
 
         new Label(area, SWT.NONE);
         new Label(area, SWT.NONE).setText("A / makes a subfolder, e.g. Sales/Orders.");
@@ -148,6 +166,22 @@ public class ImportIntoModelDialog extends Dialog {
         String name = model.getName();
         long same = targets.stream().filter(m -> m.getName() != null && m.getName().equals(name)).count();
         return same > 1 && model.getFile() != null ? name + "  (" + model.getFile().getName() + ")" : name;
+    }
+
+    /** "Sales/Orders" for a start folder inside the Views folder, null for any other: it can't hold views, or is where they go anyway. */
+    private String startPath() {
+        if(start == null || !targets.contains(start.getArchimateModel())) {
+            return null;
+        }
+        String path = start.getName();
+        IFolder top = start;
+        while(top.eContainer() instanceof IFolder parent) {
+            top = parent;
+            if(top.eContainer() instanceof IFolder) {
+                path = top.getName() + "/" + path;
+            }
+        }
+        return top != start && top.getType() == FolderType.DIAGRAMS ? path : null;
     }
 
     private IArchimateModel target() {
@@ -248,13 +282,16 @@ public class ImportIntoModelDialog extends Dialog {
             }
         }
         String folder = null;
-        if(newFolderButton.getSelection()) {
+        // the start folder itself, not one found by its name
+        boolean useStart = newFolderButton.getSelection() && start != null && target() == start.getArchimateModel()
+                && folderName.getText().equals(startPath());
+        if(newFolderButton.getSelection() && !useStart) {
             folder = folderName.getText().trim();
             if(ImportIntoModel.folderNames(folder).isEmpty()) {
                 folder = DEFAULT_FOLDER;
             }
         }
-        choice = new Choice(target(), merges, folder);
+        choice = new Choice(target(), merges, folder, useStart ? start : null);
         super.okPressed();
     }
 }

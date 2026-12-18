@@ -10,6 +10,12 @@ into a model open in Archi, without cloning the repository or opening its model.
 
 Open the model to import into first: only models open in Archi are offered.
 
+To import into a folder, select it in the model tree before opening Quick import: its model is
+chosen at step 3, and the views go directly into that folder. You can still pick another model,
+type another folder, or untick the folder to file the views in the matching folders. Elements and
+relationships always go into the matching folders. With a folder outside Views, which can't hold
+views, or the Views folder itself, only the model is chosen.
+
 ## The link
 
 * The address for cloning over HTTPS: `https://github.com/my-org/my-model.git`.

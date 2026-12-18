@@ -17,6 +17,7 @@ import com.archimatetool.editor.model.IEditorModelManager;
 import com.archimatetool.editor.ui.services.EditorManager;
 import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IDiagramModel;
+import com.archimatetool.model.IFolder;
 import com.pixlabs.archi.enterprisetoolkit.visuals.ExportHtmlHandler;
 
 /**
@@ -50,23 +51,25 @@ public class ImportIntoModelHandler extends AbstractHandler {
             return null;
         }
 
-        importInto(shell, TITLE, views, targets, List.of());
+        importInto(shell, TITLE, views, targets, null, List.of());
         return null;
     }
 
     /**
      * Asks the model and the merges, imports the views (all of one model) and reports; the notes
-     * are added to the report. Returns whether the views were imported.
+     * are added to the report. The window starts with folder's model and, when folder holds
+     * views, with that folder for the views; null for none. Returns whether the views were imported.
      */
-    public static boolean importInto(Shell shell, String title, List<? extends IDiagramModel> views, List<IArchimateModel> targets, List<String> notes) {
-        ImportIntoModelDialog.Choice choice = ImportIntoModelDialog.ask(shell, views, targets);
+    public static boolean importInto(Shell shell, String title, List<? extends IDiagramModel> views, List<IArchimateModel> targets, IFolder folder,
+            List<String> notes) {
+        ImportIntoModelDialog.Choice choice = ImportIntoModelDialog.ask(shell, views, targets, folder);
         if(choice == null) {
             return false;
         }
         IArchimateModel target = choice.target();
         ImportIntoModel.Plan plan;
         try {
-            plan = ImportIntoModel.plan(views, target, choice.merges(), choice.newFolder());
+            plan = ImportIntoModel.plan(views, target, choice.merges(), choice.newFolder(), choice.folder());
             CommandStack stack = (CommandStack)target.getAdapter(CommandStack.class);
             if(stack != null) {
                 stack.execute(plan.command());

@@ -886,3 +886,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   of Import into other model: merges, matching folders, one undo step. See `docs/quick-import.md`
 * Import into other model: subfolders (model): a `/` in "Put the views in a new folder named:" makes a subfolder
   (`Sales/Orders`); the folders already there are used. Also in Quick import. See `docs/folder-structures.md`
+* Quick import into the selected folder (connectors): with a folder selected in the model tree, Quick import from git...
+  starts with that folder's model and, for a folder inside Views, puts the views in it; both can be changed in the
+  window. See `docs/quick-import.md`

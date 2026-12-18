@@ -149,10 +149,12 @@ public final class ImportIntoModel {
      * the element of target it is merged into; the other elements are copied. When
      * newFolder is not null, the views go into the folder of that name in the Views folder
      * of target, created if it is not there (instead of the folders they came from); a "/" in
-     * it makes a subfolder ("Sales/Orders", see {@link #folderNames}).
+     * it makes a subfolder ("Sales/Orders", see {@link #folderNames}). When folder, a folder of
+     * target's views, is not null, the views go into it and newFolder is not used.
      */
-    public static Plan plan(List<? extends IDiagramModel> views, IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges, String newFolder) {
-        return new Planner(views, target, merges, newFolder).plan();
+    public static Plan plan(List<? extends IDiagramModel> views, IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges, String newFolder,
+            IFolder folder) {
+        return new Planner(views, target, merges, newFolder, folder).plan();
     }
 
     /** The folders a typed name stands for, outermost first: "Sales / Orders" gives Sales, Orders. */
@@ -196,6 +198,7 @@ public final class ImportIntoModel {
         private final Map<IArchimateConcept, IArchimateConcept> mapped = new HashMap<>();
         private final Map<IProfile, IProfile> profiles = new HashMap<>();
         private final String newFolder;
+        private final IFolder chosenFolder;
         private final FolderLookup lookup = new FolderLookup();
         /** The target's folder for each folder of the source that was looked up. */
         private final Map<IFolder, IFolder> foldersFor = new HashMap<>();
@@ -212,11 +215,13 @@ public final class ImportIntoModel {
         private final RelationshipMigration.Log migrations = new RelationshipMigration.Log();
         private int elementsCreated, elementsMerged, relationshipsCreated, relationshipsReused;
 
-        Planner(List<? extends IDiagramModel> views, IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges, String newFolder) {
+        Planner(List<? extends IDiagramModel> views, IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges, String newFolder,
+                IFolder chosenFolder) {
             this.views = views;
             this.target = target;
             this.merges = merges;
             this.newFolder = newFolder;
+            this.chosenFolder = chosenFolder;
             IArchimateModel source = views.get(0).getArchimateModel();
             this.sourceArchive = source == null ? null : (IArchiveManager)source.getAdapter(IArchiveManager.class);
             this.sourceVersion = source == null ? null : source.getVersion();
@@ -242,7 +247,7 @@ public final class ImportIntoModel {
                 copies.put(view, copy);
                 objects.putAll(copier);
             }
-            IFolder viewFolder = newFolder == null ? null : namedViewFolder();
+            IFolder viewFolder = chosenFolder != null ? chosenFolder : newFolder == null ? null : namedViewFolder();
             for(Map.Entry<IDiagramModel, IDiagramModel> entry : copies.entrySet()) {
                 IDiagramModel copy = entry.getValue();
                 fixView(entry.getKey(), copy, objects, copies);
