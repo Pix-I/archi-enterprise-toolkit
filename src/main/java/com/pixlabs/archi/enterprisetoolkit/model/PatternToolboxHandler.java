@@ -12,7 +12,7 @@ import com.archimatetool.editor.model.IEditorModelManager;
 import com.archimatetool.model.IArchimateModel;
 
 /**
- * The Archi Pattern Toolbox menu: Sync patterns ("sync"), Patterns by status... (action "status"),
+ * Menu bar > Rules & patterns, the patterns project: Sync patterns ("sync"), Patterns by status... (action "status"),
  * Ongoing requests... ("requests"), Patterns repository sign-in... ("signin") and Open patterns
  * project ("open"). The patterns project is the model saved as
  * patterns.archimate open in Archi, else the one of the build's config folder, opened on demand.
@@ -20,7 +20,7 @@ import com.archimatetool.model.IArchimateModel;
 public class PatternToolboxHandler extends AbstractHandler {
 
     public static final String ACTION_PARAMETER = "com.pixlabs.archi.enterprisetoolkit.patternToolbox.action";
-    static final String TITLE = "Archi Pattern Toolbox";
+    static final String TITLE = "Patterns project";
 
     @Override
     public Object execute(ExecutionEvent event) {

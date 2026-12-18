@@ -13,7 +13,7 @@ import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IArchimateModelObject;
 
 /**
- * Menu bar > Archi Toolbox > Find my application...: finds an application of the CSV built
+ * Menu bar > Advanced search > Find my application...: finds an application of the CSV built
  * into the plugin by what it does (see {@link FindApplicationDialog}).
  */
 public class FindApplicationHandler extends AbstractHandler {

@@ -22,7 +22,7 @@ import org.eclipse.ui.handlers.HandlerUtil;
 import com.archimatetool.editor.model.IEditorModelManager;
 
 /**
- * Help! My project won't load (menu bar): explains what can stop Archi opening a model,
+ * Help! My project won't load (menu bar > Archi Toolbox): explains what can stop Archi opening a model,
  * asks for the file, repairs it into a fixed copy with {@link ModelRepair}, lists what was
  * fixed and opens the copy in Archi.
  */

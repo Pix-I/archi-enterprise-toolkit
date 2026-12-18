@@ -24,7 +24,7 @@ import org.eclipse.swt.widgets.Text;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ValidationRule;
 
 /**
- * Menu bar > Archi Toolbox > Validation rules...: every validation rule built into the plugin
+ * Menu bar > Rules & patterns > Validation rules...: every validation rule built into the plugin
  * (the rule views of the patterns model), active and inactive. Filters keep the active or
  * inactive ones, those of one diagram type, or those matching a search; a column header sorts
  * by it. The selected rule's details are on the right: what it checks, its fix, a picture of

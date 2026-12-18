@@ -13,7 +13,7 @@ import com.archimatetool.editor.diagram.IDiagramModelEditor;
 import com.archimatetool.model.IArchimateDiagramModel;
 
 /**
- * Top menu: Patterns... and Technology stacks... open the list of the patterns model's
+ * Menu bar > Rules & patterns: Technical patterns... and Technology stacks... open the list of the patterns model's
  * templates of that kind; Import pastes one onto the open view.
  */
 public class TemplateListHandler extends AbstractHandler {

@@ -137,6 +137,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.autoUpdate"
             name="%autoUpdate.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.reportBug"
+            name="%reportBug.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.repairModel"
             name="%repairModel.label"/>
       <command
@@ -468,6 +471,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.autoUpdate"
             class="com.pixlabs.archi.enterprisetoolkit.AutoUpdateHandler"/>
+      <!-- Report a bug (Archi Toolbox vX.Y.Z menu): a filled-in GitHub issue, opened in the browser -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.reportBug"
+            class="com.pixlabs.archi.enterprisetoolkit.BugReportHandler"/>
       <!-- Preferences window: Features (switches the Java features on and off) and Pattern matching (synonym and stop-word lists) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.features"
@@ -498,7 +505,7 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setStatus"
             class="com.pixlabs.archi.enterprisetoolkit.model.SetStatusHandler"/>
-      <!-- Model: Template status, Request new pattern, Submit pattern request, Archi Pattern Toolbox -->
+      <!-- Model: Template status, Request new pattern, Submit pattern request, the patterns project (Rules & patterns menu) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.setTemplateStatus"
             class="com.pixlabs.archi.enterprisetoolkit.model.SetTemplateStatusHandler"/>
@@ -522,61 +529,37 @@
    </extension>
 
    <extension point="org.eclipse.ui.menus">
-      <!-- Top-level menu in Archi's main menu bar, placed after "Window" -->
+      <!-- The plugin's menus in Archi's main menu bar, after "Window", in this order: Rules & patterns,
+           Advanced search, Archi Toolbox (managing the model) and Archi Toolbox vX.Y.Z (the plugin itself).
+           What acts on a selection uses the current one (model tree or view), and says what to select without it -->
       <menuContribution
             allPopups="false"
             locationURI="menu:org.eclipse.ui.main.menu?after=window">
          <menu
-               id="com.pixlabs.archi.enterprisetoolkit.menu"
-               label="%menu.label">
+               id="com.pixlabs.archi.enterprisetoolkit.rulesMenu"
+               label="%rulesMenu.label">
+            <!-- Sync patterns: downloads the patterns and rules of the release branch (config/connectors/pattern-requests.json) -->
             <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.showVersion"
-                  label="%command.label"
-                  style="push"/>
-            <!-- Opens the Preferences window: Features and Pattern matching tabs -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.features"
-                  label="%features.label"
-                  style="push"/>
-            <!-- Installs the newest build from the folder the plugin was built in, then restarts Archi -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.autoUpdate"
-                  label="%autoUpdate.label"
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+                  label="%patternToolbox.sync"
                   style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="sync"/>
                <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="autoUpdate" forcePluginActivation="true"/>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternSync" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <separator name="tools" visible="true"/>
-            <!-- Search repository: query the repository connector (config/connectors/repository-connector.json) -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.searchRepository"
-                  label="%searchRepository.label"
-                  style="push">
+            <separator name="rules" visible="true"/>
+            <!-- Rules: on the selected views, elements or folders, or the open view for Validate -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.validate.top"
+                  label="%checkRules.label">
                <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="searchRepository" forcePluginActivation="true"/>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkRules" forcePluginActivation="true"/>
                </visibleWhen>
-            </command>
-            <!-- Load file from git: reads one file of a git repository (https, username and password) and shows it -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.gitFile"
-                  label="%gitFile.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="gitFile" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <!-- Backstage catalog: browse the catalog's Components and APIs and import them -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.backstageCatalog"
-                  label="%backstageCatalog.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <separator name="templates" visible="true"/>
-            <!-- Validation rules: every rule (active or not) with its picture, documentation and links -->
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.validate.top.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
+            </menu>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.validationRules"
                   label="%validationRules.label"
@@ -585,7 +568,26 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="validationRules" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <!-- Patterns and technology stacks of the patterns model: listed, Import pastes one on the open view -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
+                  label="%checkProperties.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <separator name="patterns" visible="true"/>
+            <!-- Patterns: the patterns model's templates, and what applies to the selection -->
+            <menu
+                  id="com.pixlabs.archi.enterprisetoolkit.applyPattern.top"
+                  label="%applyPattern.label">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patterns" forcePluginActivation="true"/>
+               </visibleWhen>
+               <dynamic
+                     id="com.pixlabs.archi.enterprisetoolkit.applyPattern.top.items"
+                     class="com.pixlabs.archi.enterprisetoolkit.model.PatternMenuItems"/>
+            </menu>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.patternsList"
                   label="%patternsList.label"
@@ -602,7 +604,24 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patterns" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <!-- Request new pattern / technology stack: a view in the selected model asking for one, with notes -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
+                  label="%suggestPatterns.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="suggestPatterns" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.linkedPatterns"
+                  label="%linkedPatterns.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="linkedPatterns" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <separator name="requests" visible="true"/>
+            <!-- Pattern requests: draw one, submit the selected ones, list those waiting -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.requestPattern.top"
                   label="%requestPattern.label">
@@ -628,15 +647,56 @@
                   <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="technology-stack"/>
                </command>
             </menu>
-            <!-- Suggest application patterns: the application patterns closest to the selected (or the model's) application services -->
             <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
-                  label="%suggestPatterns.label"
+                  commandId="com.pixlabs.archi.enterprisetoolkit.submitPatternRequest"
+                  label="%submitPatternRequest.label"
                   style="push">
                <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="suggestPatterns" forcePluginActivation="true"/>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+                  label="%patternToolbox.requests"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="requests"/>
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <separator name="project" visible="true"/>
+            <!-- The patterns project (patterns.archimate) -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+                  label="%patternToolbox.status"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="status"/>
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternToolbox" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+                  label="%patternToolbox.open"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="open"/>
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternToolbox" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
+                  label="%patternToolbox.signin"
+                  style="push">
+               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="signin"/>
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternToolbox" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+         </menu>
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.searchMenu"
+               label="%searchMenu.label">
             <!-- Find my application: the applications of the CSV closest in meaning to what is typed -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.findApplication"
@@ -646,9 +706,7 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="findApplication" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <separator name="selection" visible="true"/>
-            <!-- Find my properties and Edit as Markdown, on the current selection (model tree or view);
-                 greyed out when it doesn't apply (see their handlers' enabledWhen) -->
+            <!-- Find my properties: on the selection; greyed out when it has no questions (see its handler's enabledWhen) -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
                   label="%findProperties.label"
@@ -657,12 +715,145 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="findProperties" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <separator name="connectors" visible="true"/>
+            <!-- Search repository and Backstage catalog: config/connectors/repository-connector.json -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.searchRepository"
+                  label="%searchRepository.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="searchRepository" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.backstageCatalog"
+                  label="%backstageCatalog.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+         </menu>
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.modelMenu"
+               label="%toolbox.label">
+            <!-- Import: into, or from outside, the model -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
+                  label="%importIntoModel.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="importIntoModel" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
+                  label="%importSwagger.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="swaggerImport" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.gitFile"
+                  label="%gitFile.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="gitFile" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.sync"
+                  label="%sync.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="sync" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <separator name="clean" visible="true"/>
+            <!-- Clean up: the model of the selection, or the selection itself -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
+                  label="%findDuplicates.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="duplicateNames" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.removeUnused"
+                  label="%removeUnused.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeUnused" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.removeImages"
+                  label="%removeImages.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeImages" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.cleanTechnicalProperties"
+                  label="%cleanTechnicalProperties.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="cleanTechnicalProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <separator name="update" visible="true"/>
+            <!-- Update the selected elements or views -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.propagateProperties"
+                  label="%propagateProperties.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="propagateProperties" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.applyFrameworks"
+                  label="%applyFrameworks.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="frameworks" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
+                  label="%statusNotes.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="statusNotes" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.rationalizeZones"
+                  label="%rationalizeZones.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="rationalizeZones" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <separator name="documentation" visible="true"/>
+            <!-- Documentation; Edit as Markdown is greyed out unless one object is selected -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
                   label="%editMarkdown.label"
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
+                  label="%exportHtml.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Items are generated at build time from config/connectors/useful-links.json -->
@@ -680,82 +871,35 @@
                </visibleWhen>
             </command>
          </menu>
-      </menuContribution>
-
-      <!-- Top-level menu next to Archi Toolbox: Archi Pattern Toolbox, to view and manage the patterns project -->
-      <menuContribution
-            allPopups="false"
-            locationURI="menu:org.eclipse.ui.main.menu?after=com.pixlabs.archi.enterprisetoolkit.menu">
          <menu
-               id="com.pixlabs.archi.enterprisetoolkit.patternMenu"
-               label="%patternToolbox.menu">
-            <visibleWhen checkEnabled="false">
-               <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternToolbox" forcePluginActivation="true"/>
-            </visibleWhen>
-            <!-- Sync patterns: downloads the patterns of the release branch (of the repository of config/connectors/pattern-requests.json) -->
+               id="com.pixlabs.archi.enterprisetoolkit.menu"
+               label="%menu.label">
             <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
-                  label="%patternToolbox.sync"
+                  commandId="com.pixlabs.archi.enterprisetoolkit.showVersion"
+                  label="%command.label"
+                  style="push"/>
+            <!-- Opens the Preferences window: Features and Pattern matching tabs -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.features"
+                  label="%features.label"
+                  style="push"/>
+            <!-- Installs the newest build from the folder the plugin was built in, then restarts Archi -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.autoUpdate"
+                  label="%autoUpdate.label"
                   style="push">
-               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="sync"/>
                <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternSync" forcePluginActivation="true"/>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="autoUpdate" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <separator name="templates" visible="true"/>
+            <!-- Opens a filled-in GitHub issue of the toolkit's repository in the browser -->
             <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
-                  label="%patternToolbox.status"
+                  commandId="com.pixlabs.archi.enterprisetoolkit.reportBug"
+                  label="%reportBug.label"
                   style="push">
-               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="status"/>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
-                  label="%patternToolbox.requests"
-                  style="push">
-               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="requests"/>
                <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="reportBug" forcePluginActivation="true"/>
                </visibleWhen>
-            </command>
-            <!-- Request new pattern / technology stack: a view in the selected model asking for one, with notes -->
-            <menu
-                  id="com.pixlabs.archi.enterprisetoolkit.requestPattern.patternMenu"
-                  label="%requestPattern.label">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
-               </visibleWhen>
-               <command
-                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
-                     label="%requestPattern.pattern"
-                     style="push">
-                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="technical-pattern"/>
-               </command>
-               <command
-                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
-                     label="%requestPattern.applicationPattern"
-                     style="push">
-                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="application-pattern"/>
-               </command>
-               <command
-                     commandId="com.pixlabs.archi.enterprisetoolkit.requestPattern"
-                     label="%requestPattern.stack"
-                     style="push">
-                  <parameter name="com.pixlabs.archi.enterprisetoolkit.requestPattern.kind" value="technology-stack"/>
-               </command>
-            </menu>
-            <separator name="project" visible="true"/>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
-                  label="%patternToolbox.signin"
-                  style="push">
-               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="signin"/>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
-                  label="%patternToolbox.open"
-                  style="push">
-               <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="open"/>
             </command>
          </menu>
       </menuContribution>
@@ -1558,6 +1702,22 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="rationalizeZones" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
+            <!-- Replace with a copy: elements selected on a view -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.replaceWithCopy"
+                  label="%replaceWithCopy.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="replaceWithCopy" forcePluginActivation="true"/>
+                     <with variable="activeMenuSelection">
+                        <iterate ifEmpty="false" operator="or">
+                           <instanceof value="com.archimatetool.editor.diagram.editparts.ArchimateElementEditPart"/>
+                        </iterate>
+                     </with>
+                  </and>
+               </visibleWhen>
+            </command>
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
                   label="%statusNotes.label"
@@ -1834,22 +1994,6 @@
                      <with variable="activeMenuSelection">
                         <iterate ifEmpty="false" operator="or">
                            <instanceof value="com.archimatetool.model.IArchimateDiagramModel"/>
-                        </iterate>
-                     </with>
-                  </and>
-               </visibleWhen>
-            </command>
-            <!-- Replace with a copy: figures selected on a view -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.replaceWithCopy"
-                  label="%replaceWithCopy.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <and>
-                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="replaceWithCopy" forcePluginActivation="true"/>
-                     <with variable="activeMenuSelection">
-                        <iterate ifEmpty="false" operator="and">
-                           <instanceof value="org.eclipse.gef.EditPart"/>
                         </iterate>
                      </with>
                   </and>

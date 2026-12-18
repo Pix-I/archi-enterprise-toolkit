@@ -1,6 +1,6 @@
 # Find my application
 
-Archi Toolbox (menu bar) > **Find my application...** finds an application by what it does.
+Advanced search (menu bar) > **Find my application...** finds an application by what it does.
 You type a need, such as *keep customer contracts and sign them online*, and it lists the
 applications whose name and definition are closest in meaning. It uses the matching of
 [Suggest application patterns](pattern-suggestions.md#how-it-matches): stemming, the synonym

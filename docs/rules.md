@@ -6,9 +6,9 @@ a grouping) that shows what breaks the rule: for example a business process with
 Serving relationship to a node, for "The business layer doesn't connect directly to the
 technology layer".
 
-* **Archi Toolbox > Validation rules...** lists every rule, active or not, with its picture,
+* **Rules & patterns > Validation rules...** (menu bar) lists every rule, active or not, with its picture,
   what it checks, its diagram types, its fix, its documentation and its links.
-* **Archi Toolbox > Validate** checks the selected views (or every view in the selected
+* **Rules & patterns > Validate** (or right-click > Archi Toolbox > Validate) checks the selected views (or every view in the selected
   folders) and lists every broken rule, with the rule's picture and documentation, and a
   fix when the rule has one.
 
@@ -127,7 +127,7 @@ view when it has none. Validate offers:
 
 ## The Validation rules window
 
-Archi Toolbox > **Validation rules...** lists every rule of the installed plugin:
+Rules & patterns (menu bar) > **Validation rules...** lists every rule of the installed plugin:
 
 * **Show**: all rules, the active ones only, or the inactive ones only; **Diagram type**:
   the rules that apply to one diagram type; and a search box (name, documentation, types).

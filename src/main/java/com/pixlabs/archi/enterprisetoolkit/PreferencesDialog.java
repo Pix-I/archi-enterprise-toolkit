@@ -22,7 +22,7 @@ import org.eclipse.swt.widgets.TableItem;
 import com.pixlabs.archi.enterprisetoolkit.model.PatternMatchingPreferences;
 
 /**
- * The "Preferences" window (plugin's top menu), in tabs:
+ * The "Preferences" window (Archi Toolbox vX.Y.Z menu), in tabs:
  * <ul>
  * <li>Features: the plugin's Java features with a check box each;</li>
  * <li>Pattern matching: the synonym and stop-word lists of Suggest application patterns,

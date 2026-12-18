@@ -31,7 +31,7 @@ import org.osgi.framework.Version;
 import com.archimatetool.editor.p2.DropinsPluginHandler;
 
 /**
- * "Auto-update plugin" in the plugin's top menu: installs the newest build of the plugin
+ * "Auto-update plugin" in the Archi Toolbox vX.Y.Z menu: installs the newest build of the plugin
  * found in the folder it was built in, and restarts Archi.
  * <p>
  * It does what Help > Manage Plug-ins > Install... does (Archi's own installer copies the

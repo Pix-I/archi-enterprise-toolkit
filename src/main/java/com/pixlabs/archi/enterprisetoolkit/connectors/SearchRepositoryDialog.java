@@ -25,7 +25,7 @@ import org.eclipse.swt.widgets.Text;
 import com.pixlabs.archi.enterprisetoolkit.Features;
 
 /**
- * "Search repository..." in the plugin's top menu: choose one of the connector's entries
+ * "Search repository..." in the Advanced search menu: choose one of the connector's entries
  * (config/connectors/repository-connector.json, by displayName), fill in its parameters
  * (each %...% in its sourceFilter, e.g. %element.name% asked as "name") and run the query.
  * The results are listed by name (each entry's itemName, metadata.name by default); clicking

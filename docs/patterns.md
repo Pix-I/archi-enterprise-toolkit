@@ -229,7 +229,7 @@ of `{source}`. The name must be an application of the applications CSV, its `app
 `shortAppName` (case and extra spaces ignored; see [find-my-application.md](find-my-application.md));
 any other name in braces is an ordinary element, and the template then has no source. The older
 `{source="CRM"}` is still read. It is still the source, everywhere `{source}` is (the build, Apply
-pattern, Generate, the Pattern Toolbox), and the build writes `application="CRM"` on it in
+pattern, Generate, Patterns by status), and the build writes `application="CRM"` on it in
 `patterns.xml`. Right-click the application component CRM (case and extra spaces ignored) >
 **Linked patterns...** lists the patterns and stacks linked to it, and Apply pattern draws one on
 the active view with CRM as its source, asking each target (an element the source is already
@@ -247,7 +247,7 @@ them.
 
 Each template (view or grouping) can have a `status` property, one of: `invalid`, `new`,
 `ready for review`, `validated`, `published`. Set it with right-click > **Template status**
-(several selected at once), or in Archi Pattern Toolbox > Patterns by status...
+(several selected at once), or in Rules & patterns (menu bar) > Patterns by status...
 
 * **invalid** and **new** templates are not built into the plugin: the build notes each one it
   leaves out. Ready for review, validated and published ones are built.
@@ -258,11 +258,11 @@ Each template (view or grouping) can have a `status` property, one of: `invalid`
   condition on elements), and folders don't pass it on to their views.
 * An unknown value prints a CONFIGURATION WARNING and leaves the template out.
 
-## Archi Pattern Toolbox
+## The patterns project in the Rules & patterns menu
 
-The **Archi Pattern Toolbox vX.Y.Z** menu, next to Archi Toolbox, views and manages the
-patterns project (the model saved as `patterns.archimate`; when it isn't open, the one of the
-build's config folder is opened):
+The **Rules & patterns** menu of Archi's menu bar also views and manages the patterns
+project (the model saved as `patterns.archimate`; when it isn't open, the one of the build's
+config folder is opened):
 
 * **Sync patterns**: gets the latest patterns from the release branch (see
   [Sync patterns](#sync-patterns)); the same as the toolbar button.
@@ -275,15 +275,15 @@ build's config folder is opened):
   step), **Mark problems invalid** sets every template with a problem to `invalid`, **Open
   view** (or a double-click) opens it.
 * **Ongoing requests...**: the pattern requests waiting on the server (see below).
-* **Request new pattern / technology stack**: as in Archi Toolbox (see below).
+* **Request new pattern / technology stack** and **Submit pattern request...**: see below.
 * **Patterns repository sign-in...**: replaces the git sign-in kept for the patterns repository
   (see [Git sign-in](#git-sign-in)).
 * **Open patterns project**.
 
 ## Pattern requests
 
-Anyone can ask for a new pattern or technology stack from their own model: Archi Toolbox (or
-Archi Pattern Toolbox) > **Request new pattern / technology stack** > Technical pattern...,
+Anyone can ask for a new pattern or technology stack from their own model: Rules & patterns
+(menu bar), or right-click > Archi Toolbox > **Request new pattern / technology stack** > Technical pattern...,
 Application pattern... or Technology stack.... It draws, in Views > Pattern requests, a view
 with the template's properties (`template`, `status` = new, its matching rules), the
 request's (`patternRequest` = when, `requestedBy`), the starting content of such a template
@@ -332,7 +332,7 @@ Each request gets its own folder on the branch, `pattern-requests/<branch name>/
 description and the names of the two files). Each view then gets `requestBranch` = the branch.
 Without a `repository`, requests can be drawn but not submitted.
 
-Archi Pattern Toolbox > **Ongoing requests...** lists, as soon as it opens, the requests of the
+Rules & patterns > **Ongoing requests...** lists, as soon as it opens, the requests of the
 branches starting with the prefix (a branch merged and deleted is no longer listed; a branch
 holds one or several requests; those sent before 1.155.0, with their files at the top of the
 branch's folder, are listed too), with each request's name, kind, who asked and when. The
@@ -349,7 +349,7 @@ it is kept, encrypted, in Archi's secure storage (Eclipse Secure Storage: the ma
 your Windows account, or a master password on Linux), one per host, and used without asking.
 
 When the server refuses it (the password or token **expired or was changed**), it is forgotten
-and the sign-in is asked again, saying why. Archi Pattern Toolbox > **Patterns repository
+and the sign-in is asked again, saying why. Rules & patterns > **Patterns repository
 sign-in...** replaces it at any time; Archi's Preferences > General > Security > Secure Storage
 lists and deletes it. A repository anyone may read is read without asking. Without secure
 storage the sign-in is kept until Archi closes.
@@ -372,7 +372,7 @@ view templates and validation rules. They are kept across restarts, and used wit
 * The **Sync patterns** button in Archi's toolbar does the same now, and says how it went. A
   small bar next to it shows how far a sync is. Its tooltip says where the patterns in use come
   from (`release @ <commit>`, when they were synced, the plugin version that built them) and how
-  the last sync went. Also in Archi Pattern Toolbox > Sync patterns.
+  the last sync went. Also in Rules & patterns > Sync patterns.
 * Downloaded patterns that can't be read (no `patterns.xml`, a broken file) are not used: the
   patterns in use are kept and the sync says why.
 
@@ -513,7 +513,7 @@ Generate step.
 
 ## Patterns and Technology stacks windows
 
-The plugin's menu in Archi's menu bar has **Technical patterns...** and **Technology
+The Rules & patterns menu of Archi's menu bar has **Technical patterns...** and **Technology
 stacks...**: each lists the patterns model's templates of that kind, with a search box.
 Application patterns are listed by **Suggest application patterns...** (same menu).
 

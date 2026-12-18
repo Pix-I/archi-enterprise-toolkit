@@ -38,7 +38,7 @@ import com.archimatetool.model.IDiagramModelContainer;
 import com.archimatetool.model.IDiagramModelObject;
 
 /**
- * The top menu's Patterns... and Technology stacks... windows: the templates of the patterns
+ * The Rules & patterns menu's Technical patterns... and Technology stacks... windows: the templates of the patterns
  * model in a list (a search box filters it), and Import, which asks the element(s) standing
  * for {source} (and {target}) and pastes the selected template onto the open view as drawn
  * (see {@link TemplatePaste}). A pane on the right of the list previews the selected template

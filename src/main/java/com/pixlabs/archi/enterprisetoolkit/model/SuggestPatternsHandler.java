@@ -23,7 +23,7 @@ import com.archimatetool.model.IDiagramModelArchimateObject;
 import com.archimatetool.model.IDiagramModelComponent;
 
 /**
- * Suggest application patterns... (top menu, and Archi Toolbox in the right-click menus): opens
+ * Suggest application patterns... (Rules & patterns in the menu bar, and Archi Toolbox in the right-click menus): opens
  * {@link SuggestPatternsDialog}. On a view (figures or the background of an open view selected,
  * or one view selected in the model tree): the application services drawn on it (the selected
  * ones when figures are selected), new ones typed in, and Accept also draws the pattern on the

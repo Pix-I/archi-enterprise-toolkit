@@ -1,11 +1,11 @@
 # Find my properties
 
-Right-click an element or a relationship, on a view or in the model tree, then choose
-**Find my properties...**. A window asks questions one at a time, and your answers decide
+Select an element or a relationship, on a view or in the model tree, then choose Advanced
+search (menu bar) > **Find my properties...**. A window asks questions one at a time, and your answers decide
 which properties are set. You don't need to know the property names or their allowed
 values: the questions lead you to them.
 
-The menu item only shows for elements and relationships that have questions.
+The menu item is greyed out unless something with questions is selected.
 
 ## The file
 

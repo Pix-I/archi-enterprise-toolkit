@@ -11,6 +11,7 @@ import org.eclipse.core.commands.AbstractHandler;
 import org.eclipse.core.commands.ExecutionEvent;
 import org.eclipse.gef.EditPart;
 import org.eclipse.gef.commands.CommandStack;
+import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.ui.handlers.HandlerUtil;
@@ -42,8 +43,13 @@ public class StatusNotesHandler extends AbstractHandler {
             return null;
         }
 
+        Map<IArchimateModel, Set<IDiagramModelArchimateObject>> selected = collect(structured);
+        if(selected.isEmpty()) {
+            MessageDialog.openInformation(HandlerUtil.getActiveShell(event), "Status notes", "Select a view, or elements that are on a view.");
+            return null;
+        }
         StatusNotes notes = StatusNotes.load();
-        for(Map.Entry<IArchimateModel, Set<IDiagramModelArchimateObject>> entry : collect(structured).entrySet()) {
+        for(Map.Entry<IArchimateModel, Set<IDiagramModelArchimateObject>> entry : selected.entrySet()) {
             StatusNotesCommand command = new StatusNotesCommand(notes.changesFor(entry.getValue()));
             CommandStack stack = (CommandStack)entry.getKey().getAdapter(CommandStack.class);
             if(command.canExecute() && stack != null) {

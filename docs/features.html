@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archi Enterprise Toolkit: features by menu</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1f23; --muted:#5d636e; --line:#d9dbe0; --lane:#f1f2f4;
+          --rules:#7a4fc4; --search:#2f7d8a; --toolbox:#3b6fd8; --plugin:#a8641a; --other:#5d636e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16181c; --card:#1e2126; --ink:#e8e9ec; --muted:#a1a6b0; --line:#343840; --lane:#23262c;
+            --rules:#b293ea; --search:#6bbcc9; --toolbox:#7aa2f0; --plugin:#e0a75a; --other:#a1a6b0; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:40px 24px 80px; }
+  h1 { font-size:28px; margin:0 0 6px; letter-spacing:-.01em; }
+  .lede { color:var(--muted); margin:0 0 24px; max-width:760px; }
+  a { color:var(--toolbox); }
+  .c-rules { --c:var(--rules); } .c-search { --c:var(--search); } .c-toolbox { --c:var(--toolbox); }
+  .c-plugin { --c:var(--plugin); } .c-other { --c:var(--other); }
+
+  /* the menu bar, every menu open */
+  .board { border:1px solid var(--line); border-radius:12px; background:var(--lane); padding:0 16px 18px; margin-bottom:32px; }
+  .archi { display:flex; flex-wrap:wrap; gap:18px; padding:10px 4px; color:var(--muted); font-size:13px; }
+  .menus { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; align-items:start; }
+  .menu h2 { font-size:14px; margin:0; padding:7px 12px; border-radius:8px 8px 0 0; background:var(--c); color:var(--card); }
+  .menu ul { list-style:none; margin:0; padding:6px 0; background:var(--card); border:1px solid var(--line); border-top:0; border-radius:0 0 8px 8px; }
+  .menu li.sep { height:1px; background:var(--line); margin:5px 12px; }
+  .menu li a { display:block; padding:4px 12px; color:var(--ink); text-decoration:none; font-size:13.5px; }
+  .menu li a:hover, .menu li a:focus-visible { background:var(--lane); color:var(--c); }
+
+  .tools { display:flex; gap:12px; align-items:center; margin-bottom:20px; }
+  .tools input { flex:1; min-width:0; font:inherit; padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  .tools span { color:var(--muted); font-size:13px; white-space:nowrap; }
+
+  section { background:var(--card); border:1px solid var(--line); border-top:4px solid var(--c); border-radius:10px; padding:18px 22px 10px; margin-bottom:22px; }
+  section h2 { font-size:19px; margin:0; }
+  section > p { color:var(--muted); margin:2px 0 8px; }
+  h3 { font-size:12.5px; color:var(--c); margin:18px 0 2px; }
+  .row { display:grid; grid-template-columns:260px 1fr; gap:4px 20px; padding:9px 8px; margin:0 -8px; border-top:1px solid var(--line); scroll-margin-top:20px; border-radius:4px; }
+  .row:target { background:var(--lane); }
+  .row b { font-weight:600; }
+  .row p { margin:0; }
+  .row small { display:block; color:var(--muted); font-size:12.5px; margin-top:2px; }
+  .empty { color:var(--muted); }
+  @media (max-width:680px) { .row { grid-template-columns:1fr; } main { padding:24px 14px 60px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Archi Enterprise Toolkit: features by menu</h1>
+  <p class="lede">What the plugin does, laid out as you find it in Archi: its four menus in the menu bar, then what is on
+    right-click, in the toolbar or automatic. Click a menu entry to read about it. For the same features by type, with the
+    configuration each one reads, see the <a href="features-map.html">feature map</a>.</p>
+
+  <div class="board">
+    <div class="archi" aria-hidden="true"><span>File</span><span>Edit</span><span>Tools</span><span>Window</span><span>then the plugin's menus:</span></div>
+    <div class="menus" id="menus"></div>
+  </div>
+
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search the features…" aria-label="Search the features">
+    <span id="count" aria-live="polite"></span>
+  </div>
+  <div id="list"></div>
+</main>
+
+<script>
+// Keep in step with the menus of src/main/resources/plugin.xml.
+// n: name, d: what it does, s: what to select or where it is, doc: its page in docs/
+const MENUS = [
+  { id: "rules", name: "Rules & patterns", bar: true, blurb: "Check views against the rules, and build them from the standard patterns.", groups: [
+    ["Sync", [
+      { n: "Sync patterns", d: "Downloads the released patterns and validation rules from the patterns repository. Also a toolbar button, and checked when Archi starts.", doc: "pattern-sync.html" }]],
+    ["Rules", [
+      { n: "Validate", d: "Checks views against the validation rules, as each view's own diagram type or as one you choose. Lists the broken rules, with Fix buttons.", s: "Views or a folder; otherwise the open view", doc: "rules.md" },
+      { n: "Validation rules…", d: "Every rule, active or not, with its picture, what it checks, its documentation and links.", doc: "rules.md" },
+      { n: "Check properties", d: "Lists the elements holding a combination of properties that don't go together.", s: "Elements, a view or a folder" }]],
+    ["Patterns", [
+      { n: "Apply pattern", d: "Draws a technical pattern for relationships on the technological view.", s: "Relationships on a view", doc: "patterns.md" },
+      { n: "Technical patterns…", d: "The technical patterns with preview and documentation; pastes one on the open view.", doc: "patterns.md" },
+      { n: "Technology stacks…", d: "The technology stacks, in the same window; can also create an element that fits one.", doc: "patterns.md" },
+      { n: "Suggest application patterns…", d: "The three application patterns closest in meaning to each application service.", s: "Services, a view or a model; or type them in", doc: "pattern-suggestions.md" },
+      { n: "Linked patterns…", d: "The patterns and technology stacks whose source is this application; applies one on the active view.", s: "One application component", doc: "find-my-application.md" }]],
+    ["Pattern requests", [
+      { n: "Request new pattern / technology stack", d: "Draws a view with notes saying what to fill in.", s: "Something in the model to draw it in", doc: "patterns.md" },
+      { n: "Submit pattern request…", d: "Asks for a description of each request and pushes them to a new branch of the patterns repository.", s: "Request views", doc: "patterns.md" },
+      { n: "Ongoing requests…", d: "The requests waiting on the server, with their descriptions; opens one in Archi.", doc: "patterns.md" }]],
+    ["Patterns project", [
+      { n: "Patterns by status…", d: "Every template with its kind, status, picture and the problems the build would skip it for.", doc: "patterns.md" },
+      { n: "Open patterns project", d: "Opens the model the patterns and rules are drawn in (patterns.archimate)." },
+      { n: "Patterns repository sign-in…", d: "Replaces the git sign-in kept in Archi's secure storage.", doc: "patterns.md" }]] ] },
+
+  { id: "search", name: "Advanced search", bar: true, blurb: "Find an application, the right properties, or what other tools know.", groups: [
+    ["In Archi", [
+      { n: "Find my application…", d: "Ranks the organisation's applications by how close they are in meaning to what you type. Can look one up in Backstage.", doc: "find-my-application.md" },
+      { n: "Find my properties…", d: "Asks questions one at a time, then sets the properties that follow from the answers.", s: "Elements or relationships that have questions; greyed out otherwise", doc: "find-my-properties.md" }]],
+    ["In other tools", [
+      { n: "Search repository…", d: "Queries the configured repository and lists the results by name." },
+      { n: "Backstage catalog…", d: "Searches Backstage components and APIs, and imports the ones you tick with their links." }]] ] },
+
+  { id: "toolbox", name: "Archi Toolbox", bar: true, blurb: "Manage the model: import, clean up, update and document it.", groups: [
+    ["Import", [
+      { n: "Import into other model…", d: "Copies views into another open model, merging look-alike elements.", s: "Views or a folder of views; otherwise the open view" },
+      { n: "Import Swagger", d: "Turns each endpoint of an interface's Swagger / OpenAPI file into an application service.", s: "Application interfaces" },
+      { n: "Load file from git…", d: "Reads one file of a git repository, shows it and can save it." },
+      { n: "Sync", d: "Looks elements up in the repository and writes the mapped properties onto them.", s: "Elements, a view or a folder" }]],
+    ["Clean up", [
+      { n: "Find duplicates", d: "Finds elements of the same type with the same name, and offers to merge them.", s: "Elements, a view or a folder" },
+      { n: "Remove unused elements…", d: "Deletes the model's elements drawn on no view, after listing them.", s: "Anything in the model" },
+      { n: "Remove images from project…", d: "Removes every image of the model, so it is saved as plain XML.", s: "Anything in the model" },
+      { n: "Clean technical properties…", d: "Removes the properties the technical setup left, after listing them.", s: "Elements, relationships, views, folders or a model" }]],
+    ["Update", [
+      { n: "Propagate properties…", d: "Passes a property, such as the access channel, down the chain of connected elements.", s: "Elements, views or folders", doc: "property-propagation.md" },
+      { n: "Apply frameworks", d: "Puts elements with a framework property inside their zone, such as a K8 cluster.", s: "Elements, a view or a folder" },
+      { n: "Status notes", d: "Draws a coloured letter in each element's corner, from its status.", s: "Elements or views" },
+      { n: "Prettify diagram", d: "Lays a view out again: linked figures close by, fewer crossing connections.", s: "Views; otherwise the open view" }]],
+    ["Documentation", [
+      { n: "Edit as Markdown…", d: "Edits any documentation as Markdown with a live preview, and exports it to .md.", s: "One object; greyed out otherwise" },
+      { n: "Export to HTML…", d: "One self-contained page with the diagrams, the documentation and the element details.", s: "Views or folders; otherwise the open view" },
+      { n: "Useful links", d: "Opens the links of your configuration in the browser." }]],
+    ["Repair", [
+      { n: "Help! My project won't load…", d: "Repairs a model Archi can't open into a fixed copy; the original is untouched." }]] ] },
+
+  { id: "plugin", name: "Archi Toolbox vX.Y.Z", bar: true, blurb: "The plugin itself.", groups: [
+    ["Plugin", [
+      { n: "Plugin version", d: "The version installed." },
+      { n: "Preferences…", d: "Switches each feature on or off, and edits the synonyms and stop words of the pattern matching." },
+      { n: "Auto-update plugin", d: "Installs the newest build and restarts Archi." },
+      { n: "Report a bug…", d: "Asks what happened and opens a filled-in GitHub issue in the browser, with the versions and, if you tick it, the plugin's last errors." }]] ] },
+
+  { id: "other", name: "Elsewhere in Archi", blurb: "On right-click, or automatic. Most menu entries above that act on a selection are on right-click › Archi Toolbox too.", groups: [
+    ["Right-click", [
+      { n: "Generate", d: "Creates the next view (business, application, technical) from the one you have.", s: "Right-click a view", doc: "generate.md" },
+      { n: "Set status, access channel, vital, technology stack", d: "Sets these properties to one of their configured values, with markers on the views.", s: "Right-click an element › Properties…" },
+      { n: "Replace with a copy", d: "Swaps elements on this view for identical new ones; the originals stay on the other views.", s: "Right-click elements on a view › Archi Toolbox" },
+      { n: "Set diagram type", d: "Says what kind of diagram a view is, for Validate and Generate.", s: "Right-click a view", doc: "rules.md" },
+      { n: "New view of a diagram type", d: "A new view with its diagram type, framed by that type's template.", s: "Right-click the Views folder › New", doc: "patterns.md" },
+      { n: "Init folder structure", d: "Creates the standard folders, keeping those already there.", s: "Right-click the Views folder › New", doc: "folder-structures.md" },
+      { n: "Load from Backstage, Open in Backstage", d: "Refreshes elements from the catalog, or opens their page.", s: "Right-click a component or interface › Backstage" },
+      { n: "Template tools", d: "Create new template view, Template kind and status, Template properties and Rule properties.", s: "Right-click in the patterns project", doc: "patterns.md" }]],
+    ["Automatic", [
+      { n: "Default properties", d: "New elements get the configured properties." },
+      { n: "Duplicate names", d: "Renaming an element to a name already used offers to merge the two." },
+      { n: "Viewpoints", d: "Enterprise viewpoints in Archi's own list, greying out the element types they hide." }]] ] },
+];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const idOf = (m, f) => m.id + "-" + f.n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const total = MENUS.flatMap(m => m.groups.flatMap(g => g[1])).length;
+
+document.getElementById("menus").innerHTML = MENUS.filter(m => m.bar).map(m =>
+  `<div class="menu c-${m.id}"><h2>${esc(m.name)}</h2><ul>` +
+  m.groups.map(([, fs]) => fs.map(f => `<li><a href="#${idOf(m, f)}">${esc(f.n)}</a></li>`).join("")).join('<li class="sep" role="separator"></li>') +
+  `</ul></div>`).join("");
+
+const q = document.getElementById("q");
+function render() {
+  const term = q.value.trim().toLowerCase();
+  let shown = 0, html = "";
+  for (const m of MENUS) {
+    let body = "";
+    for (const [name, fs] of m.groups) {
+      const hits = fs.filter(f => !term || [m.name, name, f.n, f.d, f.s || ""].join(" ").toLowerCase().includes(term));
+      if (!hits.length) continue;
+      shown += hits.length;
+      body += `<h3>${esc(name)}</h3>` + hits.map(f => `<div class="row" id="${idOf(m, f)}"><b>${esc(f.n)}</b><div><p>${esc(f.d)}</p>` +
+        (f.s || f.doc ? `<small>${f.s ? (m.bar ? "Select: " : "") + esc(f.s) : ""}${f.s && f.doc ? " · " : ""}${f.doc ? `<a href="${f.doc}">${f.doc}</a>` : ""}</small>` : "") +
+        `</div></div>`).join("");
+    }
+    if (body) html += `<section class="c-${m.id}"><h2>${esc(m.name)}</h2><p>${esc(m.blurb)}</p>${body}</section>`;
+  }
+  document.getElementById("list").innerHTML = html || `<p class="empty">No feature matches “${esc(q.value)}”.</p>`;
+  document.getElementById("count").textContent = `${shown} of ${total}`;
+}
+q.addEventListener("input", render);
+// a menu entry is always reachable, even when the search had filtered it out
+document.getElementById("menus").addEventListener("click", e => { if (e.target.closest("a") && q.value) { q.value = ""; render(); } });
+render();
+if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+</script>
+</body>
+</html>

@@ -46,6 +46,8 @@ public class SubmitPatternRequestHandler extends AbstractHandler {
         Shell shell = HandlerUtil.getActiveShell(event);
         List<IArchimateDiagramModel> views = requestsOf(HandlerUtil.getCurrentSelection(event));
         if(views.isEmpty()) {
+            MessageDialog.openInformation(shell, TITLE, "Select one or more pattern request views in the model tree, or open one "
+                    + "(Request new pattern / technology stack draws them).");
             return null;
         }
         if(!hasGit(shell, TITLE)) {
@@ -124,7 +126,7 @@ public class SubmitPatternRequestHandler extends AbstractHandler {
             markSubmitted(view, branch);
         }
         MessageDialog.openInformation(shell, TITLE, what + (views.size() == 1 ? " was" : " were") + " pushed to the branch\n" + branch
-                + "\nof " + config.repository() + ".\n\nArchi Pattern Toolbox > Ongoing requests... lists " + (views.size() == 1 ? "it." : "them."));
+                + "\nof " + config.repository() + ".\n\nOngoing requests... (in the menu bar, with the rules and patterns) lists " + (views.size() == 1 ? "it." : "them."));
         return null;
     }
 

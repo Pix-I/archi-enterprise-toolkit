@@ -26,7 +26,7 @@ import com.archimatetool.model.IProperties;
 import com.archimatetool.model.IProperty;
 
 /**
- * The templates of the patterns project (patterns.archimate) for the Archi Pattern Toolbox: each
+ * The templates of the patterns project (patterns.archimate) for the Rules & patterns menu: each
  * view and template grouping with its kind, status and the mistakes the build would skip it
  * for (as patterns.xsl checks them, in short).
  */

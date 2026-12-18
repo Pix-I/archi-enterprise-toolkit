@@ -36,7 +36,7 @@ import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IProperty;
 
 /**
- * Archi Pattern Toolbox > Patterns by status...: the templates of the open patterns project with
+ * Menu bar > Rules & patterns > Patterns by status...: the templates of the open patterns project with
  * their kind, status and the mistakes the build would skip them for, filtered by status, kind
  * and text. The selected template's picture, its properties and those of its {source} and
  * {target} show on the right. Set status (several at once), Mark problems invalid, Open view.

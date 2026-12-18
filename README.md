@@ -24,11 +24,11 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 
 * Version: Shows the version of the plugin
 * Useful links: A "Useful links" submenu that opens configured links. The entries
-  (each with a `name` and a `link`) are read from `config/useful-links.json` when the plugin is built
+  (each with a `name` and a `link`) are read from `config/connectors/useful-links.json` when the plugin is built
 * Viewpoints: Adds enterprise viewpoints to Archi, read from `config/visuals/enterprise-viewpoints.json` when the
   plugin is built. Each viewpoint is named `prefix` + `name`, and the elements in its `hiddenElements`
   (Archi element names such as `BusinessActor`, or groups such as `$TechnologyElements$`) are greyed out
-* Default properties (model): New elements get the properties listed in `config/model/defaultProperties.json`,
+* Default properties (model): New elements get the properties listed in `config/model/properties/defaultProperties.json`,
   read when the plugin is built. Each entry has an `elementType` (an Archi element name such as
   `ApplicationComponent`, or a group such as `$ApplicationElements$`), a `propertyName` and a `defaultValue`.
   Properties an element already has are left unchanged
@@ -49,7 +49,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `sourceType` and `sourceFilter` to add to the URL, in that order; `%element.name%` or `%PropertyName%` in the
   filter is replaced by the element's value. The results are shown in a dialog; the model is not changed.
 * Set vital (model): "Archi Toolbox > Set vital" in the right-click menus, shown only for the element types listed
-  in `config/model/vital.json` (read when the plugin is built), sets the vital property to one of the configured
+  in `config/model/set-values/vital.json` (read when the plugin is built), sets the vital property to one of the configured
   values or clears it. A value can have a marker: "global" puts a red heart in the top-right corner of the element
   on every view, "scope" has none. The marker is the element's image (Archi's image setting, top-right), so it
   stays in the corner however the element is resized, and Archi hides the small ArchiMate icon while it is shown.
@@ -63,7 +63,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   in a dialog; the model is not changed.
 * Check properties (model): "Archi Toolbox > Check properties" in the right-click menus lists the selected elements
   (or the elements on a view or in a folder) that have a combination of properties listed in
-  `config/model/incompatible-properties.json`, read when the plugin is built. Each combination gives an optional
+  `config/model/properties/incompatible-properties.json`, read when the plugin is built. Each combination gives an optional
   `elementType` (a type or a group; all types when left out), at least two `properties` (`key` and `value`; leave
   `value` out to match any value) and a `reason`. The results are shown in a dialog; the model is not changed.
 * Duplicate names (model): When an element is renamed, the plugin looks for another element of the same type with
@@ -101,7 +101,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   menus and stops acting automatically; the choice applies straight away and is kept in Archi's preferences.
   Everything is on by default.
 * Apply frameworks (model): "Archi Toolbox > Apply frameworks" in the right-click menus looks at the selected
-  elements (or those on a view or in a folder) of the type set in `config/model/frameworks.json` that have a
+  elements (or those on a view or in a folder) of the type set in `config/model/views/frameworks.json` that have a
   `framework` property, e.g. an application component with framework Java. Each configured framework names a zone
   element (e.g. the node "K8-cluster"), which is reused if it exists (case ignored) or created, and a relationship
   from the zone to the element (e.g. serving), added unless it is there already. On every view showing the element,
@@ -141,7 +141,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   out and reported. The import is one step in the other model's Edit > Undo, and the imported views are opened.
 * Set status (model): "Set status" in the right-click menus of the model tree and of views, next to Archi's "Set
   Concept Type" (not in the Archi Toolbox), sets the `Status` property of the selected elements to one of the values
-  in `config/model/status.json` (`propertyName`, `values`, and optionally `elementTypes`, as in vital.json; without
+  in `config/model/set-values/status.json` (`propertyName`, `values`, and optionally `elementTypes`, as in vital.json; without
   it every element type gets the menu). The selection's current value has a check mark, "Clear" removes the
   property, a second property with the same name is removed, and Edit > Undo reverts it.
 * Markdown editor (model): "Archi Toolbox > Edit as Markdown..." in the menu bar
@@ -168,7 +168,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Status notes with Set status (model): Set status now adds the status note itself: every place the elements
   appear on a view gets the note for the new status, an old note is replaced, and "Clear" (or a status without a
   note) removes it, all in the same Edit > Undo step. It follows the "Status notes" switch in "Features...". The two
-  configurations are merged into `config/model/status.json`: each of its `values` is a name, or an object
+  configurations are merged into `config/model/set-values/status.json`: each of its `values` is a name, or an object
   `{ "name": "New", "letter": "N", "colour": "#1F8A4C" }` whose letter and colour make its note (both or neither).
   `config/visuals/statusNotes.json` is no longer read; the build stops and explains how to move its notes if it is
   still there. "Archi Toolbox > Status notes" still refreshes notes from the same file
@@ -245,7 +245,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   name, documentation and properties.
 * Patterns (model): "Archi Toolbox > Apply pattern > (pattern)" on the selected relationships of a view draws each
   one's standard pattern on the view "technological view" (created when the model has none). The patterns are
-  views of an Archi model named by `"archimate.model"` in `config/model/patterns.json`, one pattern per view, named
+  views of an Archi model named by `"archimate.model"` in `config/model/patterns/patterns.json`, one pattern per view, named
   after it; `{source}` and `{target}` on a pattern view stand for the relationship's two ends. The other elements
   are added (or reused when the model has one of the same type and name) and the pattern's relationships are added
   between them; the relationship itself stays. See `patterns.md`.
@@ -255,11 +255,11 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   Validate window with the count and the limit. See `rules.md`.
 * Folder structures (model): right-click one or more folders in the model tree, then "Archi Toolbox > Init folder
   structure > (structure)" creates the structure's folders inside them. The structures are defined in
-  `config/model/folder-structures.json` (a name, and folders that can hold folders). Folders already there (same
+  `config/model/folders/folder-structures.json` (a name, and folders that can hold folders). Folders already there (same
   name, case ignored) are kept and filled in, so a structure can be applied again. See `folder-structures.md`.
 * Find my properties (model): right-click elements or relationships (on a view or in the model tree) > "Find my
   properties..." asks questions one at a time, with Back and Next, and sets the properties that follow from the
-  answers. The questionnaires are in `config/model/find-my-properties.json`: the element or relationship types each
+  answers. The questionnaires are in `config/model/properties/find-my-properties.json`: the element or relationship types each
   one is for, and questions whose answers set (or remove) properties, the name (`$name`) or the documentation
   (`$documentation`) and can jump to another question, or ask for a value to type. A summary shows each property's
   current and new value before anything is set; Edit > Undo reverts it. See `find-my-properties.md`.
@@ -274,7 +274,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   paste, so they get renamed. It is added to every sample rule file. See `rules.md`.
 * Relationship status (model): Set status now works on relationships too, on a view or in the model tree. The
   relationship gets the `Status` property, and its connections on the active view only take the status's colour from
-  `config/model/status.json` (other views keep their colours). Clear, or a status without a colour, puts back the
+  `config/model/set-values/status.json` (other views keep their colours). Clear, or a status without a colour, puts back the
   default line colour, but only where a status had set it. `elementTypes` in status.json can now list relationships
   (`flow`, `flow-relationship`). It follows the Status notes switch in Features.
 * Rule property values (model): in `config/model/rules/`, a property's `"value"` can be `null` (the element has no
@@ -282,7 +282,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `"element": "both"`, and a fix that sets the status updates the status notes. See `rules.md`.
 * Propagate properties (model): "Archi Toolbox > Propagate properties..." on elements, views or folders passes a
   property (e.g. `access-channel`) from the selected elements down the chain of elements they call, following the
-  relationships and directions in `config/model/property-propagation.json` (flow and triggering forwards, serving
+  relationships and directions in `config/model/properties/property-propagation.json` (flow and triggering forwards, serving
   backwards, access to data objects). Values combine (`customer, employee`) and none are removed. A summary lists
   every change before anything is set; Edit > Undo reverts it. See `property-propagation.md`.
 * Change type fix (model): a rule's fix can change an element to another type (e.g. a business role to a business
@@ -293,16 +293,16 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `customer, employee` (case ignored), and `"realizedBy"` to read the property from the elements that realize the
   element (e.g. a service judged by its component). See `rules.md`.
 * Init folder (model): right-click folders > Archi Toolbox > Init folder creates the folders of
-  `config/model/init-folder.json` (e.g. Context, Business support, Application architecture, Technical Architecture)
+  `config/model/folders/init-folder.json` (e.g. Context, Business support, Application architecture, Technical Architecture)
   inside them, keeping and filling in folders already there. Edit > Undo reverts it. See `folder-structures.md`.
 * Curly brackets in duplicate names (model): text in `{ }` is left out when names are compared for the merge question
   and Find duplicates, so `Payments {v2}` is the same name as `Payments`.
-* Diagram types (model): `config/model/diagram-types.json` lists the diagram types, each with a name, a description
+* Diagram types (model): `config/model/views/diagram-types.json` lists the diagram types, each with a name, a description
   and the diagram types it connects to. Each validation rule now names its diagram types with `"diagramType"` (a list),
   and Validate groups the rules of every file by diagram type. See `rules.md`.
 * Generate (model): Archi Toolbox > Generate creates a view of a diagram type in a folder you choose, with its
   `diagramType` property. From a selected view it offers only the connected diagram types, and builds the new view
-  from the selected one by the rules of `config/model/generate/` (e.g. leaving out business elements); otherwise the
+  from the selected one by the rules of `config/model/views/generate/` (e.g. leaving out business elements); otherwise the
   view is empty. Edit > Undo removes it. See `generate.md`.
 * Generate selected figures (model): with figures selected on the open view, Archi Toolbox > Generate copies only
   those (and only when the generate rule keeps them), with the connections between them. See `generate.md`.
@@ -310,7 +310,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   application service to the application components that realize it, reusing existing relationships and creating
   a `<service> component` when there is none. See `generate.md`.
 * Set access channel (model): right-click application services > Set access channel (just under Set status) sets
-  their `access-channel` to one of the values of `config/model/access-channel.json` (same format as `status.json`),
+  their `access-channel` to one of the values of `config/model/set-values/access-channel.json` (same format as `status.json`),
   or clears it. One undo step.
 * Generate required properties and specializations (model): a generate rule can require properties on the elements it
   copies (`requiredProperties`, e.g. `access-channel` on application services: Generate stops and lists those
@@ -327,7 +327,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   changes.
 * Set diagram type (model): right-click views in the model tree, or the background of an open view > Set diagram type
   > (type) sets their `diagramType` property, read by Validate and Generate, to a type of
-  `config/model/diagram-types.json`, ticking the current one. Clear removes it.
+  `config/model/views/diagram-types.json`, ticking the current one. Clear removes it.
 * Generate add elements (model): a generate rule's `addElements` adds an element when one on the new view has a
   property value (e.g. a customer portal when a service has access-channel customer), linked to an actor and
   triggering the components of the matching services; `copyProperties` on `connect` gives created elements their
@@ -371,7 +371,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * API status from lifecycle (connectors): `lifecycleStatus` in the `sourceConfig` of
   `config/connectors/repository-connector.json` maps a catalog API's lifecycle to the status it gets when imported or
   loaded from Backstage, e.g. `{ "candidate": "New", "defined": "New", "decommissioned": "Deleted" }` (lifecycles
-  ignore case, spaces, `-` and `_`; each status must be one of `model/status.json`'s, checked at build time). A
+  ignore case, spaces, `-` and `_`; each status must be one of `model/set-values/status.json`'s, checked at build time). A
   lifecycle without an entry leaves the status as it is; components are not affected. In the Backstage catalog
   window, Enter and the default button now run Search instead of Close.
 * Create new template view (model): in the template project (a model saved as `patterns.archimate`), right-click in
@@ -689,14 +689,14 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   synonym list, stop words, TF-IDF and cosine similarity), and shows the top 3 with a score from 0 to 1 and the
   matched terms behind it. Accept links the service to the pattern in the model (an association to a grouping
   named after it, one undo step), Dismiss hides it; nothing is applied otherwise. The synonym and stop-word lists
-  are text files in `config/model/pattern-suggestions/`, read again at each Refresh without a rebuild. Ships with
+  are text files in `config/model/patterns/pattern-suggestions/`, read again at each Refresh without a rebuild. Ships with
   ten sample application patterns and a sample model of ten services (`samples/application-services.archimate`).
   See `pattern-suggestions.md`.
 * Preferences (plugin): "Features..." in the plugin's top menu is now "Preferences...", a window in tabs. The Features
   tab switches the plugin's features on and off as before. The Pattern matching tab edits the lists of Suggest
   application patterns in two sub-tabs, Synonyms and Stop words, with a live count of groups and words, warnings
   (a term in two groups, a group of one term), "Reload from file", "Use the plugin's copy", and a "Try a text" line
-  showing how a text is read with the lists as edited. OK saves them in `config/model/pattern-suggestions/` (or in
+  showing how a text is read with the lists as edited. OK saves them in `config/model/patterns/pattern-suggestions/` (or in
   Archi's workspace when the build's config folder is not on the computer); Suggest application patterns uses them
   at its next Refresh, and its "Edit lists..." button opens this tab.
 * Application patterns in Generate (model): a `connect` entry of a generate rule can have `"applicationPatterns": true`
@@ -761,7 +761,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   encrypted, in Archi's secure storage (macOS Keychain, Windows account, or Archi's master password on Linux), one per
   host, and filled in next time; Forget removes them. Nothing is written in plain text. See `patterns.md`.
 * Pattern request descriptions (model): Submit pattern request opens the Markdown editor on a description of each
-  request, starting from its kind's template in `config/model/pattern-request-templates/` (one description per
+  request, starting from its kind's template in `config/model/patterns/pattern-request-templates/` (one description per
   pattern or technology stack, kept as the view's documentation); several request views can be submitted together,
   each in its own folder of the branch with its `.archimate`, its `.md` description and a `request.json`. Ongoing
   requests and Patterns by status show the descriptions as Markdown for reviewers. See `patterns.md`.
@@ -786,9 +786,9 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   patterns on the relationships left; Apply pattern and Technical patterns... handle them too. A pattern or
   technology stack can draw `{source}` several times, each figure with its own label: the source's figure is used
   for the first, a new figure of the source is drawn for each other. See `patterns.md`.
-* Applications CSV (model): a CSV of the organisation's applications, `config/model/applications.csv` (or any file with
+* Applications CSV (model): a CSV of the organisation's applications, `config/model/applications/applications.csv` (or any file with
   `-Dapplications.file=<path>`), is built into the plugin. It needs a `name` and a `definition` column, and can have a
-  `backstage` reference (e.g. `component:default/crm`) and any other column. `config/model/find-my-application.json`
+  `backstage` reference (e.g. `component:default/crm`) and any other column. `config/model/applications/find-my-application.json`
   names the columns and sets the separator (`,`, `;`, tab or auto), how many applications are listed and the lowest
   score. The build stops without a name or definition column, and warns about rows with no name or a repeated name.
   See `find-my-application.md`.
@@ -821,7 +821,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   result keep a fixed height and scroll, so a long list or many warnings no longer push the buttons out of reach.
 * Applications CSV columns and sync (model): the applications CSV now has the columns `shortAppName`, `appName`,
   `appId`, `category`, `status`, `shortDescription` and `fullDescription` (only `appName` and one description are
-  needed; `columns` in `config/model/find-my-application.json` maps them, replacing `nameColumn` and
+  needed; `columns` in `config/model/applications/find-my-application.json` maps them, replacing `nameColumn` and
   `definitionColumn`). Find my application matches the names and both descriptions, and lists the short name,
   category and status. Look up in Backstage has `{shortName}` and `{id}` placeholders, and Linked patterns counts
   both names. The build writes the applications as `applications.xml` into `target/patterns-release/`, next to
@@ -846,3 +846,15 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   (diagram-types, frameworks, generate/) and `folders/` (folder-structures, init-folder); `useful-links.json` moved
   to `config/connectors/`. The build moves the files of a `config/` in the old layout to their new place (keeping
   them as they are) and warns about a file found at both places
+* Menus by purpose: the plugin has four menus in the menu bar. "Rules & patterns" has Sync patterns, validation,
+  patterns, pattern requests and the patterns project (it replaces the Archi Pattern Toolbox menu). "Advanced search"
+  has Find my application, Find my properties, Search repository and Backstage catalog. "Archi Toolbox" manages the
+  model: import, clean up, update, documentation (with Useful links) and Help! My project won't load. "Archi Toolbox
+  vX.Y.Z" has the version, Preferences and Auto-update. Entries that were only on right-click (Validate, Remove unused
+  elements, Import into other model...) act on the current selection; the right-click menus are kept
+* Features page (documentation): `docs/features.html` shows the features laid out as in Archi's menus, with what each
+  one does, what to select and where it is documented, and a search box
+* Report a bug (plugin): "Archi Toolbox vX.Y.Z > Report a bug..." asks what happened and opens a new GitHub issue of the
+  toolkit's repository in the browser, filled in with it and the plugin, Archi, system and Java versions. The plugin's
+  last errors in Archi's log are added only when ticked, and can be edited first, as issues are public. Nothing is sent
+  before the issue is submitted on GitHub; a report too long for the browser's address is copied, to be pasted

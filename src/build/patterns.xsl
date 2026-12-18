@@ -463,7 +463,7 @@
          </xsl:variable>
          <xsl:sequence select="$built/node()"/>
          <xsl:catch errors="tk:ConfigurationError" xmlns:tk="urn:pixlabs:archi-enterprise-toolkit">
-            <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="replace($err:description, '^Configuration error: ', '')"/><xsl:value-of select="if ($kind = 'rule') then ' This rule is skipped: Validate won''t check it until it is fixed.' else ' This template is skipped: it is left out of the plugin until it is fixed.'"/> (Archi Pattern Toolbox > Check templates... can mark it invalid.)</xsl:with-param></xsl:call-template>
+            <xsl:call-template name="config-warning"><xsl:with-param name="text"><xsl:value-of select="replace($err:description, '^Configuration error: ', '')"/><xsl:value-of select="if ($kind = 'rule') then ' This rule is skipped: Validate won''t check it until it is fixed.' else ' This template is skipped: it is left out of the plugin until it is fixed.'"/> (Rules &amp; patterns > Patterns by status... can mark it invalid.)</xsl:with-param></xsl:call-template>
          </xsl:catch>
       </xsl:try>
          </xsl:otherwise>

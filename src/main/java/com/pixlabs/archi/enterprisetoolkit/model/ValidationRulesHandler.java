@@ -9,7 +9,7 @@ import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.ui.handlers.HandlerUtil;
 
-/** Menu bar > Archi Toolbox > Validation rules...: lists the validation rules (see {@link ValidationRulesDialog}). */
+/** Menu bar > Rules & patterns > Validation rules...: lists the validation rules (see {@link ValidationRulesDialog}). */
 public class ValidationRulesHandler extends AbstractHandler {
 
     @Override

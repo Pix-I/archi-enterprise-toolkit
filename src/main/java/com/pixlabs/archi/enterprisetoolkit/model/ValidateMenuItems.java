@@ -45,7 +45,7 @@ public class ValidateMenuItems extends CompoundContributionItem implements IWork
         if(rules.isEmpty()) {
             CommandContributionItemParameter none = new CommandContributionItemParameter(locator,
                     COMMAND + ".none", COMMAND, CommandContributionItem.STYLE_PUSH);
-            none.label = "No validation rules (see Archi Toolbox > Validation rules...)";
+            none.label = "No validation rules (see Rules && patterns > Validation rules...)";
             items.add(new CommandContributionItem(none));
             return items.toArray(new IContributionItem[0]);
         }

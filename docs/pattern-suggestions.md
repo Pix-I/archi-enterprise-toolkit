@@ -1,6 +1,6 @@
 # Suggest application patterns
 
-Archi Toolbox > **Suggest application patterns...** (also in the plugin's menu in Archi's
+Archi Toolbox > **Suggest application patterns...** (also in Rules & patterns in Archi's
 menu bar) suggests, for each application service, the three
 [application patterns](patterns.md#application-patterns) closest to it in meaning, not by
 exact words. The architect decides: nothing is changed in the model until a suggestion is
@@ -120,7 +120,7 @@ folder, the lists saved there by Preferences are used, else the copies built int
 
 ### Editing them in Archi
 
-Preferences... (the plugin's top menu) > **Pattern matching**, or **Edit lists...** in the
+Preferences... (the Archi Toolbox vX.Y.Z menu) > **Pattern matching**, or **Edit lists...** in the
 Suggest application patterns window, has a sub-tab for each list:
 
 * **Synonyms** and **Stop words**: the file's text, with a live check under it (how many

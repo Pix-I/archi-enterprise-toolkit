@@ -33,7 +33,7 @@ import com.pixlabs.archi.enterprisetoolkit.connectors.GitFile;
 import com.pixlabs.archi.enterprisetoolkit.connectors.GitSignIn;
 
 /**
- * Archi Pattern Toolbox > Ongoing requests...: the pattern requests waiting on the server, on the
+ * Menu bar > Rules & patterns > Ongoing requests...: the pattern requests waiting on the server, on the
  * branches of the repository of config/connectors/pattern-requests.json starting with its branch
  * prefix (a branch merged and deleted is no longer listed); a branch can hold several requests
  * sent together. Each request.json is read for the name, kind, who asked and when, and the
