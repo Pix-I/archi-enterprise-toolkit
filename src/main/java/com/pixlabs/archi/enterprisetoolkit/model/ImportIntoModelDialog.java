@@ -102,10 +102,15 @@ public class ImportIntoModelDialog extends Dialog {
         newFolderButton.setText("Put the views in a new folder named:");
         String ownName = views.size() == 1 ? views.get(0).getName() : null;
         folderName = new Text(area, SWT.BORDER);
-        folderName.setText(ownName == null || ownName.isBlank() ? DEFAULT_FOLDER : ownName);
+        // a "/" in the view's name is not meant as a subfolder
+        folderName.setText(ownName == null || ownName.isBlank() ? DEFAULT_FOLDER : ownName.replaceAll("\\s*/\\s*", " - "));
+        folderName.setToolTipText("A / makes a subfolder: Sales/Orders puts the views in Orders, inside Sales.");
         folderName.setEnabled(false);
         folderName.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         newFolderButton.addListener(SWT.Selection, e -> folderName.setEnabled(newFolderButton.getSelection()));
+
+        new Label(area, SWT.NONE);
+        new Label(area, SWT.NONE).setText("A / makes a subfolder, e.g. Sales/Orders.");
 
         summary = new Label(area, SWT.WRAP);
         GridData summaryData = new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1);
@@ -245,7 +250,7 @@ public class ImportIntoModelDialog extends Dialog {
         String folder = null;
         if(newFolderButton.getSelection()) {
             folder = folderName.getText().trim();
-            if(folder.isEmpty()) {
+            if(ImportIntoModel.folderNames(folder).isEmpty()) {
                 folder = DEFAULT_FOLDER;
             }
         }

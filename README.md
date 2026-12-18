@@ -879,3 +879,10 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   patterns matching its name as application services (same matching and 0.35 minimum score as Generate; a step with no
   good match says so). Apply adds the ticked steps and services, each service serving its step and following its
   pattern, reusing what the model has, and draws them on the view, in one undo step. See `docs/propose-services.md`
+* Quick import from git (connectors): Archi Toolbox (menu bar) > Quick import from git... takes the link of a git
+  repository (its address for cloning, or a web page of it, with its branch), reads its views with the git sign-in kept
+  in Archi's secure storage (asked when there is none), and asks which views to import into which open model. It reads
+  models published with coArchi (`model/` and `images/`) and `.archimate` files, without opening them. The import is that
+  of Import into other model: merges, matching folders, one undo step. See `docs/quick-import.md`
+* Import into other model: subfolders (model): a `/` in "Put the views in a new folder named:" makes a subfolder
+  (`Sales/Orders`); the folders already there are used. Also in Quick import. See `docs/folder-structures.md`

@@ -119,4 +119,7 @@ matches. Edit > Undo removes the import, with the folders it created.
 
 With "Put the views in a new folder named:", the views go into that folder directly in the
 Views folder. When it is already there (names compared as above), it is used and the report
-says so.
+says so. A `/` makes a subfolder: `Sales/Orders` puts the views in `Orders`, inside `Sales`, using
+or creating each of them.
+
+[Quick import from git](quick-import.md) files what it imports in the same way.

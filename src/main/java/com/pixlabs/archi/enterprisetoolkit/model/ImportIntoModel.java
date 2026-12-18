@@ -148,10 +148,34 @@ public final class ImportIntoModel {
      * Plans the import of the views into target. merges maps an element of the views to
      * the element of target it is merged into; the other elements are copied. When
      * newFolder is not null, the views go into the folder of that name in the Views folder
-     * of target, created if it is not there (instead of the folders they came from).
+     * of target, created if it is not there (instead of the folders they came from); a "/" in
+     * it makes a subfolder ("Sales/Orders", see {@link #folderNames}).
      */
     public static Plan plan(List<? extends IDiagramModel> views, IArchimateModel target, Map<IArchimateElement, IArchimateElement> merges, String newFolder) {
         return new Planner(views, target, merges, newFolder).plan();
+    }
+
+    /** The folders a typed name stands for, outermost first: "Sales / Orders" gives Sales, Orders. */
+    static List<String> folderNames(String typed) {
+        List<String> names = new ArrayList<>();
+        for(String name : typed.split("/")) {
+            if(!name.isBlank()) {
+                names.add(name.strip());
+            }
+        }
+        return names;
+    }
+
+    /** Takes a figure out of its view, with the connections that end on it. */
+    static void removeFigure(IDiagramModelObject figure) {
+        Planner.remove(figure);
+    }
+
+    /** Takes a connection out of its view, with the connections that end on it. */
+    static void removeConnection(IDiagramModelConnection connection) {
+        Planner.dropConnections(connection);
+        connection.getSource().getSourceConnections().remove(connection);
+        connection.getTarget().getTargetConnections().remove(connection);
     }
 
     /** "Application / Sales" for an object in the Sales folder under Application. */
@@ -539,15 +563,19 @@ public final class ImportIntoModel {
             return current;
         }
 
-        /** The folder asked for in the window: the one already in the Views folder, or a new one. */
+        /** The folder asked for in the window: at each level, the one already there, or a new one. */
         private IFolder namedViewFolder() {
-            IFolder top = target.getDefaultFolderForObject(views.get(0));
-            IFolder there = FolderLookup.child(top, newFolder);
-            if(there != null) {
-                notes.add("The views went into the folder \"" + fullPath(there) + "\", which was already there.");
-                return there;
+            IFolder folder = target.getDefaultFolderForObject(views.get(0));
+            boolean created = false;
+            for(String name : folderNames(newFolder)) {
+                IFolder there = created ? null : FolderLookup.child(folder, name);
+                created = there == null;
+                folder = created ? createFolder(folder, name, null) : there;
             }
-            return createFolder(top, newFolder, null);
+            if(!created) {
+                notes.add("The views went into the folder \"" + fullPath(folder) + "\", which was already there.");
+            }
+            return folder;
         }
 
         /** "Views / Sales / Orders", the folder's own name included. */

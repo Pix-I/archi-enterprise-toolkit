@@ -50,9 +50,18 @@ public class ImportIntoModelHandler extends AbstractHandler {
             return null;
         }
 
+        importInto(shell, TITLE, views, targets, List.of());
+        return null;
+    }
+
+    /**
+     * Asks the model and the merges, imports the views (all of one model) and reports; the notes
+     * are added to the report. Returns whether the views were imported.
+     */
+    public static boolean importInto(Shell shell, String title, List<? extends IDiagramModel> views, List<IArchimateModel> targets, List<String> notes) {
         ImportIntoModelDialog.Choice choice = ImportIntoModelDialog.ask(shell, views, targets);
         if(choice == null) {
-            return null;
+            return false;
         }
         IArchimateModel target = choice.target();
         ImportIntoModel.Plan plan;
@@ -68,8 +77,8 @@ public class ImportIntoModelHandler extends AbstractHandler {
         }
         catch(RuntimeException ex) {
             ILog.of(ImportIntoModelHandler.class).error("Import into other model failed", ex);
-            MessageDialog.openError(shell, TITLE, "The import failed: " + ex + "\nNothing was imported.");
-            return null;
+            MessageDialog.openError(shell, title, "The import failed: " + ex + "\nNothing was imported.");
+            return false;
         }
 
         for(IDiagramModel view : plan.views()) {
@@ -88,8 +97,11 @@ public class ImportIntoModelHandler extends AbstractHandler {
         for(String note : plan.notes()) {
             report.append("\n\n").append(note);
         }
+        for(String note : notes) {
+            report.append("\n\n").append(note);
+        }
         report.append("\n\nEdit > Undo in \"").append(target.getName()).append("\" removes the whole import. Save the model to keep it.");
-        MessageDialog.openInformation(shell, TITLE, report.toString());
-        return null;
+        MessageDialog.openInformation(shell, title, report.toString());
+        return true;
     }
 }

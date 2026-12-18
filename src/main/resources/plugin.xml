@@ -185,6 +185,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
             name="%importIntoModel.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.quickImport"
+            name="%quickImport.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
             name="%editMarkdown.label"/>
       <command
@@ -507,6 +510,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.importIntoModel"
             class="com.pixlabs.archi.enterprisetoolkit.model.ImportIntoModelHandler"/>
+      <!-- Connectors: Quick import from git (the views of a coArchi repository, from its link) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.quickImport"
+            class="com.pixlabs.archi.enterprisetoolkit.connectors.QuickImportHandler"/>
       <!-- Model: Markdown editor (documentation, exported to .md) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
@@ -740,6 +747,14 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="importIntoModel" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.quickImport"
+                  label="%quickImport.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="quickImport" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <separator name="clean" visible="true"/>

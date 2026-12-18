@@ -62,6 +62,8 @@ public final class Features {
         PROPAGATE_PROPERTIES("propagateProperties", "Propagate properties", "Model", "Menu bar > In progress, or right-click > Archi Toolbox > Propagate properties: passes properties down the chain of connected elements (property-propagation.json)"),
         DUPLICATE_NAMES("duplicateNames", "Duplicate names", "Model", "Merge offer after a rename, and Archi Toolbox > Find duplicates"),
         IMPORT_INTO_MODEL("importIntoModel", "Import into other model", "Model", "Archi Toolbox > Import into other model (views, merging duplicates)"),
+        QUICK_IMPORT("quickImport", "Quick import from git", "Connectors",
+                "Menu bar > Archi Toolbox > Quick import from git...: reads the views of a model published with coArchi (or an .archimate file) from a git link, with the git sign-in Archi keeps, and imports the ticked ones into the open model you choose"),
         FIND_PROPERTIES("findProperties", "Find my properties", "Model", "Menu bar > Advanced search > Find my properties... on elements and relationships (questions in find-my-properties.json)"),
         TECHNOLOGY_STACK_MENU("technologyStackMenu", "Technology stack (right-click)", "Model", "Right-click an element > Properties... > Technology stack > (value): the technology-stack values of the technology stack templates that fit it (type and access-channel), set on the element"),
         MARKDOWN_EDITOR("markdownEditor", "Markdown editor", "Model", "Menu bar > Archi Toolbox > Edit as Markdown... (documentation, export to .md)"),

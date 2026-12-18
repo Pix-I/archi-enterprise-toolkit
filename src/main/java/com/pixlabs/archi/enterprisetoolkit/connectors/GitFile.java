@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -273,6 +274,12 @@ public final class GitFile {
     /** As above; checkAddress false allows a local repository (tests). */
     static Folder loadFolder(String url, String branch, String folder, String username, char[] password,
             Consumer<String> progress, BooleanSupplier cancelled, boolean checkAddress) throws GitFileException {
+        return loadFolder(url, branch, folder, path -> true, username, password, progress, cancelled, checkAddress);
+    }
+
+    /** As above, reading only the files whose path (relative to the folder) is wanted. */
+    static Folder loadFolder(String url, String branch, String folder, Predicate<String> wantedFile, String username, char[] password,
+            Consumer<String> progress, BooleanSupplier cancelled, boolean checkAddress) throws GitFileException {
         String address = url == null ? "" : url.strip();
         String base = normalPath(folder == null ? "" : folder);
         String wanted = branch == null ? "" : branch.strip();
@@ -314,7 +321,7 @@ public final class GitFile {
                             tree.addTree(root);
                             tree.setRecursive(true);
                             while(tree.next()) {
-                                if(tree.getFileMode(0) == FileMode.GITLINK) {
+                                if(tree.getFileMode(0) == FileMode.GITLINK || !wantedFile.test(tree.getPathString())) {
                                     continue;
                                 }
                                 ObjectLoader loader = repository.open(tree.getObjectId(0));
