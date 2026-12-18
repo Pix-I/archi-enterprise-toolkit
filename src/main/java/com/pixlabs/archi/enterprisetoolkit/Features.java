@@ -50,6 +50,8 @@ public final class Features {
         PATTERNS("patterns", "Apply pattern", "Model", "Archi Toolbox > Apply pattern > (technical pattern): draws the selected relationships' technical pattern on the technological view; menu bar > Rules & patterns > Technical patterns... / Technology stacks...: lists them; Apply template pastes one on the open view, Import template (stacks) creates an element fitting it"),
         SUGGEST_PATTERNS("suggestPatterns", "Suggest application patterns", "Model",
                 "Menu bar > In progress, or right-click > Archi Toolbox > Suggest application patterns...: the three application patterns closest in meaning to each application service, with scores and matched terms; Accept links them in the model"),
+        PROPOSE_SERVICES("proposeServices", "Propose services", "Model",
+                "Menu bar > In progress, or right-click > Archi Toolbox > Propose services...: adds the steps of a business process and, for each, the application services you tick among the application patterns matching its name"),
         FIND_APPLICATION("findApplication", "Find my application", "Model",
                 "Menu bar > Advanced search > Find my application...: the applications of the CSV built into the plugin closest in meaning to what you type, with scores and matched terms; Look up in Backstage shows what Backstage says about one"),
         LINKED_PATTERNS("linkedPatterns", "Linked patterns", "Model",

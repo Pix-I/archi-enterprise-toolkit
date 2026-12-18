@@ -11,6 +11,8 @@ There are two kinds of patterns:
   Archi Toolbox > **Suggest application patterns...** compares application services with the
   application patterns' names and documentation, by meaning, and suggests the closest ones
   (see [pattern-suggestions.md](pattern-suggestions.md)).
+  **Propose services...** (same menus) proposes them as the services of a business process's
+  steps (see [propose-services.md](propose-services.md)).
 
 Before 1.144.0 there was one kind, written `template` = `pattern`. Every build turns each
 `template` = `pattern` of the patterns model into `template` = `technical-pattern`, in the

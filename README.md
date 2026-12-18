@@ -869,3 +869,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `config/connectors/html-publication.json`, published with the patterns so Sync patterns brings them from the patterns
   repository; without a `repository`, the patterns repository is used. The state (promoted, validated, archived) is in
   a .json file next to each page, and in the view's `publicationState` property. See `docs/html-pages.md`
+* Propose services (model): In progress (menu bar) or right-click > Archi Toolbox > Propose services... adds the steps
+  of a business process, typed or taken from the selected process or view, and proposes for each the application
+  patterns matching its name as application services (same matching and 0.35 minimum score as Generate; a step with no
+  good match says so). Apply adds the ticked steps and services, each service serving its step and following its
+  pattern, reusing what the model has, and draws them on the view, in one undo step. See `docs/propose-services.md`

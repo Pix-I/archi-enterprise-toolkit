@@ -110,8 +110,13 @@ final class ApplicationPatternApply {
 
     /** For a view of the model (live): every change is an edit. */
     ApplicationPatternApply(IArchimateDiagramModel view) {
+        this(view.getArchimateModel(), view);
+    }
+
+    /** For a model (live), drawing on its view; without a view (null), only the model is changed. */
+    ApplicationPatternApply(IArchimateModel model, IArchimateDiagramModel view) {
         this.view = view;
-        this.model = view.getArchimateModel();
+        this.model = model;
         this.live = true;
         this.placer = null;
         this.edits = new ArrayList<>();
@@ -221,8 +226,7 @@ final class ApplicationPatternApply {
         }
 
         // the figures: a row below the view, under the service
-        rowY = -1;
-        row.clear();
+        newRow();
         Map<IConnectable, IConnectable> objects = new HashMap<>();
         int n = 0;
         for(var it = template.eAllContents(); it.hasNext();) {
@@ -334,9 +338,36 @@ final class ApplicationPatternApply {
 
     /** Draws a new service on a live view, in a row below everything (Suggest on a view, for a typed service). */
     IDiagramModelArchimateObject placeService(IArchimateElement service) {
+        newRow();
+        return place(service, null, 0, 120, PatternApply.HEIGHT);
+    }
+
+    /** The next figures drawn go in a new row, below everything on the view (live). */
+    void newRow() {
         rowY = -1;
         row.clear();
-        return place(service, null, 0, 120, PatternApply.HEIGHT);
+    }
+
+    /** The relationship of the type from one to the other: the model's, else a new one; null, with a note, when ArchiMate doesn't allow it. */
+    IArchimateRelationship link(EClass type, IArchimateElement from, IArchimateElement to) {
+        IArchimateRelationship found = existing(type, from, to);
+        if(found != null) {
+            return found;
+        }
+        if(!RelationshipMigration.rules.allowed(from, to, type)) {
+            notes.add("\"" + name(from) + "\" was not linked to \"" + name(to) + "\": ArchiMate doesn't allow " + RelationshipMigration.name(type)
+                    + " from " + from.eClass().getName() + " to " + to.eClass().getName() + ".");
+            return null;
+        }
+        IArchimateRelationship relationship = (IArchimateRelationship)F.create(type);
+        id(relationship);
+        addRelationship(relationship, from, to);
+        return relationship;
+    }
+
+    /** Draws the relationship between the figures of its ends (live), unless it is already drawn between them. */
+    void drawLink(IArchimateRelationship relationship, IDiagramModelArchimateObject from, IDiagramModelArchimateObject to) {
+        draw(relationship, from, to, true);
     }
 
     /** The relationships drawn on the view between the element and another element of the type (its, either way). */
@@ -386,7 +417,8 @@ final class ApplicationPatternApply {
         }
     }
 
-    private IDiagramModelArchimateObject place(IArchimateElement element, IDiagramModelArchimateObject anchor, int n, int w, int h) {
+    /** Draws a new figure of the element in the current row, the nth one under the anchor (null: from the left). */
+    IDiagramModelArchimateObject place(IArchimateElement element, IDiagramModelArchimateObject anchor, int n, int w, int h) {
         if(!live) {
             return placer.place(element, anchor, n, w, h);
         }
