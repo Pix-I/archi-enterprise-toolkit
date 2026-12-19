@@ -61,11 +61,6 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   element type and properties, whether it is `allowed` (`yes`, `no` or `exception`) and a `reason`. The first
   matching rule decides; connections no rule covers are allowed and listed as not covered. The results are shown
   in a dialog; the model is not changed.
-* Check properties (model): "Archi Toolbox > Check properties" in the right-click menus lists the selected elements
-  (or the elements on a view or in a folder) that have a combination of properties listed in
-  `config/model/properties/incompatible-properties.json`, read when the plugin is built. Each combination gives an optional
-  `elementType` (a type or a group; all types when left out), at least two `properties` (`key` and `value`; leave
-  `value` out to match any value) and a `reason`. The results are shown in a dialog; the model is not changed.
 * Duplicate names (model): When an element is renamed, the plugin looks for another element of the same type with
   the same name (ignoring case and extra spaces). If the name has text in brackets, e.g. "Customer Relationship
   Management (CRM)", elements whose name contains that text as a whole word (e.g. "CRM") also count, and so do
@@ -95,7 +90,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   called with the interface's name, and its `paths` say where the Swagger is in the answer (`"attribute": "swagger"`,
   `"path": "items.metadata.spec.definition"`). The Swagger found there can be JSON, YAML or a URL.
 * Features: "Features..." in the plugin's top menu opens a window listing the plugin's Java features (default
-  properties, Set vital, Set status, Check rules, Check properties, Apply frameworks, duplicate names, Import into other
+  properties, Set vital, Set status, Check rules, Apply frameworks, duplicate names, Import into other
   model, Markdown editor, Status notes, Export to
   HTML, Sync, Search repository, Search repository Debug (off by default), Import Swagger) with a check box each. A switched-off feature disappears from the
   menus and stops acting automatically; the choice applies straight away and is kept in Archi's preferences.
@@ -199,7 +194,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Menu layout: the top menu is now called "Archi Toolbox vX.Y.Z" and holds what isn't about a selection (plugin
   version, Features..., Search repository..., Useful links). On right-click, Set vital and Edit as Markdown... now
   sit next to Set status (beside Archi's Set Concept Type), and the "Archi Toolbox" submenu is grouped: repository
-  (Sync, Import Swagger), checks (Check rules, Check properties, Find duplicates), updates (Status notes, Apply
+  (Sync, Import Swagger), checks (Check rules, Find duplicates), updates (Status notes, Apply
   frameworks), then Import into other model.... Export to HTML is only in File > Export now.
 * Export to HTML on views: right-clicking one or more views in the model tree shows "Export to HTML..." just above
   the Archi Toolbox submenu; it exports the selected views as one HTML page (File > Export still works too).
@@ -841,7 +836,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   it, a folder everything in it. It lists what will be removed and asks first; one undo step
 * Grouped configuration: the files of `config/model/` are now in folders: `patterns/` (patterns.json, the patterns
   model, pattern-request-templates/, pattern-suggestions/), `applications/` (applications.csv,
-  find-my-application.json), `properties/` (defaultProperties, incompatible-properties, property-propagation,
+  find-my-application.json), `properties/` (defaultProperties, property-propagation,
   find-my-properties, clean-technical-properties), `set-values/` (status, vital, access-channel), `views/`
   (diagram-types, frameworks, generate/) and `folders/` (folder-structures, init-folder); `useful-links.json` moved
   to `config/connectors/`. The build moves the files of a `config/` in the old layout to their new place (keeping
@@ -858,7 +853,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   toolkit's repository in the browser, filled in with it and the plugin, Archi, system and Java versions. The plugin's
   last errors in Archi's log are added only when ticked, and can be edited first, as issues are public. Nothing is sent
   before the issue is submitted on GitHub; a report too long for the browser's address is copied, to be pasted
-* In progress menu: a fifth menu in the menu bar for the features still being worked on: Check properties, Suggest
+* In progress menu: a fifth menu in the menu bar for the features still being worked on: Suggest
   application patterns, Propagate properties, Apply frameworks, Sync, Load file from git and Import Swagger. Useful
   links, Open patterns project and Help! My project won't load are now in "Archi Toolbox vX.Y.Z"; the right-click
   menus are unchanged
@@ -889,3 +884,10 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Quick import into the selected folder (connectors): with a folder selected in the model tree, Quick import from git...
   starts with that folder's model and, for a folder inside Views, puts the views in it; both can be changed in the
   window. See `docs/quick-import.md`
+* Quick actions: "Quick actions", at the top of the right-click menus of views and the model tree, holds the few
+  actions that fit what is selected (an element, a relationship, a view, a folder of the Views folder, the model).
+  Ctrl+Shift+A (the Control key on macOS too) pops the same menu up next to the selection
+* Search actions: Alt+Enter (also in Quick actions and Advanced search) opens a text box: type what you want to do and
+  press Enter to run the best match. It finds the entries of the menu bar and of the selection's right-click menu, Archi's
+  own (marked "native") and the plugin's (marked "toolbox"), with other words and typos allowed; those that don't apply to
+  the selection are greyed out. Alt+Enter no longer opens Archi's Properties, which keeps its menu entry (and Cmd+I on macOS)

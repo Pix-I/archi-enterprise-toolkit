@@ -157,7 +157,6 @@ const GROUPS = [
   { id: "quality", type: "model", name: "Validation & model quality", blurb: "Find what is wrong in a model and fix it.", features: [
     { n: "Validate", d: "Checks views against the validation rules of their diagram type; lists broken rules, errors first, with Fix buttons.", w: "Menu bar › Rules & patterns › Validate › (diagram type); right-click › Archi Toolbox", c: "rules in the patterns model → rules.json", doc: "rules.md", e: "rulesbar" },
     { n: "Validation rules…", d: "Every rule, active or not, with its picture, checks, fix, documentation and links.", w: "Menu bar › Rules & patterns", c: "patterns model (template = rule)", doc: "rules.md", e: "rulesbar" },
-    { n: "Check properties", d: "Lists elements holding a combination of properties that don't go together.", w: "Menu bar › In progress; right-click › Archi Toolbox", c: "model/properties/incompatible-properties.json", e: "progressbar" },
     { n: "Duplicate names", d: "On rename, offers to merge with a same-named element (bracket aliases, {…} ignored), optionally combining relationships.", w: "Automatic on rename; Menu bar › Archi Toolbox › Find duplicates; right-click › Archi Toolbox", e: "auto" },
     { n: "Remove unused elements…", d: "Deletes the elements drawn on no view, with their relationships.", w: "Menu bar › Archi Toolbox; right-click › Archi Toolbox", e: "modelbar" },
     { n: "Remove images from project…", d: "Removes every image so the model is saved as plain XML.", w: "Menu bar › Archi Toolbox; right-click › Archi Toolbox", e: "modelbar" },
@@ -231,6 +230,8 @@ const GROUPS = [
   { id: "plugin", type: "plugin", name: "Plugin", blurb: "The plugin's own menus and settings.", features: [
     { n: "Menus", d: "Rules & patterns, Advanced search, Archi Toolbox (managing the model), Archi Toolbox vX.Y.Z (the plugin) and In progress (features still being worked on).", w: "Menu bar", e: "menubar" },
     { n: "Useful links", d: "Opens the configured links in the browser.", w: "Menu bar › Archi Toolbox vX.Y.Z", c: "connectors/useful-links.json", e: "menubar" },
+    { n: "Quick actions", d: "The few actions that fit the selection, in one menu; Ctrl+Shift+A pops it up.", w: "Right-click › Quick actions; Ctrl+Shift+A", e: "rtop" },
+    { n: "Search actions…", d: "Type what you want to do: finds and runs entries of Archi's menus (native) and the plugin's (toolbox).", w: "Alt+Enter; Menu bar › Advanced search; right-click › Quick actions", e: "searchbar" },
     { n: "Preferences…", d: "Features tab to switch features on and off; Pattern matching tab for synonyms and stop words.", w: "Menu bar › Archi Toolbox vX.Y.Z", c: "model/patterns/pattern-suggestions/*.txt", e: "menubar" },
     { n: "Auto-update plugin", d: "Installs the newest build from the plugin's target/ folder and restarts Archi.", w: "Menu bar › Archi Toolbox vX.Y.Z", e: "menubar" },
     { n: "Report a bug…", d: "Opens a filled-in GitHub issue in the browser: what happened, the versions and, when ticked, the plugin's last errors.", w: "Menu bar › Archi Toolbox vX.Y.Z", e: "menubar" },

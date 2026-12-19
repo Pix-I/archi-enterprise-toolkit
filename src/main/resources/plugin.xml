@@ -10,6 +10,12 @@
             id="com.pixlabs.archi.enterprisetoolkit.statusNotes"
             name="%statusNotes.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.quickActions"
+            name="%quickActions.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.searchActions"
+            name="%searchActions.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.replaceWithCopy"
             name="%replaceWithCopy.label"/>
       <command
@@ -110,9 +116,6 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.findProperties"
             name="%findProperties.label"/>
-      <command
-            id="com.pixlabs.archi.enterprisetoolkit.checkProperties"
-            name="%checkProperties.label"/>
       <command
             id="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
             name="%findDuplicates.label"/>
@@ -335,7 +338,29 @@
             class="com.pixlabs.archi.enterprisetoolkit.model.LinkedPatterns"/>
    </extension>
 
+   <!-- Shortcuts. In Archi's own key scheme, whose keys win over Eclipse's (Alt+Enter is its Properties there).
+        CTRL is the Control key on every system, macOS included -->
+   <extension point="org.eclipse.ui.bindings">
+      <key
+            commandId="com.pixlabs.archi.enterprisetoolkit.quickActions"
+            contextId="org.eclipse.ui.contexts.window"
+            schemeId="com.archimatetool.editor.keybindings"
+            sequence="CTRL+SHIFT+A"/>
+      <key
+            commandId="com.pixlabs.archi.enterprisetoolkit.searchActions"
+            contextId="org.eclipse.ui.contexts.window"
+            schemeId="com.archimatetool.editor.keybindings"
+            sequence="ALT+CR"/>
+   </extension>
+
    <extension point="org.eclipse.ui.handlers">
+      <!-- Quick actions: pops up the Quick actions menu; Search actions: the window finding any menu entry -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.quickActions"
+            class="com.pixlabs.archi.enterprisetoolkit.QuickActionsHandler"/>
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.searchActions"
+            class="com.pixlabs.archi.enterprisetoolkit.SearchActionsHandler"/>
       <!-- Visuals: status notes (config/visuals/statusNotes.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
@@ -444,10 +469,6 @@
             </with>
          </enabledWhen>
       </handler>
-      <!-- Model: Check properties (config/model/properties/incompatible-properties.json) -->
-      <handler
-            commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
-            class="com.pixlabs.archi.enterprisetoolkit.model.CheckPropertiesHandler"/>
       <!-- Model: Suggest application patterns (application patterns of the patterns model, lists in config/model/patterns/pattern-suggestions/) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
@@ -700,6 +721,15 @@
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.searchMenu"
                label="%searchMenu.label">
+            <!-- Search actions: any entry of Archi's and the plugin's menus, by what is typed -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.searchActions"
+                  label="%searchActions.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="searchActions" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Find my application: the applications of the CSV closest in meaning to what is typed -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.findApplication"
@@ -900,14 +930,6 @@
                label="%progressMenu.label">
             <!-- Features still being worked on; those that act on a selection are on right-click > Archi Toolbox too -->
             <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
-                  label="%checkProperties.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
                   label="%suggestPatterns.label"
                   style="push">
@@ -989,6 +1011,423 @@
                style="push">
             <visibleWhen checkEnabled="false">
                <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
+            </visibleWhen>
+         </command>
+      </menuContribution>
+
+      <!-- Quick actions: at the top of both right-click menus, the few actions that fit what is selected.
+           The submenu is empty here: its items are the contribution below, which Ctrl+Shift+A shows too
+           (so they test "selection": there is no right-click menu, and no activeMenuSelection, then) -->
+      <menuContribution
+            locationURI="popup:com.archimatetool.editor.treeModelView?before=new">
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.quickActions"
+               label="%quickActions.label">
+            <visibleWhen checkEnabled="false">
+               <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="quickActions" forcePluginActivation="true"/>
+            </visibleWhen>
+         </menu>
+      </menuContribution>
+      <menuContribution
+            locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=group_undo">
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.quickActions"
+               label="%quickActions.label">
+            <visibleWhen checkEnabled="false">
+               <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="quickActions" forcePluginActivation="true"/>
+            </visibleWhen>
+         </menu>
+      </menuContribution>
+      <menuContribution
+            locationURI="popup:com.pixlabs.archi.enterprisetoolkit.quickActions">
+         <!-- Elements and relationships, on a view or in the model tree -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setStatus.quick"
+               label="%setStatus.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setStatus" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.statusApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setStatus.quick.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.StatusMenuItems"/>
+         </menu>
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.applyPattern.quick"
+               label="%applyPattern.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patterns" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <instanceof value="com.archimatetool.editor.diagram.editparts.ArchimateRelationshipEditPart"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.applyPattern.quick.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.PatternMenuItems"/>
+         </menu>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
+               label="%findProperties.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="findProperties" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.hasQuestions" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.linkedPatterns"
+               label="%linkedPatterns.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="linkedPatterns" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.linkedPatternsApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.openInBackstage"
+               label="%openInBackstage.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="backstage" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.backstageElement" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.importSwagger"
+               label="%importSwagger.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="swaggerImport" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.swaggerImportable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.replaceWithCopy"
+               label="%replaceWithCopy.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="replaceWithCopy" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <instanceof value="com.archimatetool.editor.diagram.editparts.ArchimateElementEditPart"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.editMarkdown"
+               label="%editMarkdown.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="markdownEditor" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <or>
+                           <instanceof value="com.archimatetool.model.IArchimateElement"/>
+                           <instanceof value="com.archimatetool.editor.diagram.editparts.ArchimateElementEditPart"/>
+                        </or>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <separator name="view" visible="true"/>
+         <!-- Views: selected in the model tree, or the background of the open one -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.validate.quick"
+               label="%checkRules.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkRules" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.isView" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.validate.quick.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
+         </menu>
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.generate.quick"
+               label="%generate.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="generate" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.isView" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.generate.quick.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.GenerateMenuItems"/>
+         </menu>
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.quick"
+               label="%setDiagramType.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="setDiagramType" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.isView" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.setDiagramType.quick.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.DiagramTypeMenuItems"/>
+         </menu>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.rationalizeZones"
+               label="%rationalizeZones.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="rationalizeZones" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.isView" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.statusNotes"
+               label="%statusNotes.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="statusNotes" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <or>
+                           <test property="com.pixlabs.archi.enterprisetoolkit.isView" forcePluginActivation="true"/>
+                           <instanceof value="com.archimatetool.model.IArchimateElement"/>
+                           <instanceof value="com.archimatetool.editor.diagram.editparts.ArchimateElementEditPart"/>
+                        </or>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
+               label="%exportHtml.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.isView" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <separator name="folder" visible="true"/>
+         <!-- A folder of the Views folder, or the model -->
+         <menu
+               id="com.pixlabs.archi.enterprisetoolkit.newTypedView.quick"
+               label="%newTypedView.label">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="newTypedView" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <and>
+                           <instanceof value="com.archimatetool.model.IFolder"/>
+                           <test property="com.pixlabs.archi.enterprisetoolkit.inViewsFolder" forcePluginActivation="true"/>
+                        </and>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+            <dynamic
+                  id="com.pixlabs.archi.enterprisetoolkit.newTypedView.quick.items"
+                  class="com.pixlabs.archi.enterprisetoolkit.model.NewTypedViewMenuItems"/>
+         </menu>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.initFolder"
+               label="%initFolder.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="initFolder" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <and>
+                           <instanceof value="com.archimatetool.model.IFolder"/>
+                           <test property="com.pixlabs.archi.enterprisetoolkit.inViewsFolder" forcePluginActivation="true"/>
+                        </and>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.quickImport"
+               label="%quickImport.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="quickImport" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <or>
+                           <instanceof value="com.archimatetool.model.IFolder"/>
+                           <instanceof value="com.archimatetool.model.IArchimateModel"/>
+                        </or>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
+               label="%findDuplicates.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="duplicateNames" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <or>
+                           <instanceof value="com.archimatetool.model.IFolder"/>
+                           <instanceof value="com.archimatetool.model.IArchimateModel"/>
+                        </or>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.removeUnused"
+               label="%removeUnused.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="removeUnused" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <instanceof value="com.archimatetool.model.IArchimateModel"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <separator name="templates" visible="true"/>
+         <!-- The patterns project (patterns.archimate) and pattern requests -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.ruleProperties"
+               label="%ruleProperties.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="ruleProperties" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.ruleCandidate" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.templateProperties"
+               label="%templateProperties.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="templateProperties" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.templateGrouping" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.submitPatternRequest"
+               label="%submitPatternRequest.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternRequests" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.patternRequest" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <separator name="search" visible="true"/>
+         <!-- Always there: any entry, by what is typed -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.searchActions"
+               label="%searchActions.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="searchActions" forcePluginActivation="true"/>
             </visibleWhen>
          </command>
       </menuContribution>
@@ -1685,15 +2124,6 @@
                      id="com.pixlabs.archi.enterprisetoolkit.publishHtml.diagram.items"
                      class="com.pixlabs.archi.enterprisetoolkit.connectors.PublishHtmlMenuItems"/>
             </menu>
-            <!-- Check properties: incompatible property combinations (config/model/properties/incompatible-properties.json) -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
-                  label="%checkProperties.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
             <!-- Remove unused elements: the whole model's elements drawn on no view, after asking -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.removeUnused"
@@ -1995,15 +2425,6 @@
                      id="com.pixlabs.archi.enterprisetoolkit.publishHtml.tree.items"
                      class="com.pixlabs.archi.enterprisetoolkit.connectors.PublishHtmlMenuItems"/>
             </menu>
-            <!-- Check properties: incompatible property combinations (config/model/properties/incompatible-properties.json) -->
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.checkProperties"
-                  label="%checkProperties.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="checkProperties" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
             <!-- Remove unused elements: the whole model's elements drawn on no view, after asking -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.removeUnused"

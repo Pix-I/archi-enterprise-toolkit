@@ -91,6 +91,8 @@ const MENUS = [
       { n: "Patterns repository sign-in…", d: "Replaces the git sign-in kept in Archi's secure storage.", doc: "patterns.md" }]] ] },
 
   { id: "search", name: "Advanced search", bar: true, blurb: "Find an application, the right properties, or what other tools know.", groups: [
+    ["In the menus", [
+      { n: "Search actions…", d: "Finds any entry of Archi's menus (native) or the plugin's (toolbox) from what you type, and runs it. Shortcut: Alt+Enter.", s: "Optionally, what the action is for: its right-click entries are searched too" }]],
     ["In Archi", [
       { n: "Find my application…", d: "Ranks the organisation's applications by how close they are in meaning to what you type. Can look one up in Backstage.", doc: "find-my-application.md" },
       { n: "Find my properties…", d: "Asks questions one at a time, then sets the properties that follow from the answers.", s: "Elements or relationships that have questions; greyed out otherwise", doc: "find-my-properties.md" }]],
@@ -128,7 +130,6 @@ const MENUS = [
 
   { id: "progress", name: "In progress", bar: true, blurb: "Features still being worked on.", groups: [
     ["In progress", [
-      { n: "Check properties", d: "Lists the elements holding a combination of properties that don't go together.", s: "Elements, a view or a folder" },
       { n: "Suggest application patterns…", d: "The three application patterns closest in meaning to each application service.", s: "Services, a view or a model; or type them in", doc: "pattern-suggestions.md" },
       { n: "Propose services…", d: "Adds the steps of a business process and proposes application services for each, from the application patterns matching its name.", s: "A business process, its steps or a view; or type the steps in", doc: "propose-services.md" },
       { n: "Propagate properties…", d: "Passes a property, such as the access channel, down the chain of connected elements.", s: "Elements, views or folders", doc: "property-propagation.md" },
@@ -139,6 +140,7 @@ const MENUS = [
 
   { id: "other", name: "Elsewhere in Archi", blurb: "On right-click, or automatic. Most menu entries above that act on a selection are on right-click › Archi Toolbox too.", groups: [
     ["Right-click", [
+      { n: "Quick actions", d: "The few actions that fit what is selected, in one menu. Shortcut: Ctrl+Shift+A (the Control key on macOS too).", s: "Right-click an element, relationship, view, folder or model" },
       { n: "Generate", d: "Creates the next view (business, application, technical) from the one you have.", s: "Right-click a view", doc: "generate.md" },
       { n: "Set status, access channel, vital, technology stack", d: "Sets these properties to one of their configured values, with markers on the views.", s: "Right-click an element › Properties…" },
       { n: "Replace with a copy", d: "Swaps elements on this view for identical new ones; the originals stay on the other views.", s: "Right-click elements on a view › Archi Toolbox" },

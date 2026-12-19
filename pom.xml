@@ -37,7 +37,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.177.0</version>
+  <version>1.179.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -52,7 +52,6 @@
     <viewpoints.dir>${project.build.directory}/viewpoints-fragment</viewpoints.dir>
     <viewpoints.jar>${project.build.directory}/${bundle.id}.viewpoints_${project.version}.jar</viewpoints.jar>
     <default.properties.file>${config.dir}/model/properties/defaultProperties.json</default.properties.file>
-    <incompatible.properties.file>${config.dir}/model/properties/incompatible-properties.json</incompatible.properties.file>
     <snakeyaml.version>2.7</snakeyaml.version>
     <frameworks.file>${config.dir}/model/views/frameworks.json</frameworks.file>
     <!-- The old JSON rules folder (before 1.142.0): the build stops while it is there, or migrates it with -Dmigrate.rules -->
@@ -220,7 +219,6 @@
                 <config-move from="model/applications.csv" to="model/applications/applications.csv"/>
                 <config-move from="model/find-my-application.json" to="model/applications/find-my-application.json"/>
                 <config-move from="model/defaultProperties.json" to="model/properties/defaultProperties.json"/>
-                <config-move from="model/incompatible-properties.json" to="model/properties/incompatible-properties.json"/>
                 <config-move from="model/property-propagation.json" to="model/properties/property-propagation.json"/>
                 <config-move from="model/find-my-properties.json" to="model/properties/find-my-properties.json"/>
                 <config-move from="model/status.json" to="model/set-values/status.json"/>
@@ -683,25 +681,6 @@
                       classpathref="maven.plugin.classpath">
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="questions" expression="${find.my.properties.url}"/>
-                </xslt>
-              </target>
-            </configuration>
-          </execution>
-          <!-- Expands config/model/properties/incompatible-properties.json into incompatible-properties.xml in the jar -->
-          <execution>
-            <id>incompatible-properties</id>
-            <phase>process-resources</phase>
-            <goals><goal>run</goal></goals>
-            <configuration>
-              <target>
-                <makeurl file="${incompatible.properties.file}" property="incompatible.properties.url"/>
-                <xslt in="${project.basedir}/src/build/incompatible-properties.xsl"
-                      out="${project.build.outputDirectory}/incompatible-properties.xml"
-                      style="${project.basedir}/src/build/incompatible-properties.xsl"
-                      force="true"
-                      classpathref="maven.plugin.classpath">
-                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
-                  <param name="incompatible" expression="${incompatible.properties.url}"/>
                 </xslt>
               </target>
             </configuration>
