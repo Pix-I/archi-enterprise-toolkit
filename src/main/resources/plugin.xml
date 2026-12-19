@@ -132,6 +132,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.linkedPatterns"
             name="%linkedPatterns.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.migrate"
+            name="%migrate.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.importSwagger"
             name="%importSwagger.label"/>
       <command
@@ -329,7 +332,7 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="backstageElement,backstageLoadable"
             class="com.pixlabs.archi.enterprisetoolkit.connectors.BackstagePropertyTester"/>
-      <!-- Model: "linkedPatternsApplicable" is true for application components (Linked patterns...) -->
+      <!-- Model: "linkedPatternsApplicable" is true for application components (Linked patterns..., Migrate...) -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.linkedPatternsTester"
             type="java.lang.Object"
@@ -485,6 +488,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.linkedPatterns"
             class="com.pixlabs.archi.enterprisetoolkit.model.LinkedPatternsHandler"/>
+      <!-- Model: Migrate (an application component to another technology stack) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.migrate"
+            class="com.pixlabs.archi.enterprisetoolkit.model.MigrateHandler"/>
       <!-- Model: Find duplicates (same type, same name) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
@@ -1040,6 +1047,15 @@
       </menuContribution>
       <menuContribution
             locationURI="popup:com.pixlabs.archi.enterprisetoolkit.quickActions">
+         <!-- Up to four actions learnt from what the user does in such a situation (nothing until there are some).
+              It moves entries below to the top, so it has to come first -->
+         <dynamic
+               id="com.pixlabs.archi.enterprisetoolkit.learntSuggestions.items"
+               class="com.pixlabs.archi.enterprisetoolkit.QuickSuggestions">
+            <visibleWhen checkEnabled="false">
+               <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="learnActions" forcePluginActivation="true"/>
+            </visibleWhen>
+         </dynamic>
          <!-- Elements and relationships, on a view or in the model tree -->
          <menu
                id="com.pixlabs.archi.enterprisetoolkit.setStatus.quick"
@@ -1098,6 +1114,22 @@
             <visibleWhen checkEnabled="false">
                <and>
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="linkedPatterns" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.linkedPatternsApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.migrate"
+               label="%migrate.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="migrate" forcePluginActivation="true"/>
                   <with variable="selection">
                      <count value="1"/>
                      <iterate ifEmpty="false" operator="and">
@@ -1963,7 +1995,7 @@
                   class="com.pixlabs.archi.enterprisetoolkit.model.GenerateMenuItems"/>
          </menu>
       </menuContribution>
-      <!-- Linked patterns...: at the top level of the right-click menu, on an application component -->
+      <!-- Linked patterns... and Migrate...: at the top level of the right-click menu, on an application component -->
       <menuContribution
             locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=group_properties">
          <command
@@ -1982,8 +2014,24 @@
                </and>
             </visibleWhen>
          </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.migrate"
+               label="%migrate.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="migrate" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.linkedPatternsApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
       </menuContribution>
-      <!-- Linked patterns...: at the top level of the right-click menu, on an application component -->
+      <!-- Linked patterns... and Migrate...: at the top level of the right-click menu, on an application component -->
       <menuContribution
             locationURI="popup:com.archimatetool.editor.treeModelView?after=additions">
          <command
@@ -1993,6 +2041,22 @@
             <visibleWhen checkEnabled="false">
                <and>
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="linkedPatterns" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <count value="1"/>
+                     <iterate ifEmpty="false" operator="and">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.linkedPatternsApplicable" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.migrate"
+               label="%migrate.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="migrate" forcePluginActivation="true"/>
                   <with variable="activeMenuSelection">
                      <count value="1"/>
                      <iterate ifEmpty="false" operator="and">

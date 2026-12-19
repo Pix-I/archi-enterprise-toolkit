@@ -1,0 +1,9 @@
+[
+  {
+    "diagramType": ["Application Architecture Overview Diagram"],
+    "from": ["Application Architecture Diagram", "Application Integration Diagram"],
+    "removeElements": "any",
+    "keepElements": ["application-component", "data-object"],
+    "description": "Starts the overview from an application view: only the application components and the data objects are copied, with the connections between them. Nothing is created in the model."
+  }
+]

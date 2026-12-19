@@ -132,6 +132,10 @@ public final class DuplicateNames {
         if(otherName.equals(name)) {
             return Match.SAME_NAME;
         }
+        // a component and the one Migrate made from it share the text in brackets of their names
+        if(Migrate.related(element, other)) {
+            return Match.NONE;
+        }
         if(bracketed(element.getName()).stream().anyMatch(b -> containsWord(otherName, b))
                 || bracketed(other.getName()).contains(name)) {
             return Match.BRACKETS;

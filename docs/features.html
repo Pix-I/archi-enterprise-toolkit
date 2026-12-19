@@ -122,7 +122,7 @@ const MENUS = [
       { n: "Useful links", d: "Opens the links of your configuration in the browser." }]],
     ["Plugin", [
       { n: "Plugin version", d: "The version installed." },
-      { n: "Preferences…", d: "Switches each feature on or off, and edits the synonyms and stop words of the pattern matching." },
+      { n: "Preferences…", d: "Switches each feature on or off, edits the synonyms and stop words of the pattern matching, and forgets what Quick actions learnt." },
       { n: "Auto-update plugin", d: "Installs the newest build and restarts Archi." },
       { n: "Open patterns project", d: "Opens the model the patterns and rules are drawn in (patterns.archimate)." },
       { n: "Report a bug…", d: "Asks what happened and opens a filled-in GitHub issue in the browser, with the versions and, if you tick it, the plugin's last errors." },
@@ -141,8 +141,10 @@ const MENUS = [
   { id: "other", name: "Elsewhere in Archi", blurb: "On right-click, or automatic. Most menu entries above that act on a selection are on right-click › Archi Toolbox too.", groups: [
     ["Right-click", [
       { n: "Quick actions", d: "The few actions that fit what is selected, in one menu. Shortcut: Ctrl+Shift+A (the Control key on macOS too).", s: "Right-click an element, relationship, view, folder or model" },
+      { n: "Learnt suggestions", d: "Quick actions starts with the actions you often use on what is selected, Archi's own and the plugin's. Only counts are kept, on this computer.", s: "Right-click › Quick actions, or Ctrl+Shift+A", doc: "quick-actions.md" },
       { n: "Generate", d: "Creates the next view (business, application, technical) from the one you have.", s: "Right-click a view", doc: "generate.md" },
       { n: "Set status, access channel, vital, technology stack", d: "Sets these properties to one of their configured values, with markers on the views.", s: "Right-click an element › Properties…" },
+      { n: "Migrate…", d: "Moves a component to another technology stack: in place for everything attached to it, or only for the ones you tick, on a new component drawn next to the old one.", s: "Right-click one application component", doc: "migrate.md" },
       { n: "Replace with a copy", d: "Swaps elements on this view for identical new ones; the originals stay on the other views.", s: "Right-click elements on a view › Archi Toolbox" },
       { n: "Set diagram type", d: "Says what kind of diagram a view is, for Validate and Generate.", s: "Right-click a view", doc: "rules.md" },
       { n: "New view of a diagram type", d: "A new view with its diagram type, framed by that type's template.", s: "Right-click the Views folder › New", doc: "patterns.md" },

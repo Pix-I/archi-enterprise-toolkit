@@ -1,18 +1,26 @@
 package com.pixlabs.archi.enterprisetoolkit;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import org.eclipse.e4.ui.workbench.renderers.swt.HandledContributionItem;
+import org.eclipse.jface.action.ActionContributionItem;
 import org.eclipse.jface.action.IContributionItem;
 import org.eclipse.jface.action.MenuManager;
+import org.eclipse.jface.action.SubContributionItem;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.MenuItem;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.ui.menus.CommandContributionItem;
 
 /**
  * Every entry of Archi's menus as they are now: the right-click menu of what has the focus and
@@ -25,6 +33,12 @@ import org.eclipse.swt.widgets.Shell;
 final class MenuEntries {
 
     private static final String PLUGIN = "com.pixlabs.archi.enterprisetoolkit.";
+
+    /** The plugin's submenus with the same choices, in the same order, whatever is selected (from the configuration). */
+    private static final Set<String> CHOICES = Set.of("setStatus", "setVital", "setAccessChannel", "setDiagramType", "setTemplate",
+            "setTemplateStatus", "validate", "newTypedView", "publishHtml");
+    /** What the plugin's submenus put after the current choice. */
+    private static final String CURRENT = "✓";
 
     /**
      * An entry of a menu.
@@ -91,7 +105,7 @@ final class MenuEntries {
                         continue; // Quick actions only repeats entries of the other menus
                     }
                     boolean own = toolbox || id.startsWith(PLUGIN);
-                    boolean top = menu == root && where.isEmpty() || id.startsWith(PLUGIN + "toolbox.") || id.startsWith(PLUGIN + "properties.");
+                    boolean top = menu == root && where.isEmpty() || only(id);
                     collect(root, submenu, where.isEmpty() ? label : where + " > " + label, itemPath, top ? names : with(names, label), own, entries);
                     continue;
                 }
@@ -105,11 +119,7 @@ final class MenuEntries {
                 boolean own = toolbox || id.startsWith(PLUGIN);
                 // where Archi keeps one of the plugin's entries doesn't make it another entry
                 List<String> key = own && !toolbox ? List.of() : names;
-                String parent = String.join(" > ", names.stream().map(MenuEntries::plain).toList());
-                String name = label.replaceAll("\\s+", " ");
-                int tab = item.getText().indexOf('\t');
-                Entry entry = new Entry(root, itemPath, parent.isEmpty() || name.startsWith(parent) ? name : parent + ": " + name, where,
-                        tab < 0 ? "" : item.getText().substring(tab + 1), own, item.isEnabled());
+                Entry entry = entry(root, item, itemPath, names, where, own);
                 entries.merge(own + "\n" + String.join("\n", with(key, label)), entry,
                         (known, other) -> known.enabled() || !other.enabled() ? known : other);
             }
@@ -117,6 +127,144 @@ final class MenuEntries {
         finally {
             send(menu, SWT.Hide);
         }
+    }
+
+    private static Entry entry(Menu root, MenuItem item, List<String> path, List<String> names, String where, boolean own) {
+        String parent = String.join(" > ", names.stream().map(MenuEntries::plain).toList());
+        String name = path.get(path.size() - 1).replaceAll("\\s+", " ");
+        int tab = item.getText().indexOf('\t');
+        return new Entry(root, path, parent.isEmpty() || name.startsWith(parent) ? name : parent + ": " + name, where,
+                tab < 0 ? "" : item.getText().substring(tab + 1), own, item.isEnabled());
+    }
+
+    /** A submenu that only groups entries (Archi Toolbox, Properties...): its name says nothing about them. */
+    private static boolean only(String id) {
+        return id.startsWith(PLUGIN + "toolbox.") || id.startsWith(PLUGIN + "properties.");
+    }
+
+    // ---------------------------------------------------------------- which action an entry is
+
+    /**
+     * What a menu item does, the same wherever it is: the id of its command or of its action. A
+     * choice of one of the plugin's submenus has the submenu's id and its position
+     * ("...setStatus#2"), as its text is a property value; a submenu of the plugin has its id.
+     *
+     * @return null when nothing fixed says what it is (an element type, a viewpoint, a file opened lately...)
+     */
+    static String action(MenuItem item) {
+        Object data = item.getData();
+        while(data instanceof SubContributionItem sub) {
+            data = sub.getInnerItem();
+        }
+        if(item.getMenu() != null) {
+            String id = item.getMenu().getData(MenuManager.MANAGER_KEY) instanceof MenuManager manager ? String.valueOf(manager.getId()) : "";
+            return id.startsWith(PLUGIN) && !only(id) ? PLUGIN + base(id) : null;
+        }
+        if(data instanceof ActionContributionItem contribution) {
+            String command = contribution.getAction().getActionDefinitionId();
+            String id = command != null ? command : contribution.getAction().getId();
+            return id != null && id.matches("[\\w.-]+") ? id : null; // not a viewpoint's object@hash, nor a file's path
+        }
+        if(data instanceof HandledContributionItem contribution) {
+            var model = contribution.getModel();
+            return model == null || model.getCommand() == null || !model.getParameters().isEmpty() ? null : model.getCommand().getElementId();
+        }
+        if(data instanceof CommandContributionItem contribution) {
+            var command = contribution.getCommand();
+            return command == null || !command.getParameterMap().isEmpty() ? null : command.getId();
+        }
+        if(data instanceof IContributionItem contribution && contribution.getId() != null && contribution.getId().startsWith(PLUGIN)) {
+            String base = base(contribution.getId());
+            return PLUGIN + base + (CHOICES.contains(base) ? "#" + position(item) : "");
+        }
+        return null;
+    }
+
+    /** com.pixlabs.archi.enterprisetoolkit.setStatus.tree.items: setStatus */
+    private static String base(String id) {
+        return id.substring(PLUGIN.length()).split("\\.")[0];
+    }
+
+    /** The item's position among those the same contribution added. */
+    private static int position(MenuItem item) {
+        int position = 0;
+        for(MenuItem other : item.getParent().getItems()) {
+            if(other == item) {
+                break;
+            }
+            if(other.getData() == item.getData() && (other.getStyle() & SWT.SEPARATOR) == 0) {
+                position++;
+            }
+        }
+        return position;
+    }
+
+    /**
+     * The entries of a right-click menu doing one of the actions, when there and not greyed out
+     * (nor the current choice already). Its submenus are only looked in as long as an action is missing.
+     *
+     * @param open whether the menu is open: it is filled then, and filling it again would take its entries away
+     */
+    static Map<String, Entry> find(Menu context, boolean open, Collection<String> actions) {
+        Map<String, Entry> found = new HashMap<>();
+        if(context != null) {
+            if(!open) {
+                send(context, SWT.Show);
+            }
+            try {
+                find(context, context, new HashSet<>(actions), List.of(), List.of(), "Right-click", found);
+            }
+            finally {
+                if(!open) {
+                    send(context, SWT.Hide);
+                }
+            }
+        }
+        return found;
+    }
+
+    private static void find(Menu root, Menu menu, Set<String> missing, List<String> path, List<String> names, String where,
+            Map<String, Entry> found) {
+        List<MenuItem> submenus = new ArrayList<>();
+        for(MenuItem item : menu.getItems()) {
+            if(item.getMenu() != null) {
+                submenus.add(item);
+                continue;
+            }
+            String label = label(item.getText());
+            String action = label.isEmpty() || !item.isEnabled() || label.endsWith(CURRENT) ? null : action(item);
+            // a choice standing for its whole submenu is none to offer by itself
+            boolean choice = item.getData() instanceof IContributionItem contribution && contribution.isDynamic();
+            if(action != null && (!choice || action.contains("#")) && missing.remove(action)) {
+                found.put(action, entry(root, item, with(path, label), names, where, action.startsWith(PLUGIN)));
+            }
+        }
+        for(MenuItem item : submenus) {
+            String id = item.getMenu().getData(MenuManager.MANAGER_KEY) instanceof MenuManager manager ? manager.getId() : null;
+            if(missing.isEmpty() || !item.isEnabled() || !mayHold(id, missing)) {
+                continue;
+            }
+            String label = label(item.getText());
+            send(item.getMenu(), SWT.Show);
+            try {
+                find(root, item.getMenu(), missing, with(path, label), only(id) ? names : with(names, label), where + " > " + label, found);
+            }
+            finally {
+                send(item.getMenu(), SWT.Hide);
+            }
+        }
+    }
+
+    /** Whether it is worth looking in a submenu: filling one takes some milliseconds. */
+    private static boolean mayHold(String id, Set<String> actions) {
+        if(id == null || id.equals(QuickActionsHandler.MENU)) {
+            return false; // Set Concept Type, Viewpoint: their entries are no action()
+        }
+        boolean own = id.startsWith(PLUGIN);
+        if(!own || only(id)) {
+            return own ? actions.stream().anyMatch(action -> action.startsWith(PLUGIN)) : true;
+        }
+        return actions.stream().anyMatch(action -> action.startsWith(PLUGIN + base(id) + "#") || !CHOICES.contains(base(id)) && action.startsWith(PLUGIN));
     }
 
     /**

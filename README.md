@@ -891,3 +891,16 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   press Enter to run the best match. It finds the entries of the menu bar and of the selection's right-click menu, Archi's
   own (marked "native") and the plugin's (marked "toolbox"), with other words and typos allowed; those that don't apply to
   the selection are greyed out. Alt+Enter no longer opens Archi's Properties, which keeps its menu entry (and Cmd+I on macOS)
+* Migrate (model): right-click an application component (on a view or in the model tree) > Migrate... (also in Quick
+  actions) moves it to another technology stack, chosen among the technology stacks that fit it and those its model
+  uses, or typed. For everything attached to it, the component itself changes; for only the ones ticked, a new
+  component on the new stack takes over their relationships and is drawn next to the old one, which stays as it is.
+  What is attached keeps its own stack. One undo step. See `docs/migrate.md`
+* Application architecture overview (model): right-click an application architecture view in the model tree > Generate >
+  Application Architecture Overview Diagram (on the open view: Quick actions > Generate) makes a new view with only its
+  application components and data objects, and the connections between them. It is a sample generate rule
+  (`Application to overview.json`). See `docs/generate.md`
+* Learnt suggestions: Quick actions starts with up to four actions you often use on what is selected, Archi's own (Copy,
+  Bring To Front, Select in Model Tree...) and the plugin's (Set status: Deleted...), learnt from the actions you run,
+  from any menu, shortcut or Search actions. Only counts per kind of situation are kept, on this computer, without any name.
+  Preferences > Features switches it off; Preferences > Quick actions forgets what was learnt. See `docs/quick-actions.md`

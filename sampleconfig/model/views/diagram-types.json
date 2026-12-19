@@ -8,12 +8,17 @@
     {
       "name": "Application Architecture Diagram",
       "description": "The application components, their services and the data they exchange.",
-      "connectedDiagrams": ["Technical Architecture Diagram"]
+      "connectedDiagrams": ["Technical Architecture Diagram", "Application Architecture Overview Diagram"]
+    },
+    {
+      "name": "Application Architecture Overview Diagram",
+      "description": "Only the application components and the data objects of an application view, with the relationships between them.",
+      "connectedDiagrams": []
     },
     {
       "name": "Application Integration Diagram",
       "description": "How application components call each other.",
-      "connectedDiagrams": ["Technical Architecture Diagram"]
+      "connectedDiagrams": ["Technical Architecture Diagram", "Application Architecture Overview Diagram"]
     },
     {
       "name": "Technical Architecture Diagram",

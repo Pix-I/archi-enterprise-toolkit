@@ -381,6 +381,7 @@ as written; an invalid regex is listed after generating.
 | File | From | Generates | Leaves out |
 |---|---|---|---|
 | `Business to application.json` | Business Architecture Diagram | Application Architecture Diagram | Every business element except business actors and business objects |
+| `Application to overview.json` | Application Architecture Diagram, Application Integration Diagram | Application Architecture Overview Diagram | Everything except application components and data objects |
 
 `Business to application.json` also connects each application service to the application
 components that realize it; when it has none, to the components of the application pattern
@@ -392,3 +393,32 @@ gets Status Modified when it has no Status (`setOnLinked`).
 | `Application to technical.json` | Application Architecture Diagram | Technical Architecture Diagram | Every business element |
 
 `Application to technical.json` also applies the technology stacks (`applyTechnologyStacks`).
+
+`Application to overview.json` makes a new view with only the application components and the
+data objects of an application view, in the same places, and the connections drawn between
+them. The view it is made from stays as it is, and nothing is created in the model. It
+generates its own diagram type because a diagram type can't be connected to itself, and only
+one rule can make the Application Architecture Diagram from the Business Architecture Diagram.
+
+* The view you start from needs its `diagramType` property (one of the two types above).
+  Without it, Generate offers every diagram type but makes an empty view.
+* Right-click it in the model tree > Generate or, when it is open, its background > Quick
+  actions > Generate. With figures selected, only those are copied.
+* Notes and visual groups are kept, as in every generate rule, including the status note (the
+  letter badge) of an element left out: delete those you don't want. ArchiMate groupings and
+  junctions are elements, so they are left out (what a grouping holds stays).
+* Two components linked only through an element left out (a service, an interface, a
+  junction) are not linked on the new view. `directConnections` can link them when the
+  services or interfaces are drawn inside their components. The sample doesn't use it: it
+  creates relationships in the model, and turns every kind of connection (a flow, for
+  instance) into the one type it is given. To add it for views where services only serve:
+
+```json
+"directConnections": [
+  {
+    "elementType": "application-component",
+    "through": ["application-service", "application-interface"],
+    "connectionType": "serving"
+  }
+]
+```

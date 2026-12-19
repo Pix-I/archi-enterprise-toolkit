@@ -26,7 +26,9 @@ import com.pixlabs.archi.enterprisetoolkit.model.PatternMatchingPreferences;
  * <ul>
  * <li>Features: the plugin's Java features with a check box each;</li>
  * <li>Pattern matching: the synonym and stop-word lists of Suggest application patterns,
- * edited in sub-tabs (see {@link PatternMatchingPreferences}).</li>
+ * edited in sub-tabs (see {@link PatternMatchingPreferences});</li>
+ * <li>Quick actions: what its suggestions are learnt from, and a button to forget it
+ * ({@link ActionLearning}).</li>
  * </ul>
  * OK saves every tab (features apply straight away; the lists count at the next Refresh of
  * Suggest application patterns); Cancel leaves everything as it was.
@@ -73,6 +75,10 @@ public final class PreferencesDialog extends Dialog {
         patternTab.setText("Pattern matching");
         patternMatching = new PatternMatchingPreferences(tabs);
         patternTab.setControl(patternMatching.control());
+
+        TabItem quickTab = new TabItem(tabs, SWT.NONE);
+        quickTab.setText("Quick actions");
+        quickTab.setControl(quickActions(tabs));
         tabs.setSelection(startTab);
         return area;
     }
@@ -121,6 +127,45 @@ public final class PreferencesDialog extends Dialog {
                 }
             });
         }
+        return page;
+    }
+
+    /** The Quick actions tab: what is learnt, and Forget (done straight away, after asking). */
+    private Control quickActions(Composite parent) {
+        Composite page = new Composite(parent, SWT.NONE);
+        page.setLayout(new GridLayout(1, false));
+
+        Label intro = new Label(page, SWT.WRAP);
+        GridData introData = new GridData(SWT.FILL, SWT.TOP, true, false);
+        introData.widthHint = 620;
+        intro.setLayoutData(introData);
+        intro.setText("Quick actions learns what you usually do, Archi's own actions and the plugin's, and puts up to four of them at its top."
+                + " It counts which action you run in which kind of situation: in a view or the model tree, on an element, a relationship,"
+                + " a view or a folder, its layer and type, and the view's diagram type. After about three uses in the same situation, the action"
+                + " is suggested there.\n\nOnly these counts are kept, in Archi's data folder on this computer: no names and, but for the diagram"
+                + " type, no property values of your models. Nothing is sent anywhere. To stop learning and suggesting, switch off \"" + Features.Feature.LEARN_ACTIONS.label()
+                + "\" in the Features tab.");
+
+        Label state = new Label(page, SWT.WRAP);
+        GridData stateData = new GridData(SWT.FILL, SWT.TOP, true, false);
+        stateData.verticalIndent = 12;
+        state.setLayoutData(stateData);
+        Button forget = new Button(page, SWT.PUSH);
+        forget.setText("Forget what was learnt...");
+        Runnable refresh = () -> {
+            int learnt = ActionLearning.learnt();
+            state.setText(learnt == 0 ? "Nothing learnt yet." : learnt == 1 ? "Learnt so far: how you use 1 action."
+                    : "Learnt so far: how you use " + learnt + " different actions.");
+            forget.setEnabled(learnt > 0);
+        };
+        refresh.run();
+        forget.addListener(SWT.Selection, e -> {
+            if(MessageDialog.openQuestion(getShell(), "Preferences",
+                    "Forget which actions you use? Quick actions goes back to its usual entries, and starts learning again. This can't be undone.")) {
+                ActionLearning.forget();
+                refresh.run();
+            }
+        });
         return page;
     }
 
