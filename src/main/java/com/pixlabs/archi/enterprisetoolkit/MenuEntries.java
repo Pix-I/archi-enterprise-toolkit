@@ -37,6 +37,8 @@ final class MenuEntries {
     /** The plugin's submenus with the same choices, in the same order, whatever is selected (from the configuration). */
     private static final Set<String> CHOICES = Set.of("setStatus", "setVital", "setAccessChannel", "setDiagramType", "setTemplate",
             "setTemplateStatus", "validate", "newTypedView", "publishHtml");
+    /** The entries of Quick actions that no other menu has (the others only repeat those of the other menus). */
+    private static final Set<String> QUICK_ONLY = Set.of(PLUGIN + "combineViews");
     /** What the plugin's submenus put after the current choice. */
     private static final String CURRENT = "✓";
 
@@ -101,8 +103,12 @@ final class MenuEntries {
                 Menu submenu = item.getMenu();
                 if(submenu != null) {
                     String id = submenu.getData(MenuManager.MANAGER_KEY) instanceof MenuManager manager ? String.valueOf(manager.getId()) : id(item);
-                    if(!item.isEnabled() || id.equals(QuickActionsHandler.MENU)) {
-                        continue; // Quick actions only repeats entries of the other menus
+                    if(id.equals(QuickActionsHandler.MENU)) {
+                        collectQuickOnly(root, submenu, where + " > " + label, itemPath, entries);
+                        continue;
+                    }
+                    if(!item.isEnabled()) {
+                        continue;
                     }
                     boolean own = toolbox || id.startsWith(PLUGIN);
                     boolean top = menu == root && where.isEmpty() || only(id);
@@ -126,6 +132,24 @@ final class MenuEntries {
         }
         finally {
             send(menu, SWT.Hide);
+        }
+    }
+
+    /** The entries only Quick actions has; its other ones are found in the other menus. */
+    private static void collectQuickOnly(Menu root, Menu quick, String where, List<String> path, Map<String, Entry> entries) {
+        send(quick, SWT.Show);
+        try {
+            for(MenuItem item : quick.getItems()) {
+                // a learnt suggestion took the place of the entry it runs
+                String id = item.getData(QuickSuggestions.RUNS) instanceof String command ? command : id(item);
+                if(QUICK_ONLY.contains(id)) {
+                    String label = label(item.getText());
+                    entries.putIfAbsent(true + "\n" + label, entry(root, item, with(path, label), List.of(), where, true));
+                }
+            }
+        }
+        finally {
+            send(quick, SWT.Hide);
         }
     }
 

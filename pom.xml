@@ -37,7 +37,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.182.0</version>
+  <version>1.185.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -77,6 +77,7 @@
     <repository.connector.file>${config.dir}/connectors/repository-connector.json</repository.connector.file>
     <pattern.requests.file>${config.dir}/connectors/pattern-requests.json</pattern.requests.file>
     <!-- Publish HTML pages: its steps' texts and repositories (also published with the patterns) -->
+    <releases.file>${config.dir}/connectors/releases.json</releases.file>
     <html.publication.file>${config.dir}/connectors/html-publication.json</html.publication.file>
     <!-- Find my application > Look up in Backstage: the path called and the component type -->
     <application.lookup.file>${config.dir}/connectors/application-lookup.json</application.lookup.file>
@@ -126,6 +127,16 @@
       <resource>
         <directory>${config.dir}/model/patterns/pattern-request-templates</directory>
         <targetPath>pattern-request-templates</targetPath>
+        <filtering>false</filtering>
+        <includes>
+          <include>*.md</include>
+        </includes>
+      </resource>
+      <!-- Copy for Word's templates, one per diagram type: read from the config folder at runtime, these
+           copies being used when it is not on the computer running Archi -->
+      <resource>
+        <directory>${config.dir}/visuals/word-templates</directory>
+        <targetPath>word-templates</targetPath>
         <filtering>false</filtering>
         <includes>
           <include>*.md</include>
@@ -791,6 +802,25 @@
                       classpathref="maven.plugin.classpath">
                   <factory name="net.sf.saxon.TransformerFactoryImpl"/>
                   <param name="config" expression="${pattern.requests.url}"/>
+                </xslt>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expands config/connectors/releases.json into releases.xml in the jar (Preferences > Release) -->
+          <execution>
+            <id>releases</id>
+            <phase>process-resources</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <makeurl file="${releases.file}" property="releases.url" validate="false"/>
+                <xslt in="${project.basedir}/src/build/releases.xsl"
+                      out="${project.build.outputDirectory}/releases.xml"
+                      style="${project.basedir}/src/build/releases.xsl"
+                      force="true"
+                      classpathref="maven.plugin.classpath">
+                  <factory name="net.sf.saxon.TransformerFactoryImpl"/>
+                  <param name="config" expression="${releases.url}"/>
                 </xslt>
               </target>
             </configuration>

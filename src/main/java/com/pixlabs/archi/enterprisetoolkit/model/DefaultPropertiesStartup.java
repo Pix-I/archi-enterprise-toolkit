@@ -9,7 +9,8 @@ import org.eclipse.ui.PlatformUI;
  * properties of new template views and folders ({@link TemplateDefaults}) on the
  * UI thread, where Archi changes its models, and the learning of Quick actions
  * ({@link com.pixlabs.archi.enterprisetoolkit.ActionLearning}); then looks for newer patterns on the patterns
- * repository's release branch, in the background ({@link com.pixlabs.archi.enterprisetoolkit.connectors.PatternSync}).
+ * repository's release branch, in the background ({@link com.pixlabs.archi.enterprisetoolkit.connectors.PatternSync}),
+ * and for a newer plugin on the release chosen ({@link com.pixlabs.archi.enterprisetoolkit.connectors.ReleaseUpdate}).
  */
 public class DefaultPropertiesStartup implements IStartup {
 
@@ -21,6 +22,7 @@ public class DefaultPropertiesStartup implements IStartup {
             TemplateDefaults.install();
             com.pixlabs.archi.enterprisetoolkit.ActionLearning.install();
             com.pixlabs.archi.enterprisetoolkit.connectors.PatternSync.atStartup();
+            com.pixlabs.archi.enterprisetoolkit.connectors.ReleaseUpdate.atStartup();
         });
     }
 }

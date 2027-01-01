@@ -5,6 +5,8 @@ It also learns what you usually do: up to four actions you often use in the situ
 separator. The other entries keep their order, and **Search actions...** stays last. With nothing learnt yet, the menu
 is the usual one.
 
+One entry is only there: **Combine diagrams of the same type...** (see `combine-diagrams.md`). Search actions finds it too.
+
 ## What it learns from
 
 Every action you run in a view or the model tree counts once, however you run it: right-click menus, Quick actions, the

@@ -1,0 +1,14 @@
+[
+  {
+    "release": "alpha",
+    "type": "local",
+    "path": ""
+  },
+  {
+    "release": "beta",
+    "type": "git",
+    "path": "",
+    "branch": "release",
+    "folder": "plugin"
+  }
+]

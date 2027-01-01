@@ -40,6 +40,9 @@
             id="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             name="%exportHtml.label"/>
       <command
+            id="com.pixlabs.archi.enterprisetoolkit.copyForWord"
+            name="%copyForWord.label"/>
+      <command
             id="com.pixlabs.archi.enterprisetoolkit.publishHtml"
             name="%publishHtml.label">
          <!-- central, validate or archive -->
@@ -119,6 +122,9 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
             name="%findDuplicates.label"/>
+      <command
+            id="com.pixlabs.archi.enterprisetoolkit.combineViews"
+            name="%combineViews.label"/>
       <command
             id="com.pixlabs.archi.enterprisetoolkit.suggestPatterns"
             name="%suggestPatterns.label"/>
@@ -392,6 +398,10 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             class="com.pixlabs.archi.enterprisetoolkit.visuals.ExportHtmlHandler"/>
+      <!-- Visuals: Copy for Word -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.copyForWord"
+            class="com.pixlabs.archi.enterprisetoolkit.visuals.CopyForWordHandler"/>
       <!-- Connectors: Publish HTML pages (config/connectors/html-publication.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.publishHtml"
@@ -493,6 +503,10 @@
             commandId="com.pixlabs.archi.enterprisetoolkit.migrate"
             class="com.pixlabs.archi.enterprisetoolkit.model.MigrateHandler"/>
       <!-- Model: Find duplicates (same type, same name) -->
+      <!-- Model: Combine diagrams of the same type (only in Quick actions and Search actions) -->
+      <handler
+            commandId="com.pixlabs.archi.enterprisetoolkit.combineViews"
+            class="com.pixlabs.archi.enterprisetoolkit.model.CombineViewsHandler"/>
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findDuplicates"
             class="com.pixlabs.archi.enterprisetoolkit.model.FindDuplicatesHandler"/>
@@ -862,6 +876,14 @@
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.copyForWord"
+                  label="%copyForWord.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="copyForWord" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <!-- Publish HTML pages: its steps, named in config/connectors/html-publication.json -->
@@ -1302,6 +1324,41 @@
                   <with variable="selection">
                      <iterate ifEmpty="false" operator="or">
                         <test property="com.pixlabs.archi.enterprisetoolkit.isView" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.copyForWord"
+               label="%copyForWord.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="copyForWord" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <test property="com.pixlabs.archi.enterprisetoolkit.isView" forcePluginActivation="true"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <!-- Only here and, from here, in Search actions (MenuEntries.QUICK_ONLY) -->
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.combineViews"
+               label="%combineViews.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="combineViews" forcePluginActivation="true"/>
+                  <with variable="selection">
+                     <iterate ifEmpty="false" operator="or">
+                        <or>
+                           <test property="com.pixlabs.archi.enterprisetoolkit.isView" forcePluginActivation="true"/>
+                           <instanceof value="com.archimatetool.model.IFolder"/>
+                           <instanceof value="com.archimatetool.model.IArchimateModel"/>
+                        </or>
                      </iterate>
                   </with>
                </and>
@@ -2177,6 +2234,15 @@
                      id="com.pixlabs.archi.enterprisetoolkit.validate.diagram.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
             </menu>
+            <!-- Copy for Word: the open view, as a section to paste into a document -->
+            <command
+                  commandId="com.pixlabs.archi.enterprisetoolkit.copyForWord"
+                  label="%copyForWord.label"
+                  style="push">
+               <visibleWhen checkEnabled="false">
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="copyForWord" forcePluginActivation="true"/>
+               </visibleWhen>
+            </command>
             <!-- Publish HTML pages: its steps, named in config/connectors/html-publication.json -->
             <menu
                   id="com.pixlabs.archi.enterprisetoolkit.publishHtml.diagram"
@@ -2409,6 +2475,21 @@
             <visibleWhen checkEnabled="false">
                <and>
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="exportHtml" forcePluginActivation="true"/>
+                  <with variable="activeMenuSelection">
+                     <iterate ifEmpty="false" operator="or">
+                        <instanceof value="com.archimatetool.model.IDiagramModel"/>
+                     </iterate>
+                  </with>
+               </and>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="com.pixlabs.archi.enterprisetoolkit.copyForWord"
+               label="%copyForWord.label"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <and>
+                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="copyForWord" forcePluginActivation="true"/>
                   <with variable="activeMenuSelection">
                      <iterate ifEmpty="false" operator="or">
                         <instanceof value="com.archimatetool.model.IDiagramModel"/>

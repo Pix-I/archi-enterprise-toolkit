@@ -30,6 +30,8 @@ public class QuickSuggestions extends ContributionItem {
 
     private static final int MOST = 4;
     private static final String MARK = QuickSuggestions.class.getName();
+    /** On an entry moved to the top: the command it runs. */
+    static final String RUNS = MARK + ".runs";
 
     @Override
     public boolean isDynamic() {
@@ -112,6 +114,7 @@ public class QuickSuggestions extends ContributionItem {
             item.setMenu(submenu);
         }
         else {
+            item.setData(RUNS, command);
             item.addListener(SWT.Selection, e -> e.display.asyncExec(() -> {
                 try {
                     window.getService(IHandlerService.class).executeCommand(command, null);

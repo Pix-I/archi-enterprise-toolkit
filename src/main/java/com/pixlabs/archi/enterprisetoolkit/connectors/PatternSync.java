@@ -14,6 +14,7 @@ import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
+import org.eclipse.core.runtime.jobs.ISchedulingRule;
 import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.core.runtime.preferences.IEclipsePreferences;
 import org.eclipse.core.runtime.preferences.InstanceScope;
@@ -45,6 +46,18 @@ public final class PatternSync {
     private static final String NODE = "com.pixlabs.archi.enterprisetoolkit";
     /** Set when the sign-in was cancelled at startup: Archi then doesn't ask again at startup. */
     private static final String SKIPPED = "patternSync.signInSkipped";
+    /** Kept by the checks at Archi's start that may ask for a git sign-in: they run one after the other. */
+    static final ISchedulingRule ONE_AT_A_TIME = new ISchedulingRule() {
+        @Override
+        public boolean contains(ISchedulingRule rule) {
+            return rule == this;
+        }
+
+        @Override
+        public boolean isConflicting(ISchedulingRule rule) {
+            return rule == this;
+        }
+    };
     private static final Pattern PERCENT = Pattern.compile("(\\d{1,3})%");
 
     /** Where the patterns are published: repository empty means Sync patterns can't run. */
@@ -141,6 +154,7 @@ public final class PatternSync {
         }
         Job sync = Job.create(TITLE, (org.eclipse.core.runtime.jobs.IJobFunction)monitor -> run(config, manual, monitor));
         sync.setSystem(!manual);
+        sync.setRule(ONE_AT_A_TIME);
         job = sync;
         report(new Progress(true, -1, "Looking for newer patterns..."));
         sync.schedule(delay);

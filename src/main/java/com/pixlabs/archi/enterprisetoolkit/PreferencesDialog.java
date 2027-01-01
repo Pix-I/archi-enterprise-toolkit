@@ -1,7 +1,9 @@
 package com.pixlabs.archi.enterprisetoolkit;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.eclipse.jface.dialogs.Dialog;
 import org.eclipse.jface.dialogs.MessageDialog;
@@ -28,7 +30,8 @@ import com.pixlabs.archi.enterprisetoolkit.model.PatternMatchingPreferences;
  * <li>Pattern matching: the synonym and stop-word lists of Suggest application patterns,
  * edited in sub-tabs (see {@link PatternMatchingPreferences});</li>
  * <li>Quick actions: what its suggestions are learnt from, and a button to forget it
- * ({@link ActionLearning}).</li>
+ * ({@link ActionLearning});</li>
+ * <li>Release: where newer versions of the plugin come from ({@link Releases}).</li>
  * </ul>
  * OK saves every tab (features apply straight away; the lists count at the next Refresh of
  * Suggest application patterns); Cancel leaves everything as it was.
@@ -42,6 +45,7 @@ public final class PreferencesDialog extends Dialog {
     private final int startTab;
     private Table table;
     private PatternMatchingPreferences patternMatching;
+    private Releases.Release release;
 
     public PreferencesDialog(Shell parent) {
         this(parent, FEATURES);
@@ -79,6 +83,10 @@ public final class PreferencesDialog extends Dialog {
         TabItem quickTab = new TabItem(tabs, SWT.NONE);
         quickTab.setText("Quick actions");
         quickTab.setControl(quickActions(tabs));
+
+        TabItem releaseTab = new TabItem(tabs, SWT.NONE);
+        releaseTab.setText("Release");
+        releaseTab.setControl(releases(tabs));
         tabs.setSelection(startTab);
         return area;
     }
@@ -169,6 +177,46 @@ public final class PreferencesDialog extends Dialog {
         return page;
     }
 
+    /** The Release tab: the build folder, or one of the releases of releases.json. */
+    private Control releases(Composite parent) {
+        Composite page = new Composite(parent, SWT.NONE);
+        page.setLayout(new GridLayout(1, false));
+
+        Label intro = new Label(page, SWT.WRAP);
+        GridData introData = new GridData(SWT.FILL, SWT.TOP, true, false);
+        introData.widthHint = 620;
+        intro.setLayoutData(introData);
+        intro.setText("Choose where \"" + Features.Feature.AUTO_UPDATE.label() + "\" finds newer versions of the plugin. With a git release,"
+                + " Archi also looks for one each time it starts, and asks before installing it. An older version is never installed.");
+
+        List<Releases.Release> all = Releases.all();
+        release = Releases.chosen();
+        addRelease(page, null, "Build folder (default): the folder the plugin was built in");
+        for(Releases.Release one : all) {
+            addRelease(page, one, one.name() + (one.git() ? " (git): " : " (local): ") + one.where());
+        }
+        if(all.isEmpty()) {
+            Label none = new Label(page, SWT.WRAP);
+            GridData noneData = new GridData(SWT.FILL, SWT.TOP, true, false);
+            noneData.widthHint = 620;
+            noneData.verticalIndent = 12;
+            none.setLayoutData(noneData);
+            none.setText("No other release is set up: give them a \"path\" in config/connectors/releases.json, then build the plugin again.");
+        }
+        return page;
+    }
+
+    private void addRelease(Composite page, Releases.Release one, String text) {
+        Button button = new Button(page, SWT.RADIO);
+        button.setText(text.replace("&", "&&"));
+        button.setSelection(Objects.equals(one, release));
+        button.addListener(SWT.Selection, e -> {
+            if(button.getSelection()) {
+                release = one;
+            }
+        });
+    }
+
     @Override
     protected void okPressed() {
         try {
@@ -183,6 +231,7 @@ public final class PreferencesDialog extends Dialog {
             choices.put((Features.Feature)item.getData(), item.getChecked());
         }
         Features.setEnabled(choices);
+        Releases.choose(release);
         super.okPressed();
     }
 

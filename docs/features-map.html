@@ -206,6 +206,7 @@ const GROUPS = [
     { n: "Status notes", d: "A coloured letter in each element's top-left corner from its Status, pinned to the element.", w: "Menu bar › Archi Toolbox; right-click › Archi Toolbox; also Set status", c: "model/set-values/status.json", e: "modelbar" },
     { n: "Prettify diagram", d: "Merges containers drawn twice, nests compositions, removes duplicate connections, lays out by layer, fits names.", w: "Menu bar › Archi Toolbox; right-click › Archi Toolbox; after Generate", e: "modelbar" },
     { n: "Export to HTML…", d: "One self-contained page: SVG diagrams, documentation, folder tree, element details on hover.", w: "Menu bar › Archi Toolbox; File › Export; right-click views", e: "modelbar" },
+    { n: "Copy for Word", d: "Puts views on the clipboard as a section to paste into a Word document: text, image and tables, laid out by a template per diagram type. Broken rules are listed first, with their fixes.", w: "Menu bar › Archi Toolbox; right-click › Archi Toolbox; right-click views", c: "visuals/word-templates/", doc: "copy-for-word.md", e: "modelbar" },
   ]},
   { id: "repo", type: "connectors", name: "Repository (REST)", blurb: "Read an internal repository over HTTP and bring what it knows into Archi.", features: [
     { n: "Sync", d: "Looks elements up in the repository and writes the mapped properties onto them.", w: "Menu bar › In progress; right-click › Archi Toolbox", c: "connectors/repository-connector.json", e: "progressbar" },
@@ -233,9 +234,10 @@ const GROUPS = [
     { n: "Useful links", d: "Opens the configured links in the browser.", w: "Menu bar › Archi Toolbox vX.Y.Z", c: "connectors/useful-links.json", e: "menubar" },
     { n: "Quick actions", d: "The few actions that fit the selection, in one menu; Ctrl+Shift+A pops it up.", w: "Right-click › Quick actions; Ctrl+Shift+A", e: "rtop" },
     { n: "Learnt suggestions", d: "Up to four actions you often use on what is selected, native or toolbox, at the top of Quick actions; learnt from what you run, counts only, kept on this computer.", w: "Right-click › Quick actions; Ctrl+Shift+A", doc: "quick-actions.md", e: "rtop" },
+    { n: "Combine diagrams of the same type…", d: "One new view with what is on the views of a diagram type, each element drawn once; the views combined stay as they are.", w: "Right-click › Quick actions; Search actions", doc: "combine-diagrams.md", e: "rtop" },
     { n: "Search actions…", d: "Type what you want to do: finds and runs entries of Archi's menus (native) and the plugin's (toolbox).", w: "Alt+Enter; Menu bar › Advanced search; right-click › Quick actions", e: "searchbar" },
-    { n: "Preferences…", d: "Features tab to switch features on and off; Pattern matching tab for synonyms and stop words; Quick actions tab to forget what was learnt.", w: "Menu bar › Archi Toolbox vX.Y.Z", c: "model/patterns/pattern-suggestions/*.txt", e: "menubar" },
-    { n: "Auto-update plugin", d: "Installs the newest build from the plugin's target/ folder and restarts Archi.", w: "Menu bar › Archi Toolbox vX.Y.Z", e: "menubar" },
+    { n: "Preferences…", d: "Features tab to switch features on and off; Pattern matching tab for synonyms and stop words; Quick actions tab to forget what was learnt; Release tab to choose where newer versions come from.", w: "Menu bar › Archi Toolbox vX.Y.Z", c: "model/patterns/pattern-suggestions/*.txt", e: "menubar" },
+    { n: "Auto-update plugin", d: "Installs the newest build of the release chosen in Preferences (a local folder or a git repository; the plugin's target/ folder by default) and restarts Archi. A git release is also checked when Archi starts.", w: "Menu bar › Archi Toolbox vX.Y.Z; at startup", c: "connectors/releases.json", doc: "releases.md", e: "menubar" },
     { n: "Report a bug…", d: "Opens a filled-in GitHub issue in the browser: what happened, the versions and, when ticked, the plugin's last errors.", w: "Menu bar › Archi Toolbox vX.Y.Z", e: "menubar" },
   ]},
   { id: "build", type: "plugin", name: "Build", blurb: "One Maven build per client configuration.", features: [

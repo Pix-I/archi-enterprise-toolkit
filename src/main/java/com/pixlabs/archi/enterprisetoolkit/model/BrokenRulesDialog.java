@@ -32,6 +32,7 @@ import org.eclipse.swt.widgets.TableItem;
 
 import com.archimatetool.editor.diagram.IDiagramModelEditor;
 import com.archimatetool.editor.ui.services.EditorManager;
+import com.archimatetool.model.IArchimateConcept;
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateRelationship;
 import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ElementFinding;
@@ -48,6 +49,9 @@ import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules.ViewRule;
  * the relationship or element selected. A rule with a fix has a Fix button: the fix is applied
  * at once (Edit > Undo reverts it) and the list is checked again. The window doesn't block
  * Archi, so the views can be looked at while fixing.
+ * <p>
+ * It is also the step before a command that uses the views (see {@link #openBefore}): a button
+ * then goes on with the command, and the info rules are left out.
  */
 public class BrokenRulesDialog extends Dialog {
 
@@ -80,6 +84,11 @@ public class BrokenRulesDialog extends Dialog {
     private final String diagramType;
     private final List<IArchimateDiagramModel> views;
     private final ConnectionRules rules;
+    /** The least severity listed. */
+    private final ConnectionRules.Severity least;
+    /** The command to go on with (its button's text, and what it runs), or null. */
+    private final String action;
+    private final Runnable proceed;
     private final List<TableEditor> editors = new ArrayList<>();
     private final List<Row> shown = new ArrayList<>();
     private Label summary;
@@ -92,13 +101,74 @@ public class BrokenRulesDialog extends Dialog {
         new BrokenRulesDialog(parent, null, views, rules).open();
     }
 
+    /**
+     * Lists the broken rules, but for the info ones, before a command: its button (named action) closes
+     * the window and runs proceed, even with rules still broken; Cancel only closes it.
+     */
+    public static void openBefore(Shell parent, List<IArchimateDiagramModel> views, ConnectionRules rules, String action, Runnable proceed) {
+        new BrokenRulesDialog(parent, null, views, rules, ConnectionRules.Severity.WARNING, action, proceed).open();
+    }
+
+    /** Whether {@link #openBefore} has something to list. */
+    public static boolean anyBroken(ConnectionRules rules, List<IArchimateDiagramModel> views) {
+        return !rows(rules, null, views, ConnectionRules.Severity.WARNING).isEmpty();
+    }
+
+    /** The names of the fields of {@link #describe}. */
+    public static final Set<String> FIELDS = Set.of("name", "severity", "documentation", "kind", "found", "source", "relationship", "target", "fix");
+
+    /** The rules the view breaks as its own diagram type, but for the info ones, errors first: each one's {@link #FIELDS}. */
+    public static List<Map<String, String>> describe(ConnectionRules rules, IArchimateDiagramModel view) {
+        return rows(rules, null, List.of(view), ConnectionRules.Severity.WARNING).stream().map(BrokenRulesDialog::describe).toList();
+    }
+
+    private static Map<String, String> describe(Row row) {
+        ValidationRule rule = row.broken();
+        String source = "";
+        String relationship = "";
+        String target = "";
+        String found;
+        String fix = "";
+        if(row.viewFinding() != null) {
+            int count = row.viewFinding().count();
+            found = count + (count == 1 ? " element" : " elements") + " (" + row.viewFinding().rule().limits() + ")";
+        }
+        else if(row.elementFinding() != null) {
+            source = nameOf(row.elementFinding().element());
+            found = source + ": " + row.elementFinding().problem();
+            fix = rule.fix() == null ? "" : RuleFixes.describe(row.elementFinding().element(), rule.fix());
+        }
+        else {
+            source = nameOf(row.relationship().getSource());
+            relationship = RuleFixes.type(row.relationship().eClass());
+            target = nameOf(row.relationship().getTarget());
+            found = source + " \u2192 " + relationship + " relationship \u2192 " + target;
+            fix = rule.fix() == null ? "" : RuleFixes.describe(row.relationship(), rule.fix());
+        }
+        String documentation = rule.info().documentation();
+        return Map.of("name", rule.name(), "severity", rule.severity().label(), "documentation", documentation == null ? "" : documentation,
+                "kind", rule.info().kind().label(), "found", found, "source", source, "relationship", relationship, "target", target, "fix", fix);
+    }
+
+    private static String nameOf(IArchimateConcept concept) {
+        return concept.getName() == null || concept.getName().isBlank() ? "(unnamed)" : concept.getName().strip();
+    }
+
     /** How many rules of the severity are broken on the views, each checked as its own diagram type. */
     public static long count(ConnectionRules rules, List<IArchimateDiagramModel> views, ConnectionRules.Severity severity) {
         return rows(rules, null, views).stream().filter(row -> row.severity() == severity).count();
     }
 
     BrokenRulesDialog(Shell parent, String diagramType, List<IArchimateDiagramModel> views, ConnectionRules rules) {
+        this(parent, diagramType, views, rules, ConnectionRules.Severity.INFO, null, null);
+    }
+
+    private BrokenRulesDialog(Shell parent, String diagramType, List<IArchimateDiagramModel> views, ConnectionRules rules,
+            ConnectionRules.Severity least, String action, Runnable proceed) {
         super(parent);
+        this.least = least;
+        this.action = action;
+        this.proceed = proceed;
         this.diagramType = diagramType;
         this.views = views;
         this.rules = rules;
@@ -109,7 +179,7 @@ public class BrokenRulesDialog extends Dialog {
     @Override
     protected void configureShell(Shell shell) {
         super.configureShell(shell);
-        shell.setText(CheckRulesHandler.TITLE + ": " + (diagramType == null ? "each view as its own diagram type" : "as " + diagramType));
+        shell.setText((action == null ? CheckRulesHandler.TITLE : action) + ": " + (diagramType == null ? "each view as its own diagram type" : "as " + diagramType));
     }
 
     @Override
@@ -188,6 +258,11 @@ public class BrokenRulesDialog extends Dialog {
         return sorted;
     }
 
+    /** As the other rows, without the rules less severe than least. */
+    private static List<Row> rows(ConnectionRules rules, String diagramType, List<IArchimateDiagramModel> views, ConnectionRules.Severity least) {
+        return rows(rules, diagramType, views).stream().filter(row -> row.severity().compareTo(least) >= 0).toList();
+    }
+
     static String summary(String diagramType, List<IArchimateDiagramModel> views, List<Row> rows) {
         String checked;
         if(diagramType != null) {
@@ -236,8 +311,10 @@ public class BrokenRulesDialog extends Dialog {
         table.removeAll();
         shown.clear();
 
-        shown.addAll(rows(rules, diagramType, views));
-        summary.setText(summary(diagramType, views, shown));
+        shown.addAll(rows(rules, diagramType, views, least));
+        String next = action == null ? "" : "\n\"" + action + "\" goes on with the views as they are now"
+                + (shown.isEmpty() ? "." : ", even with rules still broken; Cancel stops here, and keeps the fixes already made.");
+        summary.setText(summary(diagramType, views, shown) + next);
         for(Row row : shown) {
             TableItem item = new TableItem(table, SWT.NONE);
             ValidationRule rule = row.broken();
@@ -370,6 +447,11 @@ public class BrokenRulesDialog extends Dialog {
     @Override
     protected void createButtonsForButtonBar(Composite parent) {
         createButton(parent, IDialogConstants.RETRY_ID, "Check again", false);
+        if(action != null) {
+            createButton(parent, IDialogConstants.PROCEED_ID, action, true);
+            createButton(parent, IDialogConstants.CANCEL_ID, IDialogConstants.CANCEL_LABEL, false);
+            return;
+        }
         createButton(parent, IDialogConstants.CLOSE_ID, IDialogConstants.CLOSE_LABEL, true);
     }
 
@@ -378,6 +460,10 @@ public class BrokenRulesDialog extends Dialog {
         if(buttonId == IDialogConstants.RETRY_ID) {
             status.setText("");
             refresh();
+        }
+        else if(buttonId == IDialogConstants.PROCEED_ID) {
+            close();
+            proceed.run();
         }
         else {
             close();

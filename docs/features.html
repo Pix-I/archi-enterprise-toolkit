@@ -115,6 +115,7 @@ const MENUS = [
     ["Documentation", [
       { n: "Edit as Markdown…", d: "Edits any documentation as Markdown with a live preview, and exports it to .md.", s: "One object; greyed out otherwise" },
       { n: "Export to HTML…", d: "One self-contained page with the diagrams, the documentation and the element details.", s: "Views or folders; otherwise the open view" },
+      { n: "Copy for Word", d: "Copies the text, image and tables of views, to paste into a Word document, laid out by a template per diagram type. Broken rules are listed first, with their fixes.", s: "Views or folders; otherwise the open view", doc: "copy-for-word.md" },
       { n: "Publish HTML pages", d: "Promotes the pages to a central git repository, validates the diagrams with the rules, then promotes them to an archived repository.", s: "ArchiMate views or folders; otherwise the open view", doc: "html-pages.md" }]] ] },
 
   { id: "plugin", name: "Archi Toolbox vX.Y.Z", bar: true, blurb: "The plugin itself, with your links, the patterns project and repairing a model.", groups: [
@@ -122,8 +123,8 @@ const MENUS = [
       { n: "Useful links", d: "Opens the links of your configuration in the browser." }]],
     ["Plugin", [
       { n: "Plugin version", d: "The version installed." },
-      { n: "Preferences…", d: "Switches each feature on or off, edits the synonyms and stop words of the pattern matching, and forgets what Quick actions learnt." },
-      { n: "Auto-update plugin", d: "Installs the newest build and restarts Archi." },
+      { n: "Preferences…", d: "Switches each feature on or off, edits the synonyms and stop words of the pattern matching, forgets what Quick actions learnt, and chooses the release newer versions come from.", doc: "releases.md" },
+      { n: "Auto-update plugin", d: "Installs the newest build of the release chosen in Preferences and restarts Archi. A git release is also checked when Archi starts.", doc: "releases.md" },
       { n: "Open patterns project", d: "Opens the model the patterns and rules are drawn in (patterns.archimate)." },
       { n: "Report a bug…", d: "Asks what happened and opens a filled-in GitHub issue in the browser, with the versions and, if you tick it, the plugin's last errors." },
       { n: "Help! My project won't load…", d: "Repairs a model Archi can't open into a fixed copy; the original is untouched." }]] ] },
@@ -142,6 +143,7 @@ const MENUS = [
     ["Right-click", [
       { n: "Quick actions", d: "The few actions that fit what is selected, in one menu. Shortcut: Ctrl+Shift+A (the Control key on macOS too).", s: "Right-click an element, relationship, view, folder or model" },
       { n: "Learnt suggestions", d: "Quick actions starts with the actions you often use on what is selected, Archi's own and the plugin's. Only counts are kept, on this computer.", s: "Right-click › Quick actions, or Ctrl+Shift+A", doc: "quick-actions.md" },
+      { n: "Combine diagrams of the same type…", d: "One new view with what is on the views of a diagram type, each element drawn once. The views combined stay as they are.", s: "Quick actions on a view, folder or model, or Search actions", doc: "combine-diagrams.md" },
       { n: "Generate", d: "Creates the next view (business, application, technical) from the one you have.", s: "Right-click a view", doc: "generate.md" },
       { n: "Set status, access channel, vital, technology stack", d: "Sets these properties to one of their configured values, with markers on the views.", s: "Right-click an element › Properties…" },
       { n: "Migrate…", d: "Moves a component to another technology stack: in place for everything attached to it, or only for the ones you tick, on a new component drawn next to the old one.", s: "Right-click one application component", doc: "migrate.md" },

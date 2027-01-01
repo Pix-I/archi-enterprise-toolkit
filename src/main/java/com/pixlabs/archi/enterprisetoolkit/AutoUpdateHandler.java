@@ -29,10 +29,13 @@ import org.osgi.framework.FrameworkUtil;
 import org.osgi.framework.Version;
 
 import com.archimatetool.editor.p2.DropinsPluginHandler;
+import com.pixlabs.archi.enterprisetoolkit.Releases.Release;
+import com.pixlabs.archi.enterprisetoolkit.connectors.ReleaseUpdate;
 
 /**
  * "Auto-update plugin" in the Archi Toolbox vX.Y.Z menu: installs the newest build of the plugin
- * found in the folder it was built in, and restarts Archi.
+ * found in the folder it was built in, or on the release chosen in Preferences > Release ({@link Releases}),
+ * and restarts Archi.
  * <p>
  * It does what Help > Manage Plug-ins > Install... does (Archi's own installer copies the
  * bundles into the dropins folder and removes the older version when Archi exits), without
@@ -43,44 +46,49 @@ import com.archimatetool.editor.p2.DropinsPluginHandler;
  */
 public class AutoUpdateHandler extends AbstractHandler {
 
-    private static final String TITLE = "Auto-update plugin";
+    public static final String TITLE = "Auto-update plugin";
+
+    private static final Pattern BUILD = Pattern.compile("com\\.pixlabs\\.archi\\.enterprisetoolkit_(\\d+\\.\\d+\\.\\d+)\\.(zip|archiplugin)");
 
     @Override
     public Object execute(ExecutionEvent event) {
         Shell shell = HandlerUtil.getActiveShell(event);
         Bundle bundle = FrameworkUtil.getBundle(AutoUpdateHandler.class);
 
-        File folder = buildFolder(bundle);
+        Release release = Releases.chosen();
+        if(release != null && release.git()) {
+            ReleaseUpdate.run(shell, release);
+            return null;
+        }
+        File folder = release != null ? new File(release.path()) : buildFolder(bundle);
         if(folder == null || !folder.isDirectory()) {
-            MessageDialog.openError(shell, TITLE, "The folder the plugin was built in can't be found"
-                    + (folder == null ? "." : ":\n" + folder) + "\n\nBuild the plugin again, or install it with Help > Manage Plug-ins.");
+            MessageDialog.openError(shell, TITLE, release != null
+                    ? "The folder of the release \"" + release.name() + "\" can't be found:\n" + folder
+                            + "\n\nChoose another release in Preferences > Release, or correct its path in config/connectors/releases.json and build again."
+                    : "The folder the plugin was built in can't be found" + (folder == null ? "." : ":\n" + folder)
+                            + "\n\nBuild the plugin again, or install it with Help > Manage Plug-ins.");
             return null;
         }
 
         File newest = null;
         Version newestVersion = null;
-        Pattern name = Pattern.compile(Pattern.quote(bundle.getSymbolicName()) + "_(\\d+\\.\\d+\\.\\d+)\\.(zip|archiplugin)");
         File[] files = folder.listFiles();
         for(File file : files == null ? new File[0] : files) {
-            Matcher matcher = name.matcher(file.getName());
-            if(file.isFile() && matcher.matches()) {
-                Version version = Version.parseVersion(matcher.group(1));
-                if(newestVersion == null || version.compareTo(newestVersion) > 0) {
-                    newest = file;
-                    newestVersion = version;
-                }
+            Version version = versionOf(file.getName());
+            if(version != null && file.isFile() && (newestVersion == null || version.compareTo(newestVersion) > 0)) {
+                newest = file;
+                newestVersion = version;
             }
         }
 
-        Version running = bundle.getVersion();
         if(newest == null) {
             MessageDialog.openInformation(shell, TITLE, "No build of the plugin found in:\n" + folder);
             return null;
         }
-        int compared = newestVersion.compareTo(new Version(running.getMajor(), running.getMinor(), running.getMicro()));
+        int compared = newestVersion.compareTo(running());
         if(compared < 0) {
-            MessageDialog.openInformation(shell, TITLE, "The plugin installed (v" + running.getMajor() + "."
-                    + running.getMinor() + "." + running.getMicro() + ") is newer than the newest build in " + folder + ": " + newest.getName());
+            MessageDialog.openInformation(shell, TITLE, "The plugin installed (v" + running() + ") is newer than the newest build in "
+                    + folder + ": " + newest.getName());
             return null;
         }
         if(compared == 0) {
@@ -96,24 +104,39 @@ public class AutoUpdateHandler extends AbstractHandler {
             restartClean();
             return null;
         }
+        installAndRestart(shell, newest);
+        return null;
+    }
 
+    /** The version of a build of the plugin from its file name, or null for another file (or one in a folder). */
+    public static Version versionOf(String fileName) {
+        Matcher matcher = BUILD.matcher(fileName);
+        return matcher.matches() ? Version.parseVersion(matcher.group(1)) : null;
+    }
+
+    /** The running plugin's version, without a qualifier. */
+    public static Version running() {
+        Version version = FrameworkUtil.getBundle(AutoUpdateHandler.class).getVersion();
+        return new Version(version.getMajor(), version.getMinor(), version.getMicro());
+    }
+
+    /** Installs a newer build and restarts Archi; when it can't, says why. */
+    public static void installAndRestart(Shell shell, File build) {
         try {
-            IStatus status = install(newest);
+            IStatus status = install(build);
             if(!status.isOK()) {
-                MessageDialog.openError(shell, TITLE, "Could not install " + newest.getName() + ":\n" + status.getMessage());
-                return null;
+                MessageDialog.openError(shell, TITLE, "Could not install " + build.getName() + ":\n" + status.getMessage());
+                return;
             }
         }
         catch(Exception ex) {
             Throwable cause = ex instanceof InvocationTargetException && ex.getCause() != null ? ex.getCause() : ex;
-            MessageDialog.openError(shell, TITLE, "Could not install " + newest.getName() + ":\n" + cause
+            MessageDialog.openError(shell, TITLE, "Could not install " + build.getName() + ":\n" + cause
                     + "\n\nInstall it with Help > Manage Plug-ins instead.");
-            return null;
+            return;
         }
-
         // Archi asks to save changed models while closing
         PlatformUI.getWorkbench().restart();
-        return null;
     }
 
     /**
