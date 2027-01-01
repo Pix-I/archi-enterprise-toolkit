@@ -928,3 +928,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   patterns (built in, or from Sync patterns) by kind and text, with their picture, properties and documentation. Apply
   template, Import source element and Import template work as before. With an application component selected, "Only linked
   to" lists its linked patterns; Linked patterns... stays on right-click. See `docs/patterns.md`
+* Sample technology stacks and technical patterns (model): the sample patterns model has ten stacks (relational-database,
+  no-sql-database, redis, object-storage, java-internal-framework, python-service, batch, COTS, kafka, single-page-app), each
+  in its own micro-segmented zone of a landing zone, and ten technical patterns (HTTPS with mutual authentication, API
+  gateway at the zone edge, Kafka, database access...) that Generate applies from the Protocol and technology-stack. See
+  `docs/patterns.md`

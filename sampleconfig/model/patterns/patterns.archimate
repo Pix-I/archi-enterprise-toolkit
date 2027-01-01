@@ -26,7 +26,38 @@
     <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-phone-source"/>
     <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-phone-target"/>
     <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-java-source"/>
-  <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-1-s"/><element xsi:type="archimate:ApplicationFunction" name="{target}" id="id-rule-20261215142702-1-t"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-2-s"/><element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-rule-20261215142702-2-t"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-5-s"><property key="framework" value="old"/></element><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-6-s"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-7-s"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-8-s"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-9-s"/><element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-rule-20261215142702-9-t"/><element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-rule-20261215142702-13-t"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-14-s"/><element xsi:type="archimate:ApplicationCollaboration" name="{target}" id="id-rule-20261215142702-15-t"/><element xsi:type="archimate:ApplicationCollaboration" name="{source}" id="id-rule-20261215142702-16-s"/></folder>
+  <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-1-s"/><element xsi:type="archimate:ApplicationFunction" name="{target}" id="id-rule-20261215142702-1-t"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-2-s"/><element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-rule-20261215142702-2-t"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-5-s"><property key="framework" value="old"/></element><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-6-s"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-7-s"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-8-s"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-9-s"/><element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-rule-20261215142702-9-t"/><element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-rule-20261215142702-13-t"/><element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-rule-20261215142702-14-s"/><element xsi:type="archimate:ApplicationCollaboration" name="{target}" id="id-rule-20261215142702-15-t"/><element xsi:type="archimate:ApplicationCollaboration" name="{source}" id="id-rule-20261215142702-16-s"/>
+    <element xsi:type="archimate:DataObject" name="{source}" id="id-ts-1-s"/>
+    <element xsi:type="archimate:DataObject" name="{source}" id="id-ts-2-s"/>
+    <element xsi:type="archimate:DataObject" name="{source}" id="id-ts-3-s"/>
+    <element xsi:type="archimate:DataObject" name="{source}" id="id-ts-4-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-ts-5-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-ts-6-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-ts-7-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-ts-8-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-ts-9-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-ts-10-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-tp-1-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-tp-1-t"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-tp-2-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-tp-2-t"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-tp-3-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-tp-3-t"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-tp-4-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-tp-4-t"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-tp-5-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-tp-5-t"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-tp-6-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-tp-6-t"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-tp-7-s"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{target}" id="id-tp-7-t"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-tp-8-s"/>
+    <element xsi:type="archimate:DataObject" name="{target}" id="id-tp-8-t"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-tp-9-s"/>
+    <element xsi:type="archimate:DataObject" name="{target}" id="id-tp-9-t"/>
+    <element xsi:type="archimate:ApplicationComponent" name="{source}" id="id-tp-10-s"/>
+    <element xsi:type="archimate:DataObject" name="{target}" id="id-tp-10-t"/>
+  </folder>
   <folder name="Technology &amp; Physical" id="id-patterns-technology" type="technology">
     <element xsi:type="archimate:Device" name="Phone" id="id-phone-device"/>
     <element xsi:type="archimate:Node" name="WAF" id="id-phone-waf"/>
@@ -35,7 +66,91 @@
     <element xsi:type="archimate:CommunicationNetwork" name="Internet" id="id-frame-internet"/>
     <element xsi:type="archimate:CommunicationNetwork" name="LAN" id="id-frame-lan"/>
     <element xsi:type="archimate:Node" name="{source} server" id="id-java-node"/>
-  <element xsi:type="archimate:Node" name="{target}" id="id-rule-20261215142702-3-t"/><element xsi:type="archimate:Node" name="{source}" id="id-rule-20261215142702-4-s"/><element xsi:type="archimate:CommunicationNetwork" name="{target}" id="id-rule-20261215142702-5-t"/><element xsi:type="archimate:Node" name="{target}" id="id-rule-20261215142702-11-t"/><element xsi:type="archimate:Node" name="{source}" id="id-rule-20261215142702-12-s"/><element xsi:type="archimate:Node" name="{source}" id="id-rule-20261215142702-17-s"/><element xsi:type="archimate:SystemSoftware" name="{target}" id="id-rule-20261215142702-17-t"><property key="Status" value="Deleted"/></element></folder>
+  <element xsi:type="archimate:Node" name="{target}" id="id-rule-20261215142702-3-t"/><element xsi:type="archimate:Node" name="{source}" id="id-rule-20261215142702-4-s"/><element xsi:type="archimate:CommunicationNetwork" name="{target}" id="id-rule-20261215142702-5-t"/><element xsi:type="archimate:Node" name="{target}" id="id-rule-20261215142702-11-t"/><element xsi:type="archimate:Node" name="{source}" id="id-rule-20261215142702-12-s"/><element xsi:type="archimate:Node" name="{source}" id="id-rule-20261215142702-17-s"/><element xsi:type="archimate:SystemSoftware" name="{target}" id="id-rule-20261215142702-17-t"><property key="Status" value="Deleted"/></element>
+    <element xsi:type="archimate:CommunicationNetwork" name="Data landing zone" id="id-ts-1-land"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-ts-1-zone"/>
+    <element xsi:type="archimate:Node" name="{source} primary server" id="id-ts-1-p"/>
+    <element xsi:type="archimate:Node" name="{source} standby server" id="id-ts-1-b"/>
+    <element xsi:type="archimate:Artifact" name="{source} database files" id="id-ts-1-f"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Data landing zone" id="id-ts-2-land"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-ts-2-zone"/>
+    <element xsi:type="archimate:Node" name="{source} data node 1" id="id-ts-2-a"/>
+    <element xsi:type="archimate:Node" name="{source} data node 2" id="id-ts-2-b"/>
+    <element xsi:type="archimate:Node" name="{source} data node 3" id="id-ts-2-c"/>
+    <element xsi:type="archimate:Artifact" name="{source} collections" id="id-ts-2-f"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Data landing zone" id="id-ts-3-land"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-ts-3-zone"/>
+    <element xsi:type="archimate:Node" name="{source} primary" id="id-ts-3-p"/>
+    <element xsi:type="archimate:Node" name="{source} replica" id="id-ts-3-b"/>
+    <element xsi:type="archimate:Artifact" name="{source} in-memory dataset" id="id-ts-3-f"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Data landing zone" id="id-ts-4-land"/>
+    <element xsi:type="archimate:SystemSoftware" name="Object storage service" id="id-ts-4-p"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-ts-4-zone"/>
+    <element xsi:type="archimate:Artifact" name="{source} encryption key" id="id-ts-4-e"/>
+    <element xsi:type="archimate:Artifact" name="{source} bucket" id="id-ts-4-f"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Application landing zone" id="id-ts-5-land"/>
+    <element xsi:type="archimate:Node" name="Container platform" id="id-ts-5-p"/>
+    <element xsi:type="archimate:SystemSoftware" name="Java internal framework" id="id-ts-5-f"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-ts-5-zone"/>
+    <element xsi:type="archimate:SystemSoftware" name="{source} Java runtime" id="id-ts-5-r"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Application landing zone" id="id-ts-6-land"/>
+    <element xsi:type="archimate:Node" name="Container platform" id="id-ts-6-p"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-ts-6-zone"/>
+    <element xsi:type="archimate:SystemSoftware" name="{source} Python runtime" id="id-ts-6-r"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Application landing zone" id="id-ts-7-land"/>
+    <element xsi:type="archimate:SystemSoftware" name="Enterprise scheduler" id="id-ts-7-p"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-ts-7-zone"/>
+    <element xsi:type="archimate:Node" name="{source} batch server" id="id-ts-7-r"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Vendor products landing zone" id="id-ts-8-land"/>
+    <element xsi:type="archimate:SystemSoftware" name="Vendor support access" id="id-ts-8-a"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-ts-8-zone"/>
+    <element xsi:type="archimate:Node" name="{source} application server" id="id-ts-8-p"/>
+    <element xsi:type="archimate:SystemSoftware" name="{source} vendor package" id="id-ts-8-r"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Integration landing zone" id="id-ts-9-land"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-ts-9-zone"/>
+    <element xsi:type="archimate:Node" name="{source} broker 1" id="id-ts-9-a"/>
+    <element xsi:type="archimate:Node" name="{source} broker 2" id="id-ts-9-b"/>
+    <element xsi:type="archimate:Node" name="{source} broker 3" id="id-ts-9-c"/>
+    <element xsi:type="archimate:SystemSoftware" name="{source} schema registry" id="id-ts-9-r"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Edge landing zone" id="id-ts-10-land"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-ts-10-zone"/>
+    <element xsi:type="archimate:Node" name="{source} web server" id="id-ts-10-p"/>
+    <element xsi:type="archimate:Artifact" name="{source} static files" id="id-ts-10-f"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{target} zone" id="id-tp-1-tz"/>
+    <element xsi:type="archimate:Node" name="{target} zone firewall" id="id-tp-1-f"/>
+    <element xsi:type="archimate:SystemSoftware" name="Internal certificate authority" id="id-tp-1-ca"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{target} zone" id="id-tp-2-tz"/>
+    <element xsi:type="archimate:Node" name="{target} API gateway" id="id-tp-2-g"/>
+    <element xsi:type="archimate:SystemSoftware" name="Identity provider" id="id-tp-2-i"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-tp-3-sz"/>
+    <element xsi:type="archimate:SystemSoftware" name="{source} sidecar proxy" id="id-tp-3-a"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{target} zone" id="id-tp-3-tz"/>
+    <element xsi:type="archimate:SystemSoftware" name="{target} sidecar proxy" id="id-tp-3-b"/>
+    <element xsi:type="archimate:SystemSoftware" name="Service mesh control plane" id="id-tp-3-m"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Integration landing zone" id="id-tp-4-l"/>
+    <element xsi:type="archimate:Node" name="SFTP gateway" id="id-tp-4-g"/>
+    <element xsi:type="archimate:SystemSoftware" name="Antivirus scan" id="id-tp-4-x"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Edge landing zone" id="id-tp-5-l"/>
+    <element xsi:type="archimate:Node" name="CDN" id="id-tp-5-c"/>
+    <element xsi:type="archimate:Node" name="WAF" id="id-tp-5-w"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{target} zone" id="id-tp-5-tz"/>
+    <element xsi:type="archimate:Node" name="{target} API gateway" id="id-tp-5-g"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{target} zone" id="id-tp-6-tz"/>
+    <element xsi:type="archimate:Node" name="{target} zone firewall" id="id-tp-6-f"/>
+    <element xsi:type="archimate:SystemSoftware" name="{target} schema registry" id="id-tp-6-r"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-tp-7-sz"/>
+    <element xsi:type="archimate:Node" name="{source} zone firewall" id="id-tp-7-f"/>
+    <element xsi:type="archimate:Artifact" name="{target} dead letter topic" id="id-tp-7-d"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{target} zone" id="id-tp-8-tz"/>
+    <element xsi:type="archimate:Node" name="{target} database firewall" id="id-tp-8-f"/>
+    <element xsi:type="archimate:SystemSoftware" name="Secrets vault" id="id-tp-8-v"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-tp-9-sz"/>
+    <element xsi:type="archimate:Node" name="{target} private endpoint" id="id-tp-9-e"/>
+    <element xsi:type="archimate:SystemSoftware" name="Secrets vault" id="id-tp-9-v"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="{source} zone" id="id-tp-10-sz"/>
+    <element xsi:type="archimate:Node" name="{target} private endpoint" id="id-tp-10-e"/>
+    <element xsi:type="archimate:SystemSoftware" name="Internal certificate authority" id="id-tp-10-ca"/>
+  </folder>
   <folder name="Motivation" id="id-patterns-motivation" type="motivation"/>
   <folder name="Implementation &amp; Migration" id="id-patterns-implementation" type="implementation_migration"/>
   <folder name="Other" id="id-patterns-other" type="other"/>
@@ -57,8 +172,636 @@
     <element xsi:type="archimate:RealizationRelationship" id="id-java-r-node" source="id-java-node" target="id-java-source"/>
     <element xsi:type="archimate:AssociationRelationship" id="id-frame-r1" source="id-frame-internet" target="id-java-dmz"/>
     <element xsi:type="archimate:AssociationRelationship" id="id-frame-r2" source="id-java-dmz" target="id-frame-lan"/>
-  <element xsi:type="archimate:TriggeringRelationship" id="id-rule-20261215142702-1-r" source="id-rule-20261215142702-1-s" target="id-rule-20261215142702-1-t"/><element xsi:type="archimate:TriggeringRelationship" id="id-rule-20261215142702-2-r" source="id-rule-20261215142702-2-s" target="id-rule-20261215142702-2-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-3-r" source="id-rule-20261215142702-3-s" target="id-rule-20261215142702-3-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-4-r" source="id-rule-20261215142702-4-s" target="id-rule-20261215142702-4-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-5-r" source="id-rule-20261215142702-5-s" target="id-rule-20261215142702-5-t"/><element xsi:type="archimate:AggregationRelationship" id="id-rule-20261215142702-9-r" source="id-rule-20261215142702-9-s" target="id-rule-20261215142702-9-t"/><element xsi:type="archimate:ServingRelationship" id="id-rule-20261215142702-10-r" source="id-rule-20261215142702-10-s" target="id-rule-20261215142702-10-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-11-r" source="id-rule-20261215142702-11-s" target="id-rule-20261215142702-11-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-12-r" source="id-rule-20261215142702-12-s" target="id-rule-20261215142702-12-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-13-r" source="id-rule-20261215142702-13-s" target="id-rule-20261215142702-13-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-14-r" source="id-rule-20261215142702-14-s" target="id-rule-20261215142702-14-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-15-r" source="id-rule-20261215142702-15-s" target="id-rule-20261215142702-15-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-16-r" source="id-rule-20261215142702-16-s" target="id-rule-20261215142702-16-t"/><element xsi:type="archimate:AssignmentRelationship" id="id-rule-20261215142702-17-r" source="id-rule-20261215142702-17-s" target="id-rule-20261215142702-17-t"/></folder>
+  <element xsi:type="archimate:TriggeringRelationship" id="id-rule-20261215142702-1-r" source="id-rule-20261215142702-1-s" target="id-rule-20261215142702-1-t"/><element xsi:type="archimate:TriggeringRelationship" id="id-rule-20261215142702-2-r" source="id-rule-20261215142702-2-s" target="id-rule-20261215142702-2-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-3-r" source="id-rule-20261215142702-3-s" target="id-rule-20261215142702-3-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-4-r" source="id-rule-20261215142702-4-s" target="id-rule-20261215142702-4-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-5-r" source="id-rule-20261215142702-5-s" target="id-rule-20261215142702-5-t"/><element xsi:type="archimate:AggregationRelationship" id="id-rule-20261215142702-9-r" source="id-rule-20261215142702-9-s" target="id-rule-20261215142702-9-t"/><element xsi:type="archimate:ServingRelationship" id="id-rule-20261215142702-10-r" source="id-rule-20261215142702-10-s" target="id-rule-20261215142702-10-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-11-r" source="id-rule-20261215142702-11-s" target="id-rule-20261215142702-11-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-12-r" source="id-rule-20261215142702-12-s" target="id-rule-20261215142702-12-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-13-r" source="id-rule-20261215142702-13-s" target="id-rule-20261215142702-13-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-14-r" source="id-rule-20261215142702-14-s" target="id-rule-20261215142702-14-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-15-r" source="id-rule-20261215142702-15-s" target="id-rule-20261215142702-15-t"/><element xsi:type="archimate:AssociationRelationship" id="id-rule-20261215142702-16-r" source="id-rule-20261215142702-16-s" target="id-rule-20261215142702-16-t"/><element xsi:type="archimate:AssignmentRelationship" id="id-rule-20261215142702-17-r" source="id-rule-20261215142702-17-s" target="id-rule-20261215142702-17-t"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-ts-1-r0" source="id-ts-1-land" target="id-ts-1-zone"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-ts-1-r1" source="id-ts-1-zone" target="id-ts-1-s"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-ts-1-r2" source="id-ts-1-p" target="id-ts-1-f"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-ts-1-r3" source="id-ts-1-p" target="id-ts-1-b"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-1-r4" source="id-ts-1-f" target="id-ts-1-s"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-ts-2-r0" source="id-ts-2-land" target="id-ts-2-zone"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-ts-2-r1" source="id-ts-2-zone" target="id-ts-2-s"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-ts-2-r2" source="id-ts-2-a" target="id-ts-2-f"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-ts-2-r3" source="id-ts-2-b" target="id-ts-2-f"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-ts-2-r4" source="id-ts-2-c" target="id-ts-2-f"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-2-r5" source="id-ts-2-f" target="id-ts-2-s"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-ts-3-r0" source="id-ts-3-land" target="id-ts-3-zone"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-ts-3-r1" source="id-ts-3-zone" target="id-ts-3-s"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-ts-3-r2" source="id-ts-3-p" target="id-ts-3-f"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-ts-3-r3" source="id-ts-3-p" target="id-ts-3-b"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-3-r4" source="id-ts-3-f" target="id-ts-3-s"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-ts-4-r0" source="id-ts-4-land" target="id-ts-4-zone"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-ts-4-r1" source="id-ts-4-zone" target="id-ts-4-s"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-ts-4-r2" source="id-ts-4-p" target="id-ts-4-f"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-ts-4-r3" source="id-ts-4-e" target="id-ts-4-f"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-4-r4" source="id-ts-4-f" target="id-ts-4-s"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-ts-5-r0" source="id-ts-5-land" target="id-ts-5-zone"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-ts-5-r1" source="id-ts-5-zone" target="id-ts-5-s"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-ts-5-r2" source="id-ts-5-p" target="id-ts-5-r"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-ts-5-r3" source="id-ts-5-f" target="id-ts-5-s"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-5-r4" source="id-ts-5-r" target="id-ts-5-s"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-ts-6-r0" source="id-ts-6-land" target="id-ts-6-zone"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-ts-6-r1" source="id-ts-6-zone" target="id-ts-6-s"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-ts-6-r2" source="id-ts-6-p" target="id-ts-6-r"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-6-r3" source="id-ts-6-r" target="id-ts-6-s"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-ts-7-r0" source="id-ts-7-land" target="id-ts-7-zone"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-ts-7-r1" source="id-ts-7-zone" target="id-ts-7-s"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="id-ts-7-r2" source="id-ts-7-p" target="id-ts-7-r"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-7-r3" source="id-ts-7-r" target="id-ts-7-s"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-ts-8-r0" source="id-ts-8-land" target="id-ts-8-zone"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-ts-8-r1" source="id-ts-8-zone" target="id-ts-8-s"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-ts-8-r2" source="id-ts-8-p" target="id-ts-8-r"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-ts-8-r3" source="id-ts-8-a" target="id-ts-8-p"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-8-r4" source="id-ts-8-r" target="id-ts-8-s"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-ts-9-r0" source="id-ts-9-land" target="id-ts-9-zone"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-ts-9-r1" source="id-ts-9-zone" target="id-ts-9-s"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-9-r2" source="id-ts-9-a" target="id-ts-9-s"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-9-r3" source="id-ts-9-b" target="id-ts-9-s"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-9-r4" source="id-ts-9-c" target="id-ts-9-s"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-ts-9-r5" source="id-ts-9-r" target="id-ts-9-s"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-ts-10-r0" source="id-ts-10-land" target="id-ts-10-zone"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-ts-10-r1" source="id-ts-10-zone" target="id-ts-10-s"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-ts-10-r2" source="id-ts-10-p" target="id-ts-10-f"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-ts-10-r3" source="id-ts-10-f" target="id-ts-10-s"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-1-r0" source="id-tp-1-s" target="id-tp-1-f"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-1-r1" source="id-tp-1-f" target="id-tp-1-t"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-tp-1-r2" source="id-tp-1-ca" target="id-tp-1-s"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-tp-1-r3" source="id-tp-1-ca" target="id-tp-1-t"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-2-r0" source="id-tp-2-s" target="id-tp-2-g"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-2-r1" source="id-tp-2-g" target="id-tp-2-t"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-tp-2-r2" source="id-tp-2-i" target="id-tp-2-g"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-3-r0" source="id-tp-3-s" target="id-tp-3-a"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-3-r1" source="id-tp-3-a" target="id-tp-3-b"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-3-r2" source="id-tp-3-b" target="id-tp-3-t"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-tp-3-r3" source="id-tp-3-m" target="id-tp-3-a"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-tp-3-r4" source="id-tp-3-m" target="id-tp-3-b"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-4-r0" source="id-tp-4-s" target="id-tp-4-g"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-4-r1" source="id-tp-4-g" target="id-tp-4-t"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-tp-4-r2" source="id-tp-4-x" target="id-tp-4-g"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-5-r0" source="id-tp-5-s" target="id-tp-5-c"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-5-r1" source="id-tp-5-c" target="id-tp-5-w"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-5-r2" source="id-tp-5-w" target="id-tp-5-g"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-5-r3" source="id-tp-5-g" target="id-tp-5-t"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-6-r0" source="id-tp-6-s" target="id-tp-6-f"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-6-r1" source="id-tp-6-f" target="id-tp-6-t"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-tp-6-r2" source="id-tp-6-r" target="id-tp-6-s"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-7-r0" source="id-tp-7-s" target="id-tp-7-f"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-7-r1" source="id-tp-7-f" target="id-tp-7-t"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-tp-7-r2" source="id-tp-7-s" target="id-tp-7-d"/>
+    <element xsi:type="archimate:AccessRelationship" id="id-tp-7-r3" source="id-tp-7-t" target="id-tp-7-d"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-8-r0" source="id-tp-8-s" target="id-tp-8-f"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-tp-8-r1" source="id-tp-8-f" target="id-tp-8-t"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-tp-8-r2" source="id-tp-8-v" target="id-tp-8-s"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-9-r0" source="id-tp-9-s" target="id-tp-9-e"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-tp-9-r1" source="id-tp-9-e" target="id-tp-9-t"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-tp-9-r2" source="id-tp-9-v" target="id-tp-9-s"/>
+    <element xsi:type="archimate:FlowRelationship" id="id-tp-10-r0" source="id-tp-10-s" target="id-tp-10-e"/>
+    <element xsi:type="archimate:AssociationRelationship" id="id-tp-10-r1" source="id-tp-10-e" target="id-tp-10-t"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-tp-10-r2" source="id-tp-10-ca" target="id-tp-10-e"/>
+  </folder>
   <folder name="Views" id="id-patterns-views" type="diagrams">
+    <folder name="Technology stacks" id="id-ts-folder">
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Relational database" id="id-ts-1-view">
+        <child xsi:type="archimate:DiagramObject" id="id-ts-1-d-land" archimateElement="id-ts-1-land">
+          <bounds x="36" y="36" width="646" height="275"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ts-1-c0" source="id-ts-1-d-land" target="id-ts-1-d-zone" archimateRelationship="id-ts-1-r0"/>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-1-d-zone" targetConnections="id-ts-1-c0" archimateElement="id-ts-1-zone">
+            <bounds x="24" y="36" width="598" height="215"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-1-c1" source="id-ts-1-d-zone" target="id-ts-1-d-s" archimateRelationship="id-ts-1-r1"/>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-1-d-p" archimateElement="id-ts-1-p">
+              <bounds x="24" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-1-c2" source="id-ts-1-d-p" target="id-ts-1-d-f" archimateRelationship="id-ts-1-r2"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-1-c3" source="id-ts-1-d-p" target="id-ts-1-d-b" archimateRelationship="id-ts-1-r3"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-1-d-b" targetConnections="id-ts-1-c3" archimateElement="id-ts-1-b">
+              <bounds x="24" y="136" width="150" height="55"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-1-d-f" targetConnections="id-ts-1-c2" archimateElement="id-ts-1-f">
+              <bounds x="224" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-1-c4" source="id-ts-1-d-f" target="id-ts-1-d-s" archimateRelationship="id-ts-1-r4"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-1-d-s" targetConnections="id-ts-1-c1 id-ts-1-c4" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-ts-1-s">
+              <bounds x="424" y="36" width="150" height="55"/>
+            </child>
+          </child>
+        </child>
+        <documentation>A relational database in its own micro-segmented zone of the data landing zone. A primary server takes the reads and writes, a standby server is kept in step and takes over when the primary fails. Only the applications allowed by the zone rules reach it.</documentation>
+        <property key="template" value="technology-stack"/>
+        <property key="elementType" value="data-object"/>
+        <property key="technology-stack" value="relational-database"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="NoSQL database" id="id-ts-2-view">
+        <child xsi:type="archimate:DiagramObject" id="id-ts-2-d-land" archimateElement="id-ts-2-land">
+          <bounds x="36" y="36" width="646" height="375"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ts-2-c0" source="id-ts-2-d-land" target="id-ts-2-d-zone" archimateRelationship="id-ts-2-r0"/>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-2-d-zone" targetConnections="id-ts-2-c0" archimateElement="id-ts-2-zone">
+            <bounds x="24" y="36" width="598" height="315"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-2-c1" source="id-ts-2-d-zone" target="id-ts-2-d-s" archimateRelationship="id-ts-2-r1"/>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-2-d-a" archimateElement="id-ts-2-a">
+              <bounds x="24" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-2-c2" source="id-ts-2-d-a" target="id-ts-2-d-f" archimateRelationship="id-ts-2-r2"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-2-d-b" archimateElement="id-ts-2-b">
+              <bounds x="24" y="136" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-2-c3" source="id-ts-2-d-b" target="id-ts-2-d-f" archimateRelationship="id-ts-2-r3"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-2-d-c" archimateElement="id-ts-2-c">
+              <bounds x="24" y="236" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-2-c4" source="id-ts-2-d-c" target="id-ts-2-d-f" archimateRelationship="id-ts-2-r4"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-2-d-f" targetConnections="id-ts-2-c2 id-ts-2-c3 id-ts-2-c4" archimateElement="id-ts-2-f">
+              <bounds x="224" y="136" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-2-c5" source="id-ts-2-d-f" target="id-ts-2-d-s" archimateRelationship="id-ts-2-r5"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-2-d-s" targetConnections="id-ts-2-c1 id-ts-2-c5" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-ts-2-s">
+              <bounds x="424" y="136" width="150" height="55"/>
+            </child>
+          </child>
+        </child>
+        <documentation>A document database in its own micro-segmented zone of the data landing zone. Three nodes hold the same data, so losing one does not stop it. For flexible documents and high volumes, not for transactions across many records.</documentation>
+        <property key="template" value="technology-stack"/>
+        <property key="elementType" value="data-object"/>
+        <property key="technology-stack" value="no-sql-database"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Redis" id="id-ts-3-view">
+        <child xsi:type="archimate:DiagramObject" id="id-ts-3-d-land" archimateElement="id-ts-3-land">
+          <bounds x="36" y="36" width="646" height="275"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ts-3-c0" source="id-ts-3-d-land" target="id-ts-3-d-zone" archimateRelationship="id-ts-3-r0"/>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-3-d-zone" targetConnections="id-ts-3-c0" archimateElement="id-ts-3-zone">
+            <bounds x="24" y="36" width="598" height="215"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-3-c1" source="id-ts-3-d-zone" target="id-ts-3-d-s" archimateRelationship="id-ts-3-r1"/>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-3-d-p" archimateElement="id-ts-3-p">
+              <bounds x="24" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-3-c2" source="id-ts-3-d-p" target="id-ts-3-d-f" archimateRelationship="id-ts-3-r2"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-3-c3" source="id-ts-3-d-p" target="id-ts-3-d-b" archimateRelationship="id-ts-3-r3"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-3-d-b" targetConnections="id-ts-3-c3" archimateElement="id-ts-3-b">
+              <bounds x="24" y="136" width="150" height="55"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-3-d-f" targetConnections="id-ts-3-c2" archimateElement="id-ts-3-f">
+              <bounds x="224" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-3-c4" source="id-ts-3-d-f" target="id-ts-3-d-s" archimateRelationship="id-ts-3-r4"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-3-d-s" targetConnections="id-ts-3-c1 id-ts-3-c4" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-ts-3-s">
+              <bounds x="424" y="36" width="150" height="55"/>
+            </child>
+          </child>
+        </child>
+        <documentation>A Redis cache in its own micro-segmented zone of the data landing zone: a primary and a replica, in memory. It holds copies and sessions that can be lost and rebuilt, never the only copy of a piece of data.</documentation>
+        <property key="template" value="technology-stack"/>
+        <property key="elementType" value="data-object"/>
+        <property key="technology-stack" value="redis"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Object storage" id="id-ts-4-view">
+        <child xsi:type="archimate:DiagramObject" id="id-ts-4-d-land" archimateElement="id-ts-4-land">
+          <bounds x="36" y="36" width="646" height="275"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ts-4-c0" source="id-ts-4-d-land" target="id-ts-4-d-zone" archimateRelationship="id-ts-4-r0"/>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-4-d-p" archimateElement="id-ts-4-p">
+            <bounds x="24" y="72" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-4-c2" source="id-ts-4-d-p" target="id-ts-4-d-f" archimateRelationship="id-ts-4-r2"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-4-d-zone" targetConnections="id-ts-4-c0" archimateElement="id-ts-4-zone">
+            <bounds x="224" y="36" width="398" height="215"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-4-c1" source="id-ts-4-d-zone" target="id-ts-4-d-s" archimateRelationship="id-ts-4-r1"/>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-4-d-e" archimateElement="id-ts-4-e">
+              <bounds x="24" y="136" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-4-c3" source="id-ts-4-d-e" target="id-ts-4-d-f" archimateRelationship="id-ts-4-r3"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-4-d-f" targetConnections="id-ts-4-c2 id-ts-4-c3" archimateElement="id-ts-4-f">
+              <bounds x="24" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-4-c4" source="id-ts-4-d-f" target="id-ts-4-d-s" archimateRelationship="id-ts-4-r4"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-4-d-s" targetConnections="id-ts-4-c1 id-ts-4-c4" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-ts-4-s">
+              <bounds x="224" y="36" width="150" height="55"/>
+            </child>
+          </child>
+        </child>
+        <documentation>Files and documents kept in a bucket, in their own micro-segmented zone of the data landing zone. The bucket is private, versioned, and encrypted with a key of its own.</documentation>
+        <property key="template" value="technology-stack"/>
+        <property key="elementType" value="data-object"/>
+        <property key="technology-stack" value="object-storage"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Java internal framework" id="id-ts-5-view">
+        <child xsi:type="archimate:DiagramObject" id="id-ts-5-d-land" archimateElement="id-ts-5-land">
+          <bounds x="36" y="36" width="646" height="275"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ts-5-c0" source="id-ts-5-d-land" target="id-ts-5-d-zone" archimateRelationship="id-ts-5-r0"/>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-5-d-p" archimateElement="id-ts-5-p">
+            <bounds x="24" y="72" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-5-c2" source="id-ts-5-d-p" target="id-ts-5-d-r" archimateRelationship="id-ts-5-r2"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-5-d-f" archimateElement="id-ts-5-f">
+            <bounds x="24" y="196" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-5-c3" source="id-ts-5-d-f" target="id-ts-5-d-s" archimateRelationship="id-ts-5-r3"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-5-d-zone" targetConnections="id-ts-5-c0" archimateElement="id-ts-5-zone">
+            <bounds x="224" y="36" width="398" height="115"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-5-c1" source="id-ts-5-d-zone" target="id-ts-5-d-s" archimateRelationship="id-ts-5-r1"/>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-5-d-r" targetConnections="id-ts-5-c2" archimateElement="id-ts-5-r">
+              <bounds x="24" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-5-c4" source="id-ts-5-d-r" target="id-ts-5-d-s" archimateRelationship="id-ts-5-r4"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-5-d-s" targetConnections="id-ts-5-c1 id-ts-5-c3 id-ts-5-c4" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-ts-5-s">
+              <bounds x="224" y="36" width="150" height="55"/>
+            </child>
+          </child>
+        </child>
+        <documentation>A Java application built on the internal framework, in containers, in its own micro-segmented zone of the application landing zone. The framework brings logging, security and configuration.</documentation>
+        <property key="template" value="technology-stack"/>
+        <property key="elementType" value="application-component"/>
+        <property key="technology-stack" value="java-internal-framework"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Python service" id="id-ts-6-view">
+        <child xsi:type="archimate:DiagramObject" id="id-ts-6-d-land" archimateElement="id-ts-6-land">
+          <bounds x="36" y="36" width="646" height="175"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ts-6-c0" source="id-ts-6-d-land" target="id-ts-6-d-zone" archimateRelationship="id-ts-6-r0"/>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-6-d-p" archimateElement="id-ts-6-p">
+            <bounds x="24" y="72" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-6-c2" source="id-ts-6-d-p" target="id-ts-6-d-r" archimateRelationship="id-ts-6-r2"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-6-d-zone" targetConnections="id-ts-6-c0" archimateElement="id-ts-6-zone">
+            <bounds x="224" y="36" width="398" height="115"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-6-c1" source="id-ts-6-d-zone" target="id-ts-6-d-s" archimateRelationship="id-ts-6-r1"/>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-6-d-r" targetConnections="id-ts-6-c2" archimateElement="id-ts-6-r">
+              <bounds x="24" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-6-c3" source="id-ts-6-d-r" target="id-ts-6-d-s" archimateRelationship="id-ts-6-r3"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-6-d-s" targetConnections="id-ts-6-c1 id-ts-6-c3" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-ts-6-s">
+              <bounds x="224" y="36" width="150" height="55"/>
+            </child>
+          </child>
+        </child>
+        <documentation>A Python service in containers, in its own micro-segmented zone of the application landing zone. Typically an API, a data task or a machine learning model.</documentation>
+        <property key="template" value="technology-stack"/>
+        <property key="elementType" value="application-component"/>
+        <property key="technology-stack" value="python-service"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Batch" id="id-ts-7-view">
+        <child xsi:type="archimate:DiagramObject" id="id-ts-7-d-land" archimateElement="id-ts-7-land">
+          <bounds x="36" y="36" width="646" height="175"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ts-7-c0" source="id-ts-7-d-land" target="id-ts-7-d-zone" archimateRelationship="id-ts-7-r0"/>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-7-d-p" archimateElement="id-ts-7-p">
+            <bounds x="24" y="72" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-7-c2" source="id-ts-7-d-p" target="id-ts-7-d-r" archimateRelationship="id-ts-7-r2"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-7-d-zone" targetConnections="id-ts-7-c0" archimateElement="id-ts-7-zone">
+            <bounds x="224" y="36" width="398" height="115"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-7-c1" source="id-ts-7-d-zone" target="id-ts-7-d-s" archimateRelationship="id-ts-7-r1"/>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-7-d-r" targetConnections="id-ts-7-c2" archimateElement="id-ts-7-r">
+              <bounds x="24" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-7-c3" source="id-ts-7-d-r" target="id-ts-7-d-s" archimateRelationship="id-ts-7-r3"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-7-d-s" targetConnections="id-ts-7-c1 id-ts-7-c3" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-ts-7-s">
+              <bounds x="224" y="36" width="150" height="55"/>
+            </child>
+          </child>
+        </child>
+        <documentation>A program that runs on a schedule, on its own server, in its own micro-segmented zone of the application landing zone. The shared scheduler starts it, watches it and raises an alert when it fails.</documentation>
+        <property key="template" value="technology-stack"/>
+        <property key="elementType" value="application-component"/>
+        <property key="technology-stack" value="batch"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="COTS" id="id-ts-8-view">
+        <child xsi:type="archimate:DiagramObject" id="id-ts-8-d-land" archimateElement="id-ts-8-land">
+          <bounds x="36" y="36" width="846" height="175"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ts-8-c0" source="id-ts-8-d-land" target="id-ts-8-d-zone" archimateRelationship="id-ts-8-r0"/>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-8-d-a" archimateElement="id-ts-8-a">
+            <bounds x="24" y="72" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-8-c3" source="id-ts-8-d-a" target="id-ts-8-d-p" archimateRelationship="id-ts-8-r3"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-8-d-zone" targetConnections="id-ts-8-c0" archimateElement="id-ts-8-zone">
+            <bounds x="224" y="36" width="598" height="115"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-8-c1" source="id-ts-8-d-zone" target="id-ts-8-d-s" archimateRelationship="id-ts-8-r1"/>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-8-d-p" targetConnections="id-ts-8-c3" archimateElement="id-ts-8-p">
+              <bounds x="24" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-8-c2" source="id-ts-8-d-p" target="id-ts-8-d-r" archimateRelationship="id-ts-8-r2"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-8-d-r" targetConnections="id-ts-8-c2" archimateElement="id-ts-8-r">
+              <bounds x="224" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-8-c4" source="id-ts-8-d-r" target="id-ts-8-d-s" archimateRelationship="id-ts-8-r4"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-8-d-s" targetConnections="id-ts-8-c1 id-ts-8-c4" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-ts-8-s">
+              <bounds x="424" y="36" width="150" height="55"/>
+            </child>
+          </child>
+        </child>
+        <documentation>A bought product (commercial off the shelf) installed on a dedicated server, in its own micro-segmented zone of the vendor products landing zone. Keeping it apart limits what a flaw in the product can reach; the vendor gets in only through the controlled support access.</documentation>
+        <property key="template" value="technology-stack"/>
+        <property key="elementType" value="application-component"/>
+        <property key="technology-stack" value="COTS"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Kafka" id="id-ts-9-view">
+        <child xsi:type="archimate:DiagramObject" id="id-ts-9-d-land" archimateElement="id-ts-9-land">
+          <bounds x="36" y="36" width="446" height="375"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ts-9-c0" source="id-ts-9-d-land" target="id-ts-9-d-zone" archimateRelationship="id-ts-9-r0"/>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-9-d-zone" targetConnections="id-ts-9-c0" archimateElement="id-ts-9-zone">
+            <bounds x="24" y="36" width="398" height="315"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-9-c1" source="id-ts-9-d-zone" target="id-ts-9-d-s" archimateRelationship="id-ts-9-r1"/>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-9-d-a" archimateElement="id-ts-9-a">
+              <bounds x="24" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-9-c2" source="id-ts-9-d-a" target="id-ts-9-d-s" archimateRelationship="id-ts-9-r2"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-9-d-b" archimateElement="id-ts-9-b">
+              <bounds x="24" y="136" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-9-c3" source="id-ts-9-d-b" target="id-ts-9-d-s" archimateRelationship="id-ts-9-r3"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-9-d-c" archimateElement="id-ts-9-c">
+              <bounds x="24" y="236" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-9-c4" source="id-ts-9-d-c" target="id-ts-9-d-s" archimateRelationship="id-ts-9-r4"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-9-d-r" archimateElement="id-ts-9-r">
+              <bounds x="224" y="236" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-9-c5" source="id-ts-9-d-r" target="id-ts-9-d-s" archimateRelationship="id-ts-9-r5"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-9-d-s" targetConnections="id-ts-9-c1 id-ts-9-c2 id-ts-9-c3 id-ts-9-c4 id-ts-9-c5" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-ts-9-s">
+              <bounds x="224" y="136" width="150" height="55"/>
+            </child>
+          </child>
+        </child>
+        <documentation>A Kafka cluster in its own micro-segmented zone of the integration landing zone: three brokers share the topics, and the schema registry checks the format of the events.</documentation>
+        <property key="template" value="technology-stack"/>
+        <property key="elementType" value="application-component"/>
+        <property key="technology-stack" value="kafka"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Single-page app" id="id-ts-10-view">
+        <child xsi:type="archimate:DiagramObject" id="id-ts-10-d-land" archimateElement="id-ts-10-land">
+          <bounds x="36" y="36" width="646" height="175"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-ts-10-c0" source="id-ts-10-d-land" target="id-ts-10-d-zone" archimateRelationship="id-ts-10-r0"/>
+          <child xsi:type="archimate:DiagramObject" id="id-ts-10-d-zone" targetConnections="id-ts-10-c0" archimateElement="id-ts-10-zone">
+            <bounds x="24" y="36" width="598" height="115"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-ts-10-c1" source="id-ts-10-d-zone" target="id-ts-10-d-s" archimateRelationship="id-ts-10-r1"/>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-10-d-p" archimateElement="id-ts-10-p">
+              <bounds x="24" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-10-c2" source="id-ts-10-d-p" target="id-ts-10-d-f" archimateRelationship="id-ts-10-r2"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-10-d-f" targetConnections="id-ts-10-c2" archimateElement="id-ts-10-f">
+              <bounds x="224" y="36" width="150" height="55"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-ts-10-c3" source="id-ts-10-d-f" target="id-ts-10-d-s" archimateRelationship="id-ts-10-r3"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-ts-10-d-s" targetConnections="id-ts-10-c1 id-ts-10-c3" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-ts-10-s">
+              <bounds x="424" y="36" width="150" height="55"/>
+            </child>
+          </child>
+        </child>
+        <documentation>A browser application, in its own micro-segmented zone of the edge landing zone. A web server gives the static files to the browser, where the application runs; it holds no secret and no data.</documentation>
+        <property key="template" value="technology-stack"/>
+        <property key="elementType" value="application-component"/>
+        <property key="technology-stack" value="single-page-app"/>
+      </element>
+      <property key="template" value="technology-stack"/>
+    </folder>
+    <folder name="Technical patterns" id="id-tp-folder">
+      <element xsi:type="archimate:ArchimateDiagramModel" name="HTTPS with mutual authentication" id="id-tp-1-view">
+        <child xsi:type="archimate:DiagramObject" id="id-tp-1-d-s" targetConnections="id-tp-1-c2" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-tp-1-s">
+          <bounds x="36" y="72" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-1-c0" source="id-tp-1-d-s" target="id-tp-1-d-f" archimateRelationship="id-tp-1-r0"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-1-d-tz" archimateElement="id-tp-1-tz">
+          <bounds x="236" y="36" width="398" height="115"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-1-d-f" targetConnections="id-tp-1-c0" archimateElement="id-tp-1-f">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-1-c1" source="id-tp-1-d-f" target="id-tp-1-d-t" archimateRelationship="id-tp-1-r1"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-1-d-t" targetConnections="id-tp-1-c1 id-tp-1-c3" fillColor="#C62828" fontColor="#FFFFFF" archimateElement="id-tp-1-t">
+            <bounds x="224" y="36" width="150" height="55"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-1-d-ca" archimateElement="id-tp-1-ca">
+          <bounds x="36" y="196" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-1-c2" source="id-tp-1-d-ca" target="id-tp-1-d-s" archimateRelationship="id-tp-1-r2"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-1-c3" source="id-tp-1-d-ca" target="id-tp-1-d-t" archimateRelationship="id-tp-1-r3"/>
+        </child>
+        <documentation>A direct HTTPS call where each side proves who it is with a certificate (HTTPS/MA, also called mutual TLS). The firewall of the target zone lets in only this source; the internal certificate authority issues and renews both certificates.</documentation>
+        <property key="template" value="technical-pattern"/>
+        <property key="Protocol" value="HTTPS/MA, mTLS"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="API gateway at the zone edge" id="id-tp-2-view">
+        <child xsi:type="archimate:DiagramObject" id="id-tp-2-d-s" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-tp-2-s">
+          <bounds x="36" y="72" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-2-c0" source="id-tp-2-d-s" target="id-tp-2-d-g" archimateRelationship="id-tp-2-r0"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-2-d-tz" archimateElement="id-tp-2-tz">
+          <bounds x="236" y="36" width="398" height="115"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-2-d-g" targetConnections="id-tp-2-c0 id-tp-2-c2" archimateElement="id-tp-2-g">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-2-c1" source="id-tp-2-d-g" target="id-tp-2-d-t" archimateRelationship="id-tp-2-r1"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-2-d-t" targetConnections="id-tp-2-c1" fillColor="#C62828" fontColor="#FFFFFF" archimateElement="id-tp-2-t">
+            <bounds x="224" y="36" width="150" height="55"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-2-d-i" archimateElement="id-tp-2-i">
+          <bounds x="36" y="196" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-2-c2" source="id-tp-2-d-i" target="id-tp-2-d-g" archimateRelationship="id-tp-2-r2"/>
+        </child>
+        <documentation>A REST call that enters the target micro-segmented zone through an API gateway at its edge. The gateway checks the token against the identity provider, limits the rate and logs the call, so the target is never reached directly.</documentation>
+        <property key="template" value="technical-pattern"/>
+        <property key="Protocol" value="REST"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="gRPC over service mesh" id="id-tp-3-view">
+        <child xsi:type="archimate:DiagramObject" id="id-tp-3-d-sz" archimateElement="id-tp-3-sz">
+          <bounds x="36" y="36" width="398" height="115"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-3-d-s" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-tp-3-s">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-3-c0" source="id-tp-3-d-s" target="id-tp-3-d-a" archimateRelationship="id-tp-3-r0"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-3-d-a" targetConnections="id-tp-3-c0 id-tp-3-c3" archimateElement="id-tp-3-a">
+            <bounds x="224" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-3-c1" source="id-tp-3-d-a" target="id-tp-3-d-b" archimateRelationship="id-tp-3-r1"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-3-d-tz" archimateElement="id-tp-3-tz">
+          <bounds x="484" y="36" width="398" height="115"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-3-d-b" targetConnections="id-tp-3-c1 id-tp-3-c4" archimateElement="id-tp-3-b">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-3-c2" source="id-tp-3-d-b" target="id-tp-3-d-t" archimateRelationship="id-tp-3-r2"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-3-d-t" targetConnections="id-tp-3-c2" fillColor="#C62828" fontColor="#FFFFFF" archimateElement="id-tp-3-t">
+            <bounds x="224" y="36" width="150" height="55"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-3-d-m" archimateElement="id-tp-3-m">
+          <bounds x="36" y="196" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-3-c3" source="id-tp-3-d-m" target="id-tp-3-d-a" archimateRelationship="id-tp-3-r3"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-3-c4" source="id-tp-3-d-m" target="id-tp-3-d-b" archimateRelationship="id-tp-3-r4"/>
+        </child>
+        <documentation>A gRPC call between two services of the same mesh. A sidecar proxy next to each service encrypts, retries and measures the calls, without code in the services; the control plane gives the proxies their rules and certificates.</documentation>
+        <property key="template" value="technical-pattern"/>
+        <property key="Protocol" value="gRPC"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Managed file transfer" id="id-tp-4-view">
+        <child xsi:type="archimate:DiagramObject" id="id-tp-4-d-s" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-tp-4-s">
+          <bounds x="36" y="72" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-4-c0" source="id-tp-4-d-s" target="id-tp-4-d-g" archimateRelationship="id-tp-4-r0"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-4-d-l" archimateElement="id-tp-4-l">
+          <bounds x="236" y="36" width="198" height="215"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-4-d-g" targetConnections="id-tp-4-c0 id-tp-4-c2" archimateElement="id-tp-4-g">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-4-c1" source="id-tp-4-d-g" target="id-tp-4-d-t" archimateRelationship="id-tp-4-r1"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-4-d-x" archimateElement="id-tp-4-x">
+            <bounds x="24" y="136" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-4-c2" source="id-tp-4-d-x" target="id-tp-4-d-g" archimateRelationship="id-tp-4-r2"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-4-d-t" targetConnections="id-tp-4-c1" fillColor="#C62828" fontColor="#FFFFFF" archimateElement="id-tp-4-t">
+          <bounds x="484" y="72" width="150" height="55"/>
+        </child>
+        <documentation>Files sent over SFTP through the shared gateway, never straight from one application to the other. The gateway keeps a trace of each file, has it scanned for viruses, then delivers it to the target.</documentation>
+        <property key="template" value="technical-pattern"/>
+        <property key="Protocol" value="SFTP"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Browser to back end" id="id-tp-5-view">
+        <child xsi:type="archimate:DiagramObject" id="id-tp-5-d-s" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-tp-5-s">
+          <bounds x="36" y="72" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-5-c0" source="id-tp-5-d-s" target="id-tp-5-d-c" archimateRelationship="id-tp-5-r0"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-5-d-l" archimateElement="id-tp-5-l">
+          <bounds x="236" y="36" width="398" height="115"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-5-d-c" targetConnections="id-tp-5-c0" archimateElement="id-tp-5-c">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-5-c1" source="id-tp-5-d-c" target="id-tp-5-d-w" archimateRelationship="id-tp-5-r1"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-5-d-w" targetConnections="id-tp-5-c1" archimateElement="id-tp-5-w">
+            <bounds x="224" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-5-c2" source="id-tp-5-d-w" target="id-tp-5-d-g" archimateRelationship="id-tp-5-r2"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-5-d-tz" archimateElement="id-tp-5-tz">
+          <bounds x="684" y="36" width="398" height="115"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-5-d-g" targetConnections="id-tp-5-c2" archimateElement="id-tp-5-g">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-5-c3" source="id-tp-5-d-g" target="id-tp-5-d-t" archimateRelationship="id-tp-5-r3"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-5-d-t" targetConnections="id-tp-5-c3" fillColor="#C62828" fontColor="#FFFFFF" archimateElement="id-tp-5-t">
+            <bounds x="224" y="36" width="150" height="55"/>
+          </child>
+        </child>
+        <documentation>A browser application calling its back end from the Internet. The CDN absorbs the traffic, the WAF blocks attacks, and the API gateway at the edge of the back end zone checks the user session before letting the call in.</documentation>
+        <property key="template" value="technical-pattern"/>
+        <property key="source.technology-stack" value="single-page-app"/>
+        <property key="Protocol" value="HTTPS"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Publish to Kafka" id="id-tp-6-view">
+        <child xsi:type="archimate:DiagramObject" id="id-tp-6-d-s" targetConnections="id-tp-6-c2" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-tp-6-s">
+          <bounds x="36" y="72" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-6-c0" source="id-tp-6-d-s" target="id-tp-6-d-f" archimateRelationship="id-tp-6-r0"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-6-d-tz" archimateElement="id-tp-6-tz">
+          <bounds x="236" y="36" width="398" height="215"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-6-d-f" targetConnections="id-tp-6-c0" archimateElement="id-tp-6-f">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-6-c1" source="id-tp-6-d-f" target="id-tp-6-d-t" archimateRelationship="id-tp-6-r1"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-6-d-t" targetConnections="id-tp-6-c1" fillColor="#C62828" fontColor="#FFFFFF" archimateElement="id-tp-6-t">
+            <bounds x="224" y="36" width="150" height="55"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-6-d-r" archimateElement="id-tp-6-r">
+            <bounds x="24" y="136" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-6-c2" source="id-tp-6-d-r" target="id-tp-6-d-s" archimateRelationship="id-tp-6-r2"/>
+          </child>
+        </child>
+        <documentation>An application publishing events to Kafka. The firewall of the Kafka zone lets in only the known producers, and the schema registry refuses an event that does not follow the agreed format.</documentation>
+        <property key="template" value="technical-pattern"/>
+        <property key="target.technology-stack" value="kafka"/>
+        <property key="Protocol" value="Kafka"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Consume from Kafka" id="id-tp-7-view">
+        <child xsi:type="archimate:DiagramObject" id="id-tp-7-d-sz" archimateElement="id-tp-7-sz">
+          <bounds x="36" y="36" width="398" height="215"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-7-d-s" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-tp-7-s">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-7-c0" source="id-tp-7-d-s" target="id-tp-7-d-f" archimateRelationship="id-tp-7-r0"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-7-c2" source="id-tp-7-d-s" target="id-tp-7-d-d" archimateRelationship="id-tp-7-r2"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-7-d-f" targetConnections="id-tp-7-c0" archimateElement="id-tp-7-f">
+            <bounds x="224" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-7-c1" source="id-tp-7-d-f" target="id-tp-7-d-t" archimateRelationship="id-tp-7-r1"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-7-d-d" targetConnections="id-tp-7-c2 id-tp-7-c3" archimateElement="id-tp-7-d">
+            <bounds x="24" y="136" width="150" height="55"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-7-d-t" targetConnections="id-tp-7-c1" fillColor="#C62828" fontColor="#FFFFFF" archimateElement="id-tp-7-t">
+          <bounds x="484" y="72" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-7-c3" source="id-tp-7-d-t" target="id-tp-7-d-d" archimateRelationship="id-tp-7-r3"/>
+        </child>
+        <documentation>An application reading events from Kafka (the source) at its own pace. The events cross the firewall of the Kafka zone; one that cannot be processed goes to a dead letter topic, to be looked at and replayed.</documentation>
+        <property key="template" value="technical-pattern"/>
+        <property key="source.technology-stack" value="kafka"/>
+        <property key="Protocol" value="Kafka"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Relational database access" id="id-tp-8-view">
+        <child xsi:type="archimate:DiagramObject" id="id-tp-8-d-s" targetConnections="id-tp-8-c2" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-tp-8-s">
+          <bounds x="36" y="72" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-8-c0" source="id-tp-8-d-s" target="id-tp-8-d-f" archimateRelationship="id-tp-8-r0"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-8-d-tz" archimateElement="id-tp-8-tz">
+          <bounds x="236" y="36" width="398" height="115"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-8-d-f" targetConnections="id-tp-8-c0" archimateElement="id-tp-8-f">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-8-c1" source="id-tp-8-d-f" target="id-tp-8-d-t" archimateRelationship="id-tp-8-r1"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-8-d-t" targetConnections="id-tp-8-c1" fillColor="#C62828" fontColor="#FFFFFF" archimateElement="id-tp-8-t">
+            <bounds x="224" y="36" width="150" height="55"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-8-d-v" archimateElement="id-tp-8-v">
+          <bounds x="36" y="196" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-8-c2" source="id-tp-8-d-v" target="id-tp-8-d-s" archimateRelationship="id-tp-8-r2"/>
+        </child>
+        <documentation>An application reading and writing a relational database over JDBC, encrypted. The database firewall at the edge of the zone lets in only this application; its password comes from the secrets vault and changes by itself.</documentation>
+        <property key="template" value="technical-pattern"/>
+        <property key="target.technology-stack" value="relational-database"/>
+        <property key="Protocol" value="JDBC"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="NoSQL database access" id="id-tp-9-view">
+        <child xsi:type="archimate:DiagramObject" id="id-tp-9-d-sz" archimateElement="id-tp-9-sz">
+          <bounds x="36" y="36" width="398" height="115"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-9-d-s" targetConnections="id-tp-9-c2" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-tp-9-s">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-9-c0" source="id-tp-9-d-s" target="id-tp-9-d-e" archimateRelationship="id-tp-9-r0"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-9-d-e" targetConnections="id-tp-9-c0" archimateElement="id-tp-9-e">
+            <bounds x="224" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-9-c1" source="id-tp-9-d-e" target="id-tp-9-d-t" archimateRelationship="id-tp-9-r1"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-9-d-t" targetConnections="id-tp-9-c1" fillColor="#C62828" fontColor="#FFFFFF" archimateElement="id-tp-9-t">
+          <bounds x="484" y="72" width="150" height="55"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-9-d-v" archimateElement="id-tp-9-v">
+          <bounds x="36" y="196" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-9-c2" source="id-tp-9-d-v" target="id-tp-9-d-s" archimateRelationship="id-tp-9-r2"/>
+        </child>
+        <documentation>An application reading and writing a NoSQL database through a private endpoint in its own zone: the traffic stays on the internal network. Its credentials come from the secrets vault.</documentation>
+        <property key="template" value="technical-pattern"/>
+        <property key="target.technology-stack" value="no-sql-database"/>
+      </element>
+      <element xsi:type="archimate:ArchimateDiagramModel" name="Redis cache access" id="id-tp-10-view">
+        <child xsi:type="archimate:DiagramObject" id="id-tp-10-d-sz" archimateElement="id-tp-10-sz">
+          <bounds x="36" y="36" width="398" height="115"/>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-10-d-s" fillColor="#1B5E20" fontColor="#FFFFFF" archimateElement="id-tp-10-s">
+            <bounds x="24" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-10-c0" source="id-tp-10-d-s" target="id-tp-10-d-e" archimateRelationship="id-tp-10-r0"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-tp-10-d-e" targetConnections="id-tp-10-c0 id-tp-10-c2" archimateElement="id-tp-10-e">
+            <bounds x="224" y="36" width="150" height="55"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-tp-10-c1" source="id-tp-10-d-e" target="id-tp-10-d-t" archimateRelationship="id-tp-10-r1"/>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-10-d-t" targetConnections="id-tp-10-c1" fillColor="#C62828" fontColor="#FFFFFF" archimateElement="id-tp-10-t">
+          <bounds x="484" y="72" width="150" height="55"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-tp-10-d-ca" archimateElement="id-tp-10-ca">
+          <bounds x="36" y="196" width="150" height="55"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-tp-10-c2" source="id-tp-10-d-ca" target="id-tp-10-d-e" archimateRelationship="id-tp-10-r2"/>
+        </child>
+        <documentation>An application using a Redis cache: it looks in the cache first, and on a miss reads the real source and fills the cache with an expiry time. It goes through a private endpoint, over TLS, and keeps working, slower, when the cache is down.</documentation>
+        <property key="template" value="technical-pattern"/>
+        <property key="target.technology-stack" value="redis"/>
+      </element>
+      <property key="template" value="technical-pattern"/>
+    </folder>
     <folder name="Application patterns" id="id-ap-folder">
       <element xsi:type="archimate:ArchimateDiagramModel" name="Records retention" id="id-ap-1-view">
         <property key="template" value="application-pattern"/>

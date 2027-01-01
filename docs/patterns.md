@@ -625,6 +625,39 @@ view properties: template = technology-stack, elementType = application-componen
 ]
 ```
 
+### The sample stacks and patterns
+
+The sample patterns model has ten technology stacks (Views > Technology stacks) and ten technical
+patterns (Views > Technical patterns). They are made-up examples to adapt.
+
+Each stack draws `{source}` in a micro-segmented zone of its own, `{source} zone`, inside a landing
+zone. What is shared (container platform, scheduler...) is in the landing zone, next to the zones.
+
+| `technology-stack` | Fits | Landing zone |
+|---|---|---|
+| `relational-database`, `no-sql-database`, `redis`, `object-storage` | data object | Data |
+| `java-internal-framework`, `python-service`, `batch` | application component | Application |
+| `COTS` | application component | Vendor products |
+| `kafka` | application component | Integration |
+| `single-page-app` | application component | Edge |
+
+| Technical pattern | Fits a relationship with |
+|---|---|
+| HTTPS with mutual authentication | `Protocol` = `HTTPS/MA` or `mTLS` |
+| API gateway at the zone edge | `Protocol` = `REST` |
+| gRPC over service mesh | `Protocol` = `gRPC` |
+| Managed file transfer | `Protocol` = `SFTP` |
+| Browser to back end | `Protocol` = `HTTPS`, from a `single-page-app` |
+| Publish to Kafka | `Protocol` = `Kafka`, to `kafka` |
+| Consume from Kafka | `Protocol` = `Kafka`, from `kafka` |
+| Relational database access | `Protocol` = `JDBC`, to a `relational-database` |
+| NoSQL database access | a `no-sql-database` as target |
+| Redis cache access | `redis` as target |
+
+The first seven are between two application components, the last three from an application
+component to a data object. Patterns draw in the same `{source} zone` and `{target} zone` as the
+stacks: run Prettify diagram after Generate to merge them into one figure each.
+
 ### When the technical view is generated
 
 A generate rule with `"applyTechnologyStacks": true` (the sample
