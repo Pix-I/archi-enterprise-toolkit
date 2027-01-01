@@ -1,8 +1,9 @@
-# Find my application
+# Application referential
 
-Advanced search (menu bar) > **Find my application...** finds an application by what it does.
-You type a need, such as *keep customer contracts and sign them online*, and it lists the
-applications whose name and definition are closest in meaning. It uses the matching of
+Advanced search (menu bar) > **Application referential...** finds an application by its name
+or by what it does. Type a name, even a part of it, such as *CRM* or *Cust*, or a need, such as
+*keep customer contracts and sign them online*: it lists the applications with that name, then
+those whose name and definition are closest in meaning. For the meaning, it uses the matching of
 [Suggest application patterns](pattern-suggestions.md#how-it-matches): stemming, the synonym
 and stop-word lists, TF-IDF and cosine similarity. Nothing in the model is changed.
 
@@ -60,7 +61,8 @@ works as it is.
   values above are the defaults);
 * `separator`: `","`, `";"`, `"tab"`, or `"auto"` (the most frequent of them in the first
   line);
-* `suggestions`: how many applications are listed; `minScore`: the lowest score listed (0 to 1).
+* `suggestions`: how many applications are listed; `minScore`: the lowest score by meaning
+  listed (0 to 1), which applications found by name don't need.
 
 The build stops when the name column, or both description columns, are missing. It warns, and
 leaves the row out, when a row has no name or repeats a name (case and extra spaces ignored).
@@ -79,14 +81,23 @@ used. The window's status line says which one it shows.
 
 ## The window
 
-* **What should the application do?**: the applications are ranked as you type, best first, with
-  a **score** from 0 to 1, the **matched terms** (as in Suggest application patterns:
+* **Type an application's name, or describe what it should do**: the applications are listed as
+  you type. First come those whose name, short name or id is what you typed, then those starting
+  with it, then those containing it (case, accents and punctuation ignored; part of an id counts
+  once it has a digit). **Matched terms** then says *name*, *short name* or *id*.
+* After them, the applications are ranked by meaning, best first, with
+  a **score** from 0 to 1, the matched terms (as in Suggest application patterns:
   `archive (archiving ~ retention)`), and **In the model** when the open model has an
   application component of that name. When nothing is typed, every application is listed by
   name. The status line names the words no application has.
 * The list shows each application's name, short name, category and status. The pane on the
-  right shows the selected one's id, descriptions, other columns, Backstage reference, and how
-  the score was made.
+  right shows the selected one as a card, in Archi's light or dark colours:
+  * its name, short name and id, and its category, status and whether it is in the model as
+    chips. The status is green when live, amber when planned or being phased out (e.g.
+    *Decommissioning*), and grey when retired or anything else;
+  * its descriptions, then **Details**: its Backstage reference and other columns, with web
+    addresses as links;
+  * **Why it matches**: the score, and each matched term's part of it, as bars.
 * **Look up in Backstage** (or double-click): see [below](#look-up-in-backstage).
 * **Linked patterns...**: the patterns linked to the application (see
   [Linked patterns](#linked-patterns)).
@@ -151,7 +162,7 @@ patterns...** lists the patterns and stacks linked to it, by name (case and extr
 ignored). When the CSV has the application, by `appName` or `shortAppName`, both names count, so
 `{CRM}` and `{Customer Relationship Management}` are both linked to it. For each one the window shows its kind, its source's type, its targets, a preview and
 its documentation. When nothing is linked, it says which applications have linked patterns.
-Find my application's **Linked patterns...** opens the same window for the selected
+Application referential's **Linked patterns...** opens the same window for the selected
 application.
 
 **Apply pattern** (or double-click) draws the selected one on the view that was active when the
@@ -162,12 +173,12 @@ window opened, with the application as `{source}`:
   the application already has a relationship to is filled in. Type a name that isn't there to
   create the element;
 * a technology stack is drawn around the application;
-* the application is the right-clicked component. From Find my application, it is the model's
+* the application is the right-clicked component. From Application referential, it is the model's
   application component named as its `appName`, else its `shortAppName`, or a new one when
   there is none;
 * the pattern's other elements and relationships are the model's own when they exist, otherwise
   they are created, as in Apply template. It is one Edit > Undo step, and a message lists what
   was created.
 
-Both features can be switched off in Preferences > Features (Find my application, Linked
+Both features can be switched off in Preferences > Features (Application referential, Linked
 patterns).

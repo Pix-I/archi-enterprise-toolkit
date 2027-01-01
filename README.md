@@ -787,12 +787,12 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   names the columns and sets the separator (`,`, `;`, tab or auto), how many applications are listed and the lowest
   score. The build stops without a name or definition column, and warns about rows with no name or a repeated name.
   See `find-my-application.md`.
-* Find my application (model): Archi Toolbox (menu bar) > Find my application... ranks the CSV's applications by how
-  close their name and definition are in meaning to what you type, as you type. It uses the matching of Suggest
+* Application referential (model): Archi Toolbox (menu bar) > Application referential... finds the CSV's applications by
+  name, or by how close their name and definition are in meaning to what you type, as you type. It uses the matching of Suggest
   application patterns (stemming, synonym and stop-word lists, TF-IDF), with a score from 0 to 1, the matched terms,
   and whether the model has the application. The selected one shows its definition and other columns. See
   `find-my-application.md`.
-* Look up in Backstage (connectors): in Find my application, Look up in Backstage calls the Backstage of the
+* Look up in Backstage (connectors): in Application referential, Look up in Backstage calls the Backstage of the
   repository connector for the selected application and shows its answer: the address called, the HTTP status, the
   entities found (name, title, kind, type, lifecycle, owner, system; description, tags, APIs and page of the selected
   one) and the raw JSON. Open in Backstage opens its page, and Import into model brings it into the active view's
@@ -802,7 +802,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   is read by that reference. Read only. See `find-my-application.md`.
 * Linked patterns (model): a technical pattern or technology stack whose source is named `{CRM}` (an appName or
   shortAppName of the applications CSV, e.g. `{appl-oppo}`) is linked to the application component CRM, and is still the source everywhere.
-  Right-click an application component > Linked patterns... (also from Find my application) lists the patterns and
+  Right-click an application component > Linked patterns... (also from Application referential) lists the patterns and
   stacks linked to it, with a preview and documentation. Apply pattern draws the selected one on the active view with
   the application as `{source}`. It first asks for each target, offering the elements the application is already
   related to and creating the ones you type. One undo step. See `find-my-application.md`.
@@ -817,7 +817,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Applications CSV columns and sync (model): the applications CSV now has the columns `shortAppName`, `appName`,
   `appId`, `category`, `status`, `shortDescription` and `fullDescription` (only `appName` and one description are
   needed; `columns` in `config/model/applications/find-my-application.json` maps them, replacing `nameColumn` and
-  `definitionColumn`). Find my application matches the names and both descriptions, and lists the short name,
+  `definitionColumn`). Application referential matches the names and both descriptions, and lists the short name,
   category and status. Look up in Backstage has `{shortName}` and `{id}` placeholders, and Linked patterns counts
   both names. The build writes the applications as `applications.xml` into `target/patterns-release/`, next to
   `rules.json`. Published on the patterns repository's release branch, Sync patterns brings it to every Archi with
@@ -843,7 +843,7 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   them as they are) and warns about a file found at both places
 * Menus by purpose: the plugin has four menus in the menu bar. "Rules & patterns" has Sync patterns, validation,
   patterns, pattern requests and the patterns project (it replaces the Archi Pattern Toolbox menu). "Advanced search"
-  has Find my application, Find my properties, Search repository and Backstage catalog. "Archi Toolbox" manages the
+  has Application referential, Find my properties, Search repository and Backstage catalog. "Archi Toolbox" manages the
   model: import, clean up, update, documentation (with Useful links) and Help! My project won't load. "Archi Toolbox
   vX.Y.Z" has the version, Preferences and Auto-update. Entries that were only on right-click (Validate, Remove unused
   elements, Import into other model...) act on the current selection; the right-click menus are kept
@@ -940,3 +940,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
 * Application patterns by access channel (model): an application pattern with an `access-channel` is only suggested, and
   applied by Generate, for services of one of its channels; a service or pattern without one fits all. See
   `docs/pattern-suggestions.md`
+* Application names partly typed (model): Application referential lists the applications whose name, short name or id is,
+  starts with or contains what you type before those close to it in meaning. See `docs/find-my-application.md`
+* Application card (model): Application referential shows the selected application as a card: its names, its category,
+  status and presence in the model as coloured chips, its descriptions and other columns, and why it matches as bars. See
+  `docs/find-my-application.md`

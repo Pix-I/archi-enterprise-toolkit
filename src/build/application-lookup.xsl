@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Turns config/connectors/application-lookup.json ($config, a URL) into application-lookup.xml,
-  which Find my application > Look up in Backstage reads at runtime:
+  which Application referential > Look up in Backstage reads at runtime:
 
     <applicationLookup path="api/catalog/entities/by-query?filter=kind={kind},spec.type={componentType},metadata.name={name}"
           kind="component" componentType="service"/>

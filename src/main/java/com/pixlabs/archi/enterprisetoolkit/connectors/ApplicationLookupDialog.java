@@ -29,7 +29,7 @@ import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Entity;
 import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Ref;
 
 /**
- * What Backstage says about an application (Find my application > Look up in Backstage): the
+ * What Backstage says about an application (Application referential > Look up in Backstage): the
  * address called, the HTTP status, the entities found (name, title, type, lifecycle, owner,
  * system, and the selected one's description, tags, APIs and page), and the raw answer. Open in
  * Backstage opens the selected entity's page; Import into model brings it into the active

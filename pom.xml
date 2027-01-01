@@ -37,7 +37,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.189.0</version>
+  <version>1.190.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -65,7 +65,7 @@
     <find.my.properties.file>${config.dir}/model/properties/find-my-properties.json</find.my.properties.file>
     <!-- Clean technical properties: the properties the technical setup leaves, removed by Archi Toolbox > Clean technical properties -->
     <clean.technical.properties.file>${config.dir}/model/properties/clean-technical-properties.json</clean.technical.properties.file>
-    <!-- Find my application: its settings, and the CSV of applications (name, definition...) built into the plugin.
+    <!-- Application referential: its settings, and the CSV of applications (name, definition...) built into the plugin.
          Build with -Dapplications.file=<a CSV> to use another one. -->
     <find.my.application.file>${config.dir}/model/applications/find-my-application.json</find.my.application.file>
     <applications.file>${config.dir}/model/applications/applications.csv</applications.file>
@@ -79,7 +79,7 @@
     <!-- Publish HTML pages: its steps' texts and repositories (also published with the patterns) -->
     <releases.file>${config.dir}/connectors/releases.json</releases.file>
     <html.publication.file>${config.dir}/connectors/html-publication.json</html.publication.file>
-    <!-- Find my application > Look up in Backstage: the path called and the component type -->
+    <!-- Application referential > Look up in Backstage: the path called and the component type -->
     <application.lookup.file>${config.dir}/connectors/application-lookup.json</application.lookup.file>
     <!-- Where the build writes the patterns to publish on the patterns repository's release branch
          (patterns.xml, patterns.archimate, rules.json, release.json, applications.xml, html-publication.xml): set it to that folder of a
@@ -528,7 +528,7 @@
             </configuration>
           </execution>
           <!-- Reads the applications CSV (config/model/applications/applications.csv, or -Dapplications.file) with
-               config/model/applications/find-my-application.json into applications.xml, in the jar (Find my application) and in
+               config/model/applications/find-my-application.json into applications.xml, in the jar (Application referential) and in
                the patterns release folder next to rules.json (Sync patterns brings it to every Archi). Before the
                patterns: their sources named {<application>} are checked against it -->
           <execution>
@@ -768,7 +768,7 @@
             </configuration>
           </execution>
           <!-- Expands config/connectors/application-lookup.json into application-lookup.xml in the jar
-               (Find my application > Look up in Backstage) -->
+               (Application referential > Look up in Backstage) -->
           <execution>
             <id>application-lookup</id>
             <phase>process-resources</phase>

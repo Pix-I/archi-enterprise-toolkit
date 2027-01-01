@@ -43,7 +43,7 @@ final class LinkedPatternsDialog extends Dialog {
     private static final int APPLY = IDialogConstants.CLIENT_ID + 1;
 
     private final String application;
-    /** The application component in the model, or null (Find my application: an application of the CSV only). */
+    /** The application component in the model, or null (Application referential: an application of the CSV only). */
     private final IArchimateElement element;
     private final List<LinkedPatterns.Linked> linked;
     private final IArchimateDiagramModel view;

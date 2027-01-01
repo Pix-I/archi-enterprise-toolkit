@@ -25,7 +25,7 @@ import com.pixlabs.archi.enterprisetoolkit.Xml;
  * repository's release branch (Sync patterns), kept in the plugin's folder of Archi's settings
  * (the workspace's .metadata/.plugins/&lt;bundle&gt;/patterns), and else those built into the
  * plugin. The downloaded set is used whole: a file it lacks is missing, not taken from the jar,
- * except applications.xml (Find my application) and html-publication.xml (Publish HTML pages),
+ * except applications.xml (Application referential) and html-publication.xml (Publish HTML pages),
  * which releases made before 1.163.0 and 1.172.0 lack: the plugin's own is used then.
  */
 public final class PatternFiles {
@@ -33,7 +33,7 @@ public final class PatternFiles {
     /** The files of a release: what the build writes into target/patterns-release. */
     public static final List<String> FILES = List.of("patterns.xml", "patterns.archimate", "rules.json", "release.json", "applications.xml",
             "html-publication.xml");
-    /** The applications of Find my application (built from the applications CSV): synced with the patterns. */
+    /** The applications of Application referential (built from the applications CSV): synced with the patterns. */
     public static final String APPLICATIONS = "applications.xml";
     /** The settings of Publish HTML pages (built from html-publication.json): synced with the patterns. */
     public static final String HTML_PUBLICATION = "html-publication.xml";

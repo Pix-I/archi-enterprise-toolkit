@@ -15,10 +15,10 @@ import com.archimatetool.model.IArchimateModel;
 import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
- * Find my application: the applications of the CSV (config/model/applications/applications.csv, or the file
+ * Application referential: the applications of the CSV (config/model/applications/applications.csv, or the file
  * given with -Dapplications.file, read with config/model/applications/find-my-application.json into
- * applications.xml), ranked by how close their names and descriptions are in meaning to what
- * the user types. applications.xml is published with the patterns (next to rules.json), so
+ * applications.xml), found by name, short name or id, even partly typed, then ranked by how close their names
+ * and descriptions are in meaning to what the user types. applications.xml is published with the patterns (next to rules.json), so
  * Sync patterns brings the latest one ({@link PatternFiles}); else the plugin's own is used. The matching is Suggest
  * application patterns' ({@link PatternMatcher}: stemming, the synonym and stop-word lists of
  * config/model/patterns/pattern-suggestions/, TF-IDF and cosine similarity).
@@ -154,11 +154,69 @@ final class FindMyApplication {
                 stopWords);
     }
 
-    /** The applications closest to the text, best first: at most suggestions, none under minScore. */
-    static PatternMatcher.Result<Application> find(Settings settings, String text) {
-        PatternMatcher.Result<Application> result = settings.matcher().suggest(text, settings.suggestions());
-        List<PatternMatcher.Suggestion<Application>> kept = result.suggestions().stream().filter(s -> s.score() >= settings.minScore()).toList();
-        return new PatternMatcher.Result<>(kept, result.unknownWords());
+    /** An application found: its score by meaning (0: none) with its terms, and what of it has the typed text: "name", "short name", "id", or "". */
+    record Found(Application application, double score, List<PatternMatcher.TermScore> terms, String named) {
+    }
+
+    /** The applications found, best first, and the typed words no application has. */
+    record Results(List<Found> found, List<String> unknownWords) {
+    }
+
+    /**
+     * The applications whose name, short name or id has the text (the same, then starting with
+     * it, then containing it), then those closest to it in meaning, best first, none of these
+     * under minScore: at most suggestions in all.
+     */
+    static Results find(Settings settings, String text) {
+        PatternMatcher.Result<Application> result = settings.matcher().suggest(text, settings.applications().size());
+        Map<Application, PatternMatcher.Suggestion<Application>> scored = new java.util.HashMap<>();
+        result.suggestions().forEach(s -> scored.put(s.document(), s));
+        record Named(Found found, int rank) {
+        }
+        List<Named> named = new ArrayList<>();
+        java.util.Set<Application> taken = new java.util.HashSet<>();
+        String typed = plain(text);
+        for(Application application : settings.applications()) {
+            int name = rank(application.name(), typed);
+            int shortName = rank(application.shortName(), typed);
+            // an id is often a prefix and a number (APP-001): a part of it counts once it has a digit, after the names
+            int id = rank(application.id(), typed);
+            id = id == 0 || id == NONE ? id : typed.matches(".*\\d.*") ? id + 2 : NONE;
+            int best = Math.min(name, Math.min(shortName, id));
+            if(best < NONE) {
+                PatternMatcher.Suggestion<Application> s = scored.get(application);
+                named.add(new Named(new Found(application, s == null ? 0 : s.score(), s == null ? List.of() : s.terms(),
+                        best == name ? "name" : best == shortName ? "short name" : "id"), best));
+                taken.add(application);
+            }
+        }
+        named.sort(java.util.Comparator.comparingInt(Named::rank).thenComparing(n -> -n.found().score())
+                .thenComparing(n -> n.found().application().name(), String.CASE_INSENSITIVE_ORDER));
+        List<Found> found = new ArrayList<>(named.stream().map(Named::found).toList());
+        for(PatternMatcher.Suggestion<Application> s : result.suggestions()) {
+            if(s.score() >= settings.minScore() && !taken.contains(s.document())) {
+                found.add(new Found(s.document(), s.score(), s.terms(), ""));
+            }
+        }
+        return new Results(List.copyOf(found.subList(0, Math.min(Math.max(0, settings.suggestions()), found.size()))),
+                named.isEmpty() ? result.unknownWords() : List.of());
+    }
+
+    private static final int NONE = Integer.MAX_VALUE;
+
+    /** 0: the value is what is typed, 1: it starts with it, 2: it contains it (two characters or more), NONE: none of them. */
+    private static int rank(String value, String typed) {
+        String plain = plain(value);
+        if(typed.isEmpty() || plain.isEmpty()) {
+            return NONE;
+        }
+        return plain.equals(typed) ? 0 : plain.startsWith(typed) ? 1 : typed.length() > 1 && plain.contains(typed) ? 2 : NONE;
+    }
+
+    /** Without accents, in lower case, and everything but letters and digits a space. */
+    private static String plain(String text) {
+        return text == null ? "" : java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "")
+                .toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").strip();
     }
 
     /**

@@ -16,7 +16,7 @@ import org.eclipse.swt.widgets.Text;
 /**
  * A read-only view of Markdown text, in the light or dark colours of its window (links open in
  * the system browser); plain text when this computer has no embedded browser. Also shows a
- * {@link PatternOverview}.
+ * {@link PatternOverview} and an {@link ApplicationCard}.
  */
 public final class MarkdownView {
 
@@ -78,6 +78,16 @@ public final class MarkdownView {
         }
         else {
             show(overview::html, overview.text());
+        }
+    }
+
+    /** Shows an application of the referential, in the light or dark colours of the window. */
+    void set(ApplicationCard card) {
+        if(card == null) {
+            set("");
+        }
+        else {
+            show(card::html, card.text());
         }
     }
 

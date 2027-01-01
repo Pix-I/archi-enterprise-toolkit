@@ -11,7 +11,7 @@ import com.pixlabs.archi.enterprisetoolkit.connectors.Backstage.Ref;
 import com.pixlabs.archi.enterprisetoolkit.Xml;
 
 /**
- * Looks an application up in Backstage (Find my application > Look up in Backstage), with
+ * Looks an application up in Backstage (Application referential > Look up in Backstage), with
  * config/connectors/application-lookup.json, built into application-lookup.xml:
  * <ul>
  * <li>"path": the address to call after the repository connector's source (the Backstage), with

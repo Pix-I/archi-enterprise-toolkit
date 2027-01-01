@@ -2,7 +2,7 @@
 <!--
   Turns the applications CSV ($applications, a URL: config/model/applications/applications.csv, or the file
   given with -Dapplications.file) and config/model/applications/find-my-application.json ($config, a URL)
-  into applications.xml, which Find my application reads at runtime. The build puts it in the
+  into applications.xml, which Application referential reads at runtime. The build puts it in the
   jar and in target/patterns-release/, next to rules.json, so Sync patterns brings it too:
 
     <applications file="applications.csv" suggestions="10" minScore="0.05">
@@ -32,7 +32,7 @@
       "minScore": 0.05                           the lowest score listed (0 to 1)
     }
   Only the name column and one of the descriptions are needed in the CSV; a column it lacks is
-  empty. Any other column is kept as a field and shown in the window. Find my application
+  empty. Any other column is kept as a field and shown in the window. Application referential
   matches the name, short name and both descriptions.
 
   A value can be quoted ("..."), with "" for a quote, to hold the separator or line breaks. A row
@@ -109,7 +109,7 @@
       <applications file="{$fileName}" suggestions="{$suggestions}" minScore="{$minScore}">
          <xsl:choose>
             <xsl:when test="not(unparsed-text-available($applications, 'UTF-8'))">
-               <xsl:call-template name="config-note"><xsl:with-param name="text">No applications CSV (<xsl:value-of select="$fileName"/>): Find my application has no applications. Put them in config/model/applications/applications.csv, or build with -Dapplications.file=&lt;your CSV&gt;.</xsl:with-param></xsl:call-template>
+               <xsl:call-template name="config-note"><xsl:with-param name="text">No applications CSV (<xsl:value-of select="$fileName"/>): Application referential has no applications. Put them in config/model/applications/applications.csv, or build with -Dapplications.file=&lt;your CSV&gt;.</xsl:with-param></xsl:call-template>
             </xsl:when>
             <xsl:otherwise>
                <xsl:variable name="text" select="replace(unparsed-text($applications, 'UTF-8'), '^&#xFEFF;', '')"/>
@@ -162,7 +162,7 @@
                      </xsl:otherwise>
                   </xsl:choose>
                </xsl:for-each>
-               <xsl:call-template name="config-note"><xsl:with-param name="text">Find my application: <xsl:value-of select="count($rows) - 1"/> rows read from <xsl:value-of select="$fileName"/>.</xsl:with-param></xsl:call-template>
+               <xsl:call-template name="config-note"><xsl:with-param name="text">Application referential: <xsl:value-of select="count($rows) - 1"/> rows read from <xsl:value-of select="$fileName"/>.</xsl:with-param></xsl:call-template>
             </xsl:otherwise>
          </xsl:choose>
       </applications>

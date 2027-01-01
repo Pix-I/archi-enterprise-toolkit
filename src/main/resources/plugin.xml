@@ -485,7 +485,7 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.proposeServices"
             class="com.pixlabs.archi.enterprisetoolkit.model.ProposeServicesHandler"/>
-      <!-- Model: Find my application (the applications CSV built into the plugin, config/model/applications/find-my-application.json) -->
+      <!-- Model: Application referential (the applications CSV built into the plugin, config/model/applications/find-my-application.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findApplication"
             class="com.pixlabs.archi.enterprisetoolkit.model.FindApplicationHandler"/>
@@ -734,7 +734,7 @@
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="searchActions" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
-            <!-- Find my application: the applications of the CSV closest in meaning to what is typed -->
+            <!-- Application referential: the applications of the CSV closest in meaning to what is typed -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.findApplication"
                   label="%findApplication.label"

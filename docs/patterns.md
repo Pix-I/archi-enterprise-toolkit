@@ -400,7 +400,7 @@ every build writes it into `target/patterns-release/`:
 
 * `patterns.xml` (the list of templates), `patterns.archimate` (the checked copy of the
   model), `rules.json` (the validation rules);
-* `applications.xml` (the applications of Find my application, from the applications CSV: see
+* `applications.xml` (the applications of Application referential, from the applications CSV: see
   [find-my-application.md](find-my-application.md#syncing-the-applications));
 * `html-publication.xml` (the settings of Publish HTML pages: see [html-pages.md](html-pages.md));
 * `release.json` (the plugin version that built them, and when).
