@@ -203,24 +203,26 @@ final class LinkedPatternsDialog extends Dialog {
         }
     }
 
+    private void apply() {
+        int index = table.getSelectionIndex();
+        if(view != null && index >= 0) {
+            apply(getShell(), TITLE, linked.get(index), application, element, view);
+        }
+    }
+
     /**
-     * Apply pattern: the selected template onto the view, the application as {source} (the
+     * Applies a linked template onto the view, the application as {source} (the
      * right-clicked component when it is of {source}'s type and in the view's model, else the
      * model's element of that type and name, else a new one); a technical pattern's targets are
      * asked first.
      */
-    private void apply() {
-        int index = table.getSelectionIndex();
-        if(view == null || index < 0) {
-            return;
-        }
-        LinkedPatterns.Linked chosen = linked.get(index);
+    static void apply(Shell shell, String title, LinkedPatterns.Linked chosen, String application, IArchimateElement element, IArchimateDiagramModel view) {
         TemplateListDialog.Row row = chosen.row();
         IArchimateElement source = element != null && element.eClass() == row.sourceType() && element.getArchimateModel() == view.getArchimateModel()
                 ? element : TemplatePaste.end(view.getArchimateModel(), row.sourceType(), application);
         Map<String, IArchimateElement> targets = new LinkedHashMap<>();
         if(!row.targets().isEmpty()) {
-            TemplateEndsDialog ends = new TemplateEndsDialog(getShell(), chosen.name(), view, row.sourceType(), row.targets(),
+            TemplateEndsDialog ends = new TemplateEndsDialog(shell, chosen.name(), view, row.sourceType(), row.targets(),
                     source.getName(), LinkedPatterns.defaultTargets(source, row.targets(), view), "Apply");
             if(ends.open() != OK) {
                 return;
@@ -235,7 +237,7 @@ final class LinkedPatternsDialog extends Dialog {
             else {
                 planned.command().execute();
             }
-            MessageDialog.openInformation(getShell(), TITLE, "\"" + chosen.name() + "\" was applied to \"" + source.getName() + "\" on \""
+            MessageDialog.openInformation(shell, title, "\"" + chosen.name() + "\" was applied to \"" + source.getName() + "\" on \""
                     + view.getName() + "\"."
                     + (planned.created().isEmpty() ? "" : "\n\nCreated in the model: " + String.join(", ", planned.created()) + ".")
                     + "\n\nEdit > Undo removes it.");
@@ -245,7 +247,7 @@ final class LinkedPatternsDialog extends Dialog {
         }
         catch(RuntimeException ex) {
             ILog.of(LinkedPatternsDialog.class).error("Could not apply " + chosen.name(), ex);
-            MessageDialog.openError(getShell(), TITLE, "Could not apply \"" + chosen.name() + "\":\n" + ex.getMessage());
+            MessageDialog.openError(shell, title, "Could not apply \"" + chosen.name() + "\":\n" + ex.getMessage());
         }
     }
 }

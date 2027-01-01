@@ -48,7 +48,7 @@ public final class Features {
         COMBINE_VIEWS("combineViews", "Combine diagrams of the same type", "Model",
                 "Quick actions or Search actions > Combine diagrams of the same type...: one new view with what is on the views of a diagram type, each element drawn once; the views combined stay as they are"),
         FRAMEWORKS("frameworks", "Apply frameworks", "Model", "Menu bar > In progress, or right-click > Archi Toolbox > Apply frameworks (zones from frameworks.json)"),
-        PATTERNS("patterns", "Apply pattern", "Model", "Archi Toolbox > Apply pattern > (technical pattern): draws the selected relationships' technical pattern on the technological view; menu bar > Rules & patterns > Technical patterns... / Technology stacks...: lists them; Apply template pastes one on the open view, Import template (stacks) creates an element fitting it"),
+        PATTERNS("patterns", "Apply pattern", "Model", "Archi Toolbox > Apply pattern > (technical pattern): draws the selected relationships' technical pattern on the technological view; menu bar > Rules & patterns > Search patterns...: finds them by kind and text, with the application patterns; Apply template pastes one on the open view, Import template (stacks) creates an element fitting it"),
         SUGGEST_PATTERNS("suggestPatterns", "Suggest application patterns", "Model",
                 "Menu bar > In progress, or right-click > Archi Toolbox > Suggest application patterns...: the three application patterns closest in meaning to each application service, with scores and matched terms; Accept links them in the model"),
         PROPOSE_SERVICES("proposeServices", "Propose services", "Model",

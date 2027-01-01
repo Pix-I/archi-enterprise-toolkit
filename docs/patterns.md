@@ -207,7 +207,7 @@ broker (`{target2}`, System Software), with a WAF in front of the database only.
 * Apply pattern by hand: select, for each source, a relationship to each target; they are
   matched by type (the first that fits each target, in order). A relationship left over is
   listed as not used; a source missing a target is skipped, saying which ones the pattern needs.
-* Technical patterns... lists such a pattern with its targets (`Node ({target1}), System
+* Search patterns... lists such a pattern with its targets (`Node ({target1}), System
   Software ({target2})`), and Apply template asks for each of them.
 
 **The source drawn twice.** A pattern (or technology stack) can draw `{source}` more than once:
@@ -516,15 +516,18 @@ link: the relationship's connection is taken off the new view (the relationship 
 the model, and the source view keeps it); the report says so. All of it is part of the
 Generate step.
 
-## Patterns and Technology stacks windows
+## Search patterns window
 
-The Rules & patterns menu of Archi's menu bar has **Technical patterns...** and **Technology
-stacks...**: each lists the patterns model's templates of that kind, with a search box.
-Application patterns are listed by **Suggest application patterns...** (same menu).
+Rules & patterns (menu bar) > **Search patterns...** lists the technical patterns, technology
+stacks and application patterns the plugin uses: those built into it, or those Sync patterns
+downloaded. It never reads an open patterns project (Manage patterns... does).
 
-* Patterns: name, the `{source}` and `{target}` types, and the elements it adds.
-* Technology stacks: name, the element types it fits, and its `technology-stack` and
-  access channel matching rules.
+* Filter by kind, and search in the name, folder, element types and properties.
+* The selected pattern's picture, properties and documentation show on the right.
+* With an application component selected, **Only linked to (its name)** lists the patterns linked
+  to it alone; it is ticked when there are some. Apply template then uses the component as the
+  source, as Linked patterns... does.
+* Application patterns are only shown: the buttons are for the two other kinds.
 
 Select one, with a view open, and press:
 

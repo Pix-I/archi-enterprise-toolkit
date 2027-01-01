@@ -33,6 +33,8 @@ import org.eclipse.swt.widgets.Text;
 import com.archimatetool.editor.ui.services.EditorManager;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateModel;
+import com.archimatetool.model.IDiagramModelContainer;
+import com.archimatetool.model.IProperties;
 import com.archimatetool.model.IProperty;
 
 /**
@@ -273,27 +275,32 @@ public class PatternToolboxDialog extends Dialog {
             text.append("\nProblems:\n");
             t.problems().forEach(p -> text.append("  - ").append(p).append('\n'));
         }
+        describe(text, t.owner(), t.root(), t.owner().getProperties());
+        String doc = t.owner() instanceof com.archimatetool.model.IDocumentable d ? d.getDocumentation() : null;
+        documentation.set(doc == null || doc.isBlank() ? "*No documentation: describe the template (what it is for, how it works) "
+                + "in the documentation of its " + (t.owner() instanceof com.archimatetool.model.IArchimateDiagramModel ? "view" : "grouping") + ".*" : doc.strip());
+        details.setText(text.toString());
+    }
+
+    /** The template's properties (those given, and those a view takes from its folder), then those of its {source} and targets. */
+    static void describe(StringBuilder text, IProperties owner, IDiagramModelContainer root, List<IProperty> own) {
         text.append("\nTemplate properties:\n");
-        properties(text, t.owner().getProperties());
-        var inherited = t.owner() instanceof com.archimatetool.model.IArchimateDiagramModel view ? TemplateKind.inherited(view) : Map.<String, IProperty>of();
+        properties(text, own);
+        var inherited = owner instanceof com.archimatetool.model.IArchimateDiagramModel view ? TemplateKind.inherited(view) : Map.<String, IProperty>of();
         if(!inherited.isEmpty()) {
             text.append("From its folder:\n");
             properties(text, new ArrayList<>(inherited.values()));
         }
         // the ends: {source} (how many times it is drawn when more than once), then {target} or {target1}, {target2}...
-        List<IArchimateElement> ends = new ArrayList<>(PatternProject.named(t.root(), "{source}"));
-        PatternProject.drawn(t.root()).stream().filter(e -> TemplateViews.isTargetName(e.getName()))
+        List<IArchimateElement> ends = new ArrayList<>(PatternProject.named(root, "{source}"));
+        PatternProject.drawn(root).stream().filter(e -> TemplateViews.isTargetName(e.getName()))
                 .sorted(java.util.Comparator.comparing(e -> String.valueOf(e.getName()).strip())).forEach(ends::add);
         for(IArchimateElement element : ends) {
-            int figures = PatternProject.figures(t.root(), element);
+            int figures = PatternProject.figures(root, element);
             text.append('\n').append(String.valueOf(element.getName()).strip()).append(" (").append(TemplateViews.label(element.eClass()))
                     .append(figures > 1 ? ", drawn " + figures + " times" : "").append("):\n");
             properties(text, element.getProperties());
         }
-        String doc = t.owner() instanceof com.archimatetool.model.IDocumentable d ? d.getDocumentation() : null;
-        documentation.set(doc == null || doc.isBlank() ? "*No documentation: describe the template (what it is for, how it works) "
-                + "in the documentation of its " + (t.owner() instanceof com.archimatetool.model.IArchimateDiagramModel ? "view" : "grouping") + ".*" : doc.strip());
-        details.setText(text.toString());
     }
 
     private static void properties(StringBuilder text, List<IProperty> properties) {

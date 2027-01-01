@@ -923,3 +923,8 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   restart, Later or Skip this version. See `docs/releases.md`
 * Manage patterns and the Admin flag (model): Rules & patterns > "Patterns by status..." is now "Manage patterns...", and is
   only shown when Admin is ticked in Preferences > Release (off by default). See `docs/releases.md`
+* Search patterns (model): Rules & patterns > "Search patterns..." replaces Technical patterns..., Technology stacks... and
+  Linked patterns... in this menu: one window to find the plugin's technical patterns, technology stacks and application
+  patterns (built in, or from Sync patterns) by kind and text, with their picture, properties and documentation. Apply
+  template, Import source element and Import template work as before. With an application component selected, "Only linked
+  to" lists its linked patterns; Linked patterns... stays on right-click. See `docs/patterns.md`

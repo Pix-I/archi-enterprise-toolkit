@@ -155,8 +155,8 @@
                optional="false"/>
       </command>
       <command
-            id="com.pixlabs.archi.enterprisetoolkit.patternsList"
-            name="%patternsList.label"/>
+            id="com.pixlabs.archi.enterprisetoolkit.searchPatterns"
+            name="%searchPatterns.label"/>
       <command
             id="com.pixlabs.archi.enterprisetoolkit.autoUpdate"
             name="%autoUpdate.label"/>
@@ -166,9 +166,6 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.repairModel"
             name="%repairModel.label"/>
-      <command
-            id="com.pixlabs.archi.enterprisetoolkit.technologyStacks"
-            name="%technologyStacks.label"/>
       <command
             id="com.pixlabs.archi.enterprisetoolkit.loadFromBackstage"
             name="%loadFromBackstage.label"/>
@@ -459,17 +456,14 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.newTypedView"
             class="com.pixlabs.archi.enterprisetoolkit.model.NewTypedViewHandler"/>
-      <!-- Model: Patterns... and Technology stacks... (top menu): the patterns model's templates, Import pastes one on the open view -->
+      <!-- Model: Search patterns... (top menu): the patterns the plugin uses; Apply template pastes one on the open view -->
       <handler
-            commandId="com.pixlabs.archi.enterprisetoolkit.patternsList"
+            commandId="com.pixlabs.archi.enterprisetoolkit.searchPatterns"
             class="com.pixlabs.archi.enterprisetoolkit.model.TemplateListHandler"/>
       <!-- Model: Help! My project won't load (top menu): repairs a model file into a fixed copy and opens it -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.repairModel"
             class="com.pixlabs.archi.enterprisetoolkit.model.RepairModelHandler"/>
-      <handler
-            commandId="com.pixlabs.archi.enterprisetoolkit.technologyStacks"
-            class="com.pixlabs.archi.enterprisetoolkit.model.TemplateListHandler"/>
       <!-- Model: Find my properties (config/model/properties/find-my-properties.json) -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.findProperties"
@@ -651,28 +645,13 @@
                      id="com.pixlabs.archi.enterprisetoolkit.applyPattern.top.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.PatternMenuItems"/>
             </menu>
+            <!-- Search patterns: every pattern the plugin uses, and those linked to the selected application -->
             <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.patternsList"
-                  label="%patternsList.label"
+                  commandId="com.pixlabs.archi.enterprisetoolkit.searchPatterns"
+                  label="%searchPatterns.label"
                   style="push">
                <visibleWhen checkEnabled="false">
                   <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patterns" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.technologyStacks"
-                  label="%technologyStacks.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patterns" forcePluginActivation="true"/>
-               </visibleWhen>
-            </command>
-            <command
-                  commandId="com.pixlabs.archi.enterprisetoolkit.linkedPatterns"
-                  label="%linkedPatterns.label"
-                  style="push">
-               <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="linkedPatterns" forcePluginActivation="true"/>
                </visibleWhen>
             </command>
             <separator name="requests" visible="true"/>

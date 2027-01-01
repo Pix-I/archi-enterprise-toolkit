@@ -28,8 +28,8 @@ import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 
 /**
  * Pastes a pattern or technology stack (its view, or its grouping's content) onto an open
- * view, as it is drawn on the template, below what the view holds (Patterns... and
- * Technology stacks... windows, Import):
+ * view, as it is drawn on the template, below what the view holds (the Search patterns...
+ * window):
  * <ul>
  * <li>{source} and {target} ({target1}, {target2}... for several targets) are the elements chosen for them: one of the model's elements
  * of their type, or a new one with the typed name; their template properties are copied
