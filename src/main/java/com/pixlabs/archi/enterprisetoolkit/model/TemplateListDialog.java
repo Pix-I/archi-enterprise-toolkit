@@ -91,7 +91,7 @@ final class TemplateListDialog extends Dialog {
     private static final int IMPORT_AS_IS = IDialogConstants.CLIENT_ID + 3;
 
     /** A pattern in the list. stack: a technology stack; row: what it applies, or null for an application pattern; linked: to the application selected. */
-    record Entry(String name, String kind, boolean stack, Row row, IDiagramModelContainer root, String folder, String appliesTo, boolean linked) {
+    record Entry(String name, String kind, boolean stack, Row row, IDiagramModelContainer root, String appliesTo, boolean linked) {
 
         /** What has the template's properties: the view, or the grouping holding it. */
         IProperties owner() {
@@ -99,7 +99,7 @@ final class TemplateListDialog extends Dialog {
         }
 
         boolean contains(String text) {
-            StringBuilder all = new StringBuilder(name).append(' ').append(folder).append(' ').append(appliesTo);
+            StringBuilder all = new StringBuilder(name).append(' ').append(appliesTo);
             if(row != null) {
                 all.append(' ').append(String.join(" ", row.cells()));
             }
@@ -121,7 +121,7 @@ final class TemplateListDialog extends Dialog {
     private Table table;
     private final List<Entry> shown = new ArrayList<>();
     private Canvas preview;
-    private Text details;
+    private MarkdownView details;
     private MarkdownView documentation;
     /** The previews drawn so far; disposed with the window. */
     private final Map<Entry, Image> previews = new IdentityHashMap<>();
@@ -134,7 +134,7 @@ final class TemplateListDialog extends Dialog {
         setShellStyle(getShellStyle() | SWT.RESIZE | SWT.MAX);
     }
 
-    /** The patterns the plugin uses, by folder then name. application: the names of the application selected (none: empty). */
+    /** The patterns the plugin uses, by kind then name. application: the names of the application selected (none: empty). */
     static List<Entry> entries(List<String> application) throws Exception {
         Set<String> names = new HashSet<>();
         application.forEach(name -> names.add(DuplicateNames.normalise(name)));
@@ -146,22 +146,17 @@ final class TemplateListDialog extends Dialog {
                         .map(t -> TemplateViews.label(t.getValue()) + (row.targets().size() > 1 ? " ({" + t.getKey() + "})" : "")).toList());
                 String linked = LinkedPatterns.applicationOf(row.root());
                 result.add(new Entry(row.cells()[0], TemplateKind.KINDS.get(kind == Kind.STACKS ? TemplateViews.STACK : TemplateViews.PATTERN),
-                        kind == Kind.STACKS, row, row.root(), folder(row.root()), targets.isEmpty() ? types : types + " \u2192 " + targets,
+                        kind == Kind.STACKS, row, row.root(), targets.isEmpty() ? types : types + " \u2192 " + targets,
                         linked != null && names.contains(DuplicateNames.normalise(linked))));
             }
         }
         for(Patterns.ApplicationPattern pattern : Patterns.applicationPatterns()) {
             IDiagramModelContainer root = Patterns.root(pattern);
-            result.add(new Entry(pattern.name(), TemplateKind.KINDS.get(TemplateViews.APPLICATION_PATTERN), false, null, root, folder(root),
+            result.add(new Entry(pattern.name(), TemplateKind.KINDS.get(TemplateViews.APPLICATION_PATTERN), false, null, root,
                     String.join(", ", PatternProject.named(root, "{source}").stream().map(e -> TemplateViews.label(e.eClass())).distinct().toList()), false));
         }
-        result.sort(Comparator.comparing((Entry e) -> e.folder() + "/" + e.name(), String.CASE_INSENSITIVE_ORDER));
+        result.sort(Comparator.comparing(Entry::kind).thenComparing(Entry::name, String.CASE_INSENSITIVE_ORDER));
         return result;
-    }
-
-    private static String folder(IDiagramModelContainer root) {
-        IDiagramModel diagram = root instanceof IDiagramModelObject figure ? figure.getDiagramModel() : (IDiagramModel)root;
-        return diagram instanceof IArchimateDiagramModel in ? PatternProject.folderOf(in) : "";
     }
 
     /** The rows of the kind, from the patterns model built into the plugin. */
@@ -273,7 +268,7 @@ final class TemplateListDialog extends Dialog {
         kindFilter.select(0);
         new Label(filters, SWT.NONE).setText("Search:");
         search = new Text(filters, SWT.BORDER | SWT.SEARCH | SWT.ICON_CANCEL);
-        search.setMessage("name, folder or property");
+        search.setMessage("name, element type or property");
         search.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         if(application != null) {
             boolean any = entries.stream().anyMatch(Entry::linked);
@@ -293,7 +288,7 @@ final class TemplateListDialog extends Dialog {
         table = new Table(sash, SWT.BORDER | SWT.SINGLE | SWT.FULL_SELECTION);
         table.setHeaderVisible(true);
         table.setLinesVisible(true);
-        for(String[] column : new String[][] {{"Name", "210"}, {"Kind", "130"}, {"Folder", "130"}, {"Applies to", "220"}}) {
+        for(String[] column : new String[][] {{"Name", "230"}, {"Kind", "130"}, {"Applies to", "300"}}) {
             TableColumn c = new TableColumn(table, SWT.NONE);
             c.setText(column[0]);
             c.setWidth(Integer.parseInt(column[1]));
@@ -310,9 +305,9 @@ final class TemplateListDialog extends Dialog {
             TemplateImages.paint(e.gc, preview.getClientArea(), image, entry == null ? "Select a pattern to see it." : "No picture for this pattern.");
         });
         preview.addListener(SWT.Resize, e -> preview.redraw());
-        details = new Text(right, SWT.BORDER | SWT.MULTI | SWT.READ_ONLY | SWT.WRAP | SWT.V_SCROLL);
+        details = new MarkdownView(right);
         documentation = new MarkdownView(right);
-        right.setWeights(45, 25, 30);
+        right.setWeights(40, 33, 27);
         sash.setWeights(60, 40);
         fill();
         search.setFocus();
@@ -329,7 +324,7 @@ final class TemplateListDialog extends Dialog {
             if((ALL.equals(kind) || kind.equals(entry.kind())) && (onlyLinked == null || !onlyLinked.getSelection() || entry.linked())
                     && (text.isEmpty() || entry.contains(text))) {
                 shown.add(entry);
-                new TableItem(table, SWT.NONE).setText(new String[] {entry.name(), entry.kind(), entry.folder(), entry.appliesTo()});
+                new TableItem(table, SWT.NONE).setText(new String[] {entry.name(), entry.kind(), entry.appliesTo()});
             }
         }
         table.setSelection(shown.indexOf(before));
@@ -353,15 +348,13 @@ final class TemplateListDialog extends Dialog {
         }
         preview.redraw();
         if(entry == null) {
-            details.setText("");
+            details.set((PatternOverview)null);
             documentation.set("");
             return;
         }
-        StringBuilder text = new StringBuilder(entry.name()).append(" (").append(entry.kind()).append(")\n");
-        PatternToolboxDialog.describe(text, entry.owner(), entry.root(),
-                entry.owner().getProperties().stream().filter(p -> !TemplateStatus.isKey(p.getKey())).toList());
-        details.setText(text.toString());
-        documentation.set(documentationOf(entry));
+        details.set(new PatternOverview(entry.name(), entry.kind(), entry.stack() ? TemplateViews.STACK
+                : entry.row() != null ? TemplateViews.PATTERN : TemplateViews.APPLICATION_PATTERN, entry.owner(), entry.root(), List.of()));
+        documentation.set("Documentation", documentationOf(entry));
     }
 
     /** The documentation of the template: that of its grouping, else of its view. */

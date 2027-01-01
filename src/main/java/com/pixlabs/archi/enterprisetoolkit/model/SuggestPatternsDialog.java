@@ -109,6 +109,7 @@ final class SuggestPatternsDialog extends Dialog {
         intro.setText("Each service is compared with the application patterns of the patterns model by meaning: words are put in lower "
                 + "case, stemmed (archiving, archived and archival are one word) and joined by the synonym list, stop words left out, "
                 + "then ranked with TF-IDF and cosine similarity. The score (0 to 1) is the sum of the matched terms' parts. "
+                + "A pattern for another access channel than the service's (shown in square brackets) is left out. "
                 + "Suggestions are only suggestions: Accept links the service to the pattern in "
                 + (model == null ? "the model (open or select a model first)" : "\"" + model.getName() + "\"")
                 + (view == null ? "" : " and, when \"Draw the pattern on the view\" is ticked, draws the pattern on the view \"" + view.getName()
@@ -319,7 +320,9 @@ final class SuggestPatternsDialog extends Dialog {
         int rows = 0;
         for(Service service : list) {
             // dismissed suggestions make room for the next ones
-            PatternMatcher.Result<ApplicationPattern> result = settings.matcher().suggest(service.text(), settings.patterns().size());
+            PatternMatcher.Result<ApplicationPattern> result = settings.suggest(service.text(), service.element(), settings.patterns().size());
+            int otherChannel = settings.matcher().suggest(service.text(), settings.patterns().size()).suggestions().size() - result.suggestions().size();
+            String channel = PatternSuggestions.channelOf(service.element());
             List<Suggestion<ApplicationPattern>> kept = new ArrayList<>();
             for(Suggestion<ApplicationPattern> suggestion : result.suggestions()) {
                 if(kept.size() < TOP && !dismissed.contains(key(service, suggestion.document()))) {
@@ -328,14 +331,25 @@ final class SuggestPatternsDialog extends Dialog {
             }
             TreeItem item = new TreeItem(tree, SWT.NONE);
             item.setText(0, service.name() + (view != null ? (typed.contains(service) ? (service.element() == null ? "  (new)" : "  (in the model, not on the view)") : "")
-                    : service.element() == null ? "" : "  (in the model)"));
-            item.setText(2, kept.isEmpty() ? "No application pattern shares a term with it." : result.unknownWords().isEmpty() ? ""
-                    : "Words no pattern has: " + String.join(", ", new java.util.LinkedHashSet<>(result.unknownWords())));
+                    : service.element() == null ? "" : "  (in the model)") + (channel.isEmpty() ? "" : "  [" + channel + "]"));
+            List<String> remarks = new ArrayList<>();
+            if(kept.isEmpty()) {
+                remarks.add(otherChannel > 0 ? "No application pattern for its access channel shares a term with it."
+                        : "No application pattern shares a term with it.");
+            }
+            else if(!result.unknownWords().isEmpty()) {
+                remarks.add("Words no pattern has: " + String.join(", ", new java.util.LinkedHashSet<>(result.unknownWords())) + ".");
+            }
+            if(otherChannel > 0) {
+                remarks.add(otherChannel + (otherChannel == 1 ? " pattern" : " patterns") + " left out: for another access channel.");
+            }
+            item.setText(2, String.join(" ", remarks));
             item.setData(service);
             for(Suggestion<ApplicationPattern> suggestion : kept) {
                 TreeItem child = new TreeItem(item, SWT.NONE);
                 boolean done = accepted.contains(key(service, suggestion.document()));
-                child.setText(0, suggestion.document().name() + (done ? "  (accepted)" : ""));
+                String patternChannel = settings.channel(suggestion.document());
+                child.setText(0, suggestion.document().name() + (patternChannel.isEmpty() ? "" : "  [" + patternChannel + "]") + (done ? "  (accepted)" : ""));
                 child.setText(1, String.format(Locale.ROOT, "%.2f", suggestion.score()));
                 child.setText(2, String.join("; ", suggestion.terms().stream()
                         .map(t -> t.explain() + String.format(Locale.ROOT, " %.2f", t.contribution())).toList()));

@@ -50,6 +50,28 @@ public final class Markdown {
                 </style></head><body>""" + toHtml(markdown) + "</body></html>";
     }
 
+    /**
+     * A full HTML page showing the Markdown in the look of {@link PatternOverview}'s, in light or
+     * dark colours, under a title (empty: none).
+     */
+    static String page(String markdown, String title, boolean dark) {
+        String muted = dark ? "#a8a8a8" : "#59636e";
+        String line = dark ? "#5a5a5a" : "#d0d7de";
+        String soft = dark ? "#3a3a3a" : "#f3f4f6";
+        return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
+                + "body{font-family:-apple-system,\"Segoe UI\",Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;margin:10px 14px;word-wrap:break-word;"
+                + (dark ? "color:#e6e6e6;background:#2b2b2b}" : "color:#24292f;background:#fff}")
+                + ".title{font-size:15px;font-weight:600;line-height:1.4;margin-bottom:8px}p,ul,ol,pre,table,blockquote{margin:0 0 9px}ul,ol{padding-left:22px}li{margin:2px 0}"
+                + "h1,h2,h3,h4,h5,h6{font-size:13px;font-weight:600;margin:14px 0 5px}h1{font-size:15px}h2{font-size:14px}"
+                + "code{font-family:Menlo,Consolas,monospace;font-size:12px;padding:1px 6px;border-radius:5px;" + (dark ? "background:#085041;color:#c9f2e4}" : "background:#e1f5ee;color:#085041}")
+                + "pre{background:" + soft + ";padding:8px 10px;border-radius:8px;overflow:auto}pre code{background:none;color:inherit;padding:0}"
+                + "blockquote{padding:0 0 0 10px;border-left:3px solid " + line + ";color:" + muted + "}em{color:" + muted + "}"
+                + "table{border-collapse:collapse}th,td{border:1px solid " + line + ";padding:3px 9px;text-align:left}th{background:" + soft + ";font-weight:600}"
+                + "hr{border:0;border-top:1px solid " + line + ";margin:12px 0}img{max-width:100%}a{color:" + (dark ? "#b3adf5" : "#534ab7") + "}"
+                + "li.task{list-style:none}li.task input{margin:0 .4em 0 -1.3em}</style></head><body>"
+                + (title.isEmpty() ? "" : "<div class=\"title\">" + escape(title) + "</div>") + toHtml(markdown) + "</body></html>";
+    }
+
     // --- Blocks ---
 
     private static void blocks(List<String> lines, StringBuilder html) {

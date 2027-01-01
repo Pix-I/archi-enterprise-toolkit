@@ -127,7 +127,8 @@ before Generate falls back to `name`:
    `application-pattern` property, as Accept in Suggest application patterns makes;
 2. else the pattern whose name and documentation are closest to the element's **name**, the
    way Suggest application patterns ranks them (stemming, synonyms, stop words; see
-   [pattern-suggestions.md](pattern-suggestions.md)), when its score is at least `minScore`
+   [pattern-suggestions.md](pattern-suggestions.md)), among those for the
+   element's [access channel](pattern-suggestions.md#access-channel), when its score is at least `minScore`
    (0.35 by default; from 0 to 1). With the sample patterns, *Document archiving* gets
    *Document management* (0.47) and *Monthly reporting* gets *Reporting and analytics*
    (0.36), while *Customer data* (0.32) and *Payments* get none.

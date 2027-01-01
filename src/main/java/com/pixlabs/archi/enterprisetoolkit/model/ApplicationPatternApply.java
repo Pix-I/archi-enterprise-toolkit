@@ -60,11 +60,12 @@ final class ApplicationPatternApply {
         IDiagramModelArchimateObject place(IArchimateElement element, IDiagramModelArchimateObject anchor, int n, int width, int height);
     }
 
-    /** The pattern chosen for a service: one the service follows (accepted), or the best by name. */
-    record Choice(ApplicationPattern pattern, double score, boolean accepted) {
+    /** The pattern chosen for a service: one the service follows (accepted), or the best by name. channel: the access channels both are for, or "". */
+    record Choice(ApplicationPattern pattern, double score, boolean accepted, String channel) {
 
         String why() {
-            return accepted ? "the service follows it" : String.format(Locale.ROOT, "its name matched, score %.2f", score);
+            return accepted ? "the service follows it" : String.format(Locale.ROOT, "its name matched, score %.2f", score)
+                    + (channel.isEmpty() ? "" : ", for the access channel " + channel);
         }
     }
 
@@ -128,21 +129,22 @@ final class ApplicationPatternApply {
 
     /**
      * The pattern for the service: the one it follows (an association to a grouping with the
-     * application-pattern property, as Accept makes), else the closest to its name when it scores
-     * at least minScore; null when none.
+     * application-pattern property, as Accept makes), else the closest to its name, among
+     * those for its access channel, when it scores at least minScore; null when none.
      */
     static Choice choose(IArchimateElement service, PatternSuggestions.Settings settings, double minScore) {
         ApplicationPattern followed = followed(service, settings.patterns());
         if(followed != null) {
-            return new Choice(followed, 1, true);
+            return new Choice(followed, 1, true, "");
         }
         String name = service.getName() == null ? "" : service.getName().strip();
         if(name.isEmpty()) {
             return null;
         }
-        PatternMatcher.Result<ApplicationPattern> result = settings.matcher().suggest(name, 1);
+        PatternMatcher.Result<ApplicationPattern> result = settings.suggest(name, service, 1);
         if(!result.suggestions().isEmpty() && result.suggestions().get(0).score() >= minScore) {
-            return new Choice(result.suggestions().get(0).document(), result.suggestions().get(0).score(), false);
+            return new Choice(result.suggestions().get(0).document(), result.suggestions().get(0).score(), false,
+                    PatternSuggestions.channelOf(service).isEmpty() ? "" : settings.channel(result.suggestions().get(0).document()));
         }
         return null;
     }

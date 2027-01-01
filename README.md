@@ -933,3 +933,10 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   in its own micro-segmented zone of a landing zone, and ten technical patterns (HTTPS with mutual authentication, API
   gateway at the zone edge, Kafka, database access...) that Generate applies from the Protocol and technology-stack. See
   `docs/patterns.md`
+* Pattern overview (model): in Search patterns and Manage patterns, the box under the picture shows what a pattern is matched
+  on as coloured chips instead of text: the types and properties of a technology stack, Source → Connection → Target for a
+  technical pattern, and the service, access channel, components and definition of an application pattern. See
+  `docs/patterns.md`
+* Application patterns by access channel (model): an application pattern with an `access-channel` is only suggested, and
+  applied by Generate, for services of one of its channels; a service or pattern without one fits all. See
+  `docs/pattern-suggestions.md`

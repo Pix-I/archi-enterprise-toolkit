@@ -98,6 +98,23 @@ its product of weights over the two lengths. Patterns scoring 0 are not suggeste
 
 Matching a few hundred services takes a few milliseconds.
 
+### Access channel
+
+An application pattern can be for some access channels only: give its view or grouping the
+access channel property (`propertyName` of `config/model/set-values/access-channel.json`), e.g.
+`access-channel = customer, employee`.
+
+* A service with an access channel is only offered the patterns for one of its channels, and
+  those without any. `customer` fits `customer.app` too.
+* A service **without** an access channel, or only typed in the window, is offered every
+  pattern: nothing says it is for another channel.
+* The scores don't change: the channel only leaves patterns out. The window shows the channels
+  in square brackets, and how many patterns were left out for a service.
+* Generate picks its pattern the same way, except for a service that already follows a pattern
+  (Accept): that choice is kept whatever the channel.
+
+Propose application services for a process doesn't use the channel: it matches process steps.
+
 ## The lists
 
 Both are plain text files, in `config/model/patterns/pattern-suggestions/` (samples in

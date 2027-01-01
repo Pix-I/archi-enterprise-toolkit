@@ -522,8 +522,9 @@ Rules & patterns (menu bar) > **Search patterns...** lists the technical pattern
 stacks and application patterns the plugin uses: those built into it, or those Sync patterns
 downloaded. It never reads an open patterns project (Manage patterns... does).
 
-* Filter by kind, and search in the name, folder, element types and properties.
-* The selected pattern's picture, properties and documentation show on the right.
+* Filter by kind, and search in the name, element types and properties.
+* The selected pattern's picture, what it is matched on and its documentation show on the
+  right (see [What a pattern is matched on](#what-a-pattern-is-matched-on)).
 * With an application component selected, **Only linked to (its name)** lists the patterns linked
   to it alone; it is ticked when there are some. Apply template then uses the component as the
   source, as Linked patterns... does.
@@ -559,6 +560,22 @@ the view holds:
 * each relationship is the model's one of that type between the two elements, or a new one.
 
 A message lists what was created; Edit > Undo removes all of it.
+
+### What a pattern is matched on
+
+The box under the picture, in Search patterns and Manage patterns, shows each value as a chip:
+violet for an element or relationship type (or an element), green for a property's value,
+dashed when nothing is asked for (**any**). A list has one chip per value; `default` is *or not
+set*. The tooltip of a label is the property's own name. The **Documentation**
+under it has the same look; both follow Archi's light or dark theme.
+
+* **Technology stack**: the types it applies to, then the properties an element must have.
+  **Sets ...** are the properties of `{source}`, given to the element the stack is applied to.
+* **Technical pattern**: **Source** → **Connection** → **Target** (one box per target), each
+  with its type and the properties it must have.
+* **Application pattern**: the service it applies to, its access channel, the components
+  realizing it and the first sentence of its documentation.
+* **View template** or **rule** (Manage patterns only): its properties.
 
 ## Example
 
@@ -719,10 +736,14 @@ the Internet, DMZ and LAN networks, linked by associations.
 ## Application patterns
 
 An application pattern (`template` = `application-pattern`) is a view, or a grouping, of the
-patterns model. What counts is its **name** and its **documentation**: describe in plain
+patterns model. What counts is its **name**, its **documentation** and, when it
+has one, its **access channel**: describe in plain
 words what the pattern is for and how it works, with the words architects use for such
 services. What is drawn on it (e.g. `{source}`, the application service, realized by the
-components of the pattern) is only there for the reader; the build checks nothing else and
+components of the pattern) is only there for the reader. An `access-channel` property on the
+view or grouping (e.g. `access-channel = customer, employee`) keeps the pattern for services of
+one of these channels: see
+[pattern-suggestions.md](pattern-suggestions.md#access-channel). The build checks nothing else and
 notes an application pattern without documentation. The sample patterns model has ten, in
 the Views > Application patterns folder.
 

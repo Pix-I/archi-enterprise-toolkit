@@ -17,11 +17,13 @@ import com.archimatetool.model.FolderType;
 import com.archimatetool.model.IArchimateDiagramModel;
 import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IDiagramModelContainer;
 import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IArchimatePackage;
 import com.archimatetool.model.IArchimateRelationship;
 import com.archimatetool.model.IFolder;
+import com.archimatetool.model.IProperties;
 import com.archimatetool.model.IProperty;
 import com.pixlabs.archi.enterprisetoolkit.EditsCommand;
 import com.pixlabs.archi.enterprisetoolkit.model.Patterns.ApplicationPattern;
@@ -30,7 +32,8 @@ import com.pixlabs.archi.enterprisetoolkit.model.Patterns.ApplicationPattern;
  * Suggest application patterns: what it reads and what Accept writes.
  * <ul>
  * <li>The application patterns (template = application-pattern) of the patterns model, built
- * into the plugin; each is matched by its name and documentation.</li>
+ * into the plugin; each is matched by its name and documentation, and left out for a service of
+ * another access channel than its own (when both have one).</li>
  * <li>The synonym and stop-word lists, config/model/patterns/pattern-suggestions/synonyms.txt and
  * stop-words.txt, read at runtime from the config folder the plugin was built from (so a
  * changed line counts at the next Refresh, without a rebuild), else from Archi's workspace
@@ -60,7 +63,22 @@ final class PatternSuggestions {
     }
 
     /** What the window matches with: the index of the application patterns, and where its lists came from. */
-    record Settings(PatternMatcher matcher, List<ApplicationPattern> patterns, Source synonyms, Source stopWords) {
+    record Settings(PatternMatcher matcher, List<ApplicationPattern> patterns, Map<ApplicationPattern, String> channels, Source synonyms, Source stopWords) {
+
+        /** The access channels the pattern is for ("customer, employee"), or "" when it is for any. */
+        String channel(ApplicationPattern pattern) {
+            return channels.getOrDefault(pattern, "");
+        }
+
+        /**
+         * The patterns closest to the text, best first (at most top), among those for the
+         * service's access channel (see {@link #fitsChannel}). service: null when it is only typed.
+         */
+        PatternMatcher.Result<ApplicationPattern> suggest(String text, IArchimateElement service, int top) {
+            PatternMatcher.Result<ApplicationPattern> all = matcher.suggest(text, patterns.size());
+            return new PatternMatcher.Result<>(all.suggestions().stream().filter(s -> fitsChannel(service, channel(s.document()))).limit(top).toList(),
+                    all.unknownWords());
+        }
     }
 
     /** A service to find patterns for: typed, or an application service of a model (element). */
@@ -82,10 +100,33 @@ final class PatternSuggestions {
                 PatternMatcher.parseStopWords(stopWords.lines()));
         List<ApplicationPattern> patterns = Patterns.applicationPatterns();
         Map<ApplicationPattern, String> texts = new LinkedHashMap<>();
+        Map<ApplicationPattern, String> channels = new LinkedHashMap<>();
         for(ApplicationPattern pattern : patterns) {
             texts.put(pattern, pattern.name() + ". " + pattern.documentation());
+            IDiagramModelContainer root = Patterns.root(pattern);
+            String channel = channelOf(root instanceof IDiagramModelArchimateObject figure ? figure.getArchimateElement() : (IProperties)root);
+            if(!channel.isEmpty()) {
+                channels.put(pattern, channel);
+            }
         }
-        return new Settings(new PatternMatcher(analyzer, texts), patterns, synonyms, stopWords);
+        return new Settings(new PatternMatcher(analyzer, texts), patterns, channels, synonyms, stopWords);
+    }
+
+    /** The access channels given by the object's properties, separated by commas, or "" when it has none. */
+    static String channelOf(IProperties object) {
+        return object == null ? "" : String.join(", ", object.getProperties().stream()
+                .filter(p -> Channels.isChannel(p.getKey()) && p.getValue() != null && !p.getValue().isBlank()).map(p -> p.getValue().strip()).toList());
+    }
+
+    /**
+     * Whether a pattern for the wanted access channels can be suggested for the service: one of
+     * the service's channels is one of them ("customer" also fits customer.app). A pattern for no
+     * channel in particular fits every service, and a service without a channel (or only typed)
+     * fits every pattern: nothing says it is for another one.
+     */
+    static boolean fitsChannel(IArchimateElement service, String wanted) {
+        String channel = channelOf(service);
+        return wanted.isBlank() || channel.isEmpty() || Channels.matchesAny(StatusProperty.accessChannel().propertyName(), channel, wanted);
     }
 
     /** The config folder of the build (config-folder.txt in the jar), or null when it isn't on this computer. */
