@@ -37,3 +37,6 @@ piece of work, not once per commit. Keep it an OSGi version (`X.Y.Z`, no
 
 ## Work
 Before implementation, please do the plan part and ask me to confirm it.
+
+###
+Do not use the chrome safe storage.
