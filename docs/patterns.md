@@ -231,7 +231,7 @@ of `{source}`. The name must be an application of the applications CSV, its `app
 `shortAppName` (case and extra spaces ignored; see [find-my-application.md](find-my-application.md));
 any other name in braces is an ordinary element, and the template then has no source. The older
 `{source="CRM"}` is still read. It is still the source, everywhere `{source}` is (the build, Apply
-pattern, Generate, Patterns by status), and the build writes `application="CRM"` on it in
+pattern, Generate, Manage patterns), and the build writes `application="CRM"` on it in
 `patterns.xml`. Right-click the application component CRM (case and extra spaces ignored) >
 **Linked patterns...** lists the patterns and stacks linked to it, and Apply pattern draws one on
 the active view with CRM as its source, asking each target (an element the source is already
@@ -249,7 +249,8 @@ them.
 
 Each template (view or grouping) can have a `status` property, one of: `invalid`, `new`,
 `ready for review`, `validated`, `published`. Set it with right-click > **Template status**
-(several selected at once), or in Rules & patterns (menu bar) > Patterns by status...
+(several selected at once), or in Rules & patterns (menu bar) > Manage patterns...
+(with Admin ticked in Preferences > Release)
 
 * **invalid** and **new** templates are not built into the plugin: the build notes each one it
   leaves out. Ready for review, validated and published ones are built.
@@ -268,7 +269,7 @@ config folder is opened):
 
 * **Sync patterns**: gets the latest patterns from the release branch (see
   [Sync patterns](#sync-patterns)); the same as the toolbar button.
-* **Patterns by status...**: every template with its kind, status, folder and the problems the
+* **Manage patterns...** (only with Admin ticked in Preferences > Release): every template with its kind, status, folder and the problems the
   build would skip it for (no `{source}`, no matching rules, an unknown status...). Filter by
   status (or "Not built"), kind and text. The selected template's picture shows on the right,
   with its properties, those it takes from its folder, the properties of its `{source}` and

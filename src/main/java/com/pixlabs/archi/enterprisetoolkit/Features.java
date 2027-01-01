@@ -37,7 +37,7 @@ public final class Features {
         SET_TEMPLATE("setTemplate", "Template kind and status", "Model",
                 "Right-click a view, grouping or folder in the template project (patterns.archimate) > Template > (kind) or None, and > Template status (views and groupings); a new view or folder in a folder with a template gets its folders' properties"),
         PATTERN_TOOLBOX("patternToolbox", "Patterns project", "Model",
-                "Menu bar > Rules & patterns > Patterns by status... (templates by status and kind, picture, properties, problems, documentation as Markdown, Set status), Patterns repository sign-in...; menu bar > Archi Toolbox vX.Y.Z > Open patterns project"),
+                "Menu bar > Rules & patterns > Manage patterns... (with Admin ticked in the Release tab: templates by status and kind, picture, properties, problems, documentation as Markdown, Set status), Patterns repository sign-in...; menu bar > Archi Toolbox vX.Y.Z > Open patterns project"),
         PATTERN_REQUESTS("patternRequests", "Pattern requests", "Model",
                 "Rules & patterns (menu bar) or Archi Toolbox > Request new pattern / technology stack: a view with notes to fill in; right-click it > Submit pattern request... asks a Markdown description of each request (one per pattern or stack, from a template) and pushes them to a branch of the repository of pattern-requests.json; Rules & patterns > Ongoing requests... lists them with their descriptions"),
         PATTERN_SYNC("patternSync", "Sync patterns", "Model",

@@ -87,7 +87,7 @@ const MENUS = [
       { n: "Submit pattern request…", d: "Asks for a description of each request and pushes them to a new branch of the patterns repository.", s: "Request views", doc: "patterns.md" },
       { n: "Ongoing requests…", d: "The requests waiting on the server, with their descriptions; opens one in Archi.", doc: "patterns.md" }]],
     ["Patterns project", [
-      { n: "Patterns by status…", d: "Every template with its kind, status, picture and the problems the build would skip it for.", doc: "patterns.md" },
+      { n: "Manage patterns…", d: "Every template with its kind, status, picture and the problems the build would skip it for. Shown with Admin ticked in Preferences › Release.", doc: "patterns.md" },
       { n: "Patterns repository sign-in…", d: "Replaces the git sign-in kept in Archi's secure storage.", doc: "patterns.md" }]] ] },
 
   { id: "search", name: "Advanced search", bar: true, blurb: "Find an application, the right properties, or what other tools know.", groups: [
@@ -123,7 +123,7 @@ const MENUS = [
       { n: "Useful links", d: "Opens the links of your configuration in the browser." }]],
     ["Plugin", [
       { n: "Plugin version", d: "The version installed." },
-      { n: "Preferences…", d: "Switches each feature on or off, edits the synonyms and stop words of the pattern matching, forgets what Quick actions learnt, and chooses the release newer versions come from.", doc: "releases.md" },
+      { n: "Preferences…", d: "Switches each feature on or off, edits the synonyms and stop words of the pattern matching, forgets what Quick actions learnt, chooses the release newer versions come from, and has the Admin flag.", doc: "releases.md" },
       { n: "Auto-update plugin", d: "Installs the newest build of the release chosen in Preferences and restarts Archi. A git release is also checked when Archi starts.", doc: "releases.md" },
       { n: "Open patterns project", d: "Opens the model the patterns and rules are drawn in (patterns.archimate)." },
       { n: "Report a bug…", d: "Asks what happened and opens a filled-in GitHub issue in the browser, with the versions and, if you tick it, the plugin's last errors." },

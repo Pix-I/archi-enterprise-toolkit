@@ -31,7 +31,7 @@ import com.pixlabs.archi.enterprisetoolkit.model.PatternMatchingPreferences;
  * edited in sub-tabs (see {@link PatternMatchingPreferences});</li>
  * <li>Quick actions: what its suggestions are learnt from, and a button to forget it
  * ({@link ActionLearning});</li>
- * <li>Release: where newer versions of the plugin come from ({@link Releases}).</li>
+ * <li>Release: where newer versions of the plugin come from, and the Admin flag ({@link Releases}).</li>
  * </ul>
  * OK saves every tab (features apply straight away; the lists count at the next Refresh of
  * Suggest application patterns); Cancel leaves everything as it was.
@@ -46,6 +46,7 @@ public final class PreferencesDialog extends Dialog {
     private Table table;
     private PatternMatchingPreferences patternMatching;
     private Releases.Release release;
+    private Button admin;
 
     public PreferencesDialog(Shell parent) {
         this(parent, FEATURES);
@@ -203,6 +204,13 @@ public final class PreferencesDialog extends Dialog {
             none.setLayoutData(noneData);
             none.setText("No other release is set up: give them a \"path\" in config/connectors/releases.json, then build the plugin again.");
         }
+
+        admin = new Button(page, SWT.CHECK);
+        admin.setText("Admin: show the entries for managing the patterns (Rules && patterns > Manage patterns...)");
+        admin.setSelection(Releases.isAdmin());
+        GridData adminData = new GridData(SWT.FILL, SWT.TOP, true, false);
+        adminData.verticalIndent = 20;
+        admin.setLayoutData(adminData);
         return page;
     }
 
@@ -232,6 +240,7 @@ public final class PreferencesDialog extends Dialog {
         }
         Features.setEnabled(choices);
         Releases.choose(release);
+        Releases.setAdmin(admin.getSelection());
         super.okPressed();
     }
 

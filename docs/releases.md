@@ -50,3 +50,9 @@ Anyone who can push to that branch can have code installed in Archi, so protect 
 - An older version is never installed. Changing from alpha to an older beta does nothing until beta is newer.
 - Without network, the check is only noted in Archi's log.
 - Switching off the Auto-update plugin feature also stops the check.
+
+## Admin
+
+The Release tab also has the **Admin** check box, off by default and kept on this computer. Ticked, it shows Rules & patterns >
+**Manage patterns...**, as long as the Patterns project feature is on. It only hides the entry from those who don't need it:
+anyone can tick it.

@@ -249,7 +249,7 @@
       <command
             id="com.pixlabs.archi.enterprisetoolkit.patternToolbox"
             name="%patternToolbox.label">
-         <!-- sync (Sync patterns), status (Patterns by status), requests (Ongoing requests), signin (Patterns repository sign-in) or open (Open patterns project) -->
+         <!-- sync (Sync patterns), status (Manage patterns), requests (Ongoing requests), signin (Patterns repository sign-in) or open (Open patterns project) -->
          <commandParameter
                id="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action"
                name="Action"
@@ -316,12 +316,13 @@
             namespace="com.pixlabs.archi.enterprisetoolkit"
             properties="hasQuestions"
             class="com.pixlabs.archi.enterprisetoolkit.model.FindPropertiesTester"/>
-      <!-- "featureEnabled" is true when the feature given in args is switched on (Features window) -->
+      <!-- "featureEnabled" is true when the feature given in args is switched on (Features window);
+           "admin" when Admin is ticked in Preferences > Release -->
       <propertyTester
             id="com.pixlabs.archi.enterprisetoolkit.featurePropertyTester"
             type="java.lang.Object"
             namespace="com.pixlabs.archi.enterprisetoolkit"
-            properties="featureEnabled"
+            properties="featureEnabled,admin"
             class="com.pixlabs.archi.enterprisetoolkit.FeaturePropertyTester"/>
       <!-- Connectors: "swaggerImportable" is true for application interfaces -->
       <propertyTester
@@ -726,7 +727,10 @@
                   style="push">
                <parameter name="com.pixlabs.archi.enterprisetoolkit.patternToolbox.action" value="status"/>
                <visibleWhen checkEnabled="false">
-                  <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternToolbox" forcePluginActivation="true"/>
+                  <and>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.featureEnabled" args="patternToolbox" forcePluginActivation="true"/>
+                     <test property="com.pixlabs.archi.enterprisetoolkit.admin" forcePluginActivation="true"/>
+                  </and>
                </visibleWhen>
             </command>
             <command

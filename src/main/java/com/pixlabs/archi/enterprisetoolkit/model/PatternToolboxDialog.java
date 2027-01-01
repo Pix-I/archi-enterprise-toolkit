@@ -36,14 +36,14 @@ import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IProperty;
 
 /**
- * Menu bar > Rules & patterns > Patterns by status...: the templates of the open patterns project with
+ * Menu bar > Rules & patterns > Manage patterns... (with Admin ticked in Preferences > Release): the templates of the open patterns project with
  * their kind, status and the mistakes the build would skip them for, filtered by status, kind
  * and text. The selected template's picture, its properties and those of its {source} and
  * {target} show on the right. Set status (several at once), Mark problems invalid, Open view.
  */
 public class PatternToolboxDialog extends Dialog {
 
-    static final String TITLE = "Patterns by status";
+    static final String TITLE = "Manage patterns";
     private static final String ALL = "All";
     private static final String NOT_BUILT = "Not built (invalid, new or with problems)";
 

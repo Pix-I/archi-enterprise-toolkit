@@ -921,3 +921,5 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   `config/connectors/releases.json` (a local folder or a git repository) or the build folder. Auto-update plugin installs from
   it. With a git release, Archi also looks for a newer version when it starts, after the patterns, and asks: Update and
   restart, Later or Skip this version. See `docs/releases.md`
+* Manage patterns and the Admin flag (model): Rules & patterns > "Patterns by status..." is now "Manage patterns...", and is
+  only shown when Admin is ticked in Preferences > Release (off by default). See `docs/releases.md`

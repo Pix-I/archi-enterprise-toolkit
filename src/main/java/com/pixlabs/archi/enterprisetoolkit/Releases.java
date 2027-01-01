@@ -14,7 +14,7 @@ import org.w3c.dom.Element;
  * The releases of the plugin of config/connectors/releases.json (built into releases.xml), and the
  * one chosen in Preferences > Release: where Auto-update plugin finds newer builds. None chosen
  * means the folder the plugin was built in. What the check at Archi's start needs to remember (the
- * commit seen last, the version skipped) is kept with the choice.
+ * commit seen last, the version skipped) is kept with the choice, as is the Admin flag of that tab.
  */
 public final class Releases {
 
@@ -22,6 +22,7 @@ public final class Releases {
     private static final String SKIPPED_VERSION = "release.skippedVersion";
     private static final String SEEN_COMMIT = "release.seenCommit";
     private static final String SEEN_VERSION = "release.seenVersion";
+    private static final String ADMIN = "admin";
     private static final String SIGN_IN_SKIPPED = "release.signInSkipped";
 
     /** git: path is the repository's address, its branch ("": the default one) and folder ("": the root). Else path is a folder. */
@@ -104,6 +105,15 @@ public final class Releases {
 
     public static void setSignInSkipped(boolean skipped) {
         set(SIGN_IN_SKIPPED, skipped ? "true" : "");
+    }
+
+    /** Whether Admin is ticked in Preferences > Release (off by default): shows the entries for those who manage the patterns. */
+    public static boolean isAdmin() {
+        return !get(ADMIN).isEmpty();
+    }
+
+    public static void setAdmin(boolean admin) {
+        set(ADMIN, admin ? "true" : "");
     }
 
     private static String get(String key) {

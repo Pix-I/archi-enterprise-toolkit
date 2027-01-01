@@ -12,7 +12,7 @@ import com.archimatetool.editor.model.IEditorModelManager;
 import com.archimatetool.model.IArchimateModel;
 
 /**
- * Menu bar > Rules & patterns, the patterns project: Sync patterns ("sync"), Patterns by status... (action "status"),
+ * Menu bar > Rules & patterns, the patterns project: Sync patterns ("sync"), Manage patterns... (action "status"),
  * Ongoing requests... ("requests"), Patterns repository sign-in... ("signin"); and
  * Menu bar > Archi Toolbox vX.Y.Z > Open patterns project ("open"). The patterns project is the model saved as
  * patterns.archimate open in Archi, else the one of the build's config folder, opened on demand.
