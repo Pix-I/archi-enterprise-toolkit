@@ -37,7 +37,7 @@
   -->
   <groupId>com.pixlabs.archi</groupId>
   <artifactId>archi-enterprise-toolkit</artifactId>
-  <version>1.190.0</version>
+  <version>1.191.0</version>
   <packaging>jar</packaging>
   <name>archi-enterprise-toolkit</name>
 
@@ -132,7 +132,7 @@
           <include>*.md</include>
         </includes>
       </resource>
-      <!-- Copy for Word's templates, one per diagram type: read from the config folder at runtime, these
+      <!-- Copy to clipboard's templates, one per diagram type: read from the config folder at runtime, these
            copies being used when it is not on the computer running Archi -->
       <resource>
         <directory>${config.dir}/visuals/word-templates</directory>

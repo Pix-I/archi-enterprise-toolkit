@@ -28,7 +28,7 @@ import com.pixlabs.archi.enterprisetoolkit.Placeholders;
 import com.pixlabs.archi.enterprisetoolkit.model.BrokenRulesDialog;
 
 /**
- * A layout of Copy for Word: config/visuals/word-templates/&lt;diagram type&gt;.md, or Default.md for
+ * A layout of Copy to clipboard: config/visuals/word-templates/&lt;diagram type&gt;.md, or Default.md for
  * the views without a type or whose type has no file. Read from the config folder the plugin was
  * built from each time, so a change needs no rebuild; else the copies built into the plugin.
  * <p>

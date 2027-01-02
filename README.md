@@ -904,13 +904,13 @@ configuration kept elsewhere, use `-Dconfig.dir=<folder>`.
   Bring To Front, Select in Model Tree...) and the plugin's (Set status: Deleted...), learnt from the actions you run,
   from any menu, shortcut or Search actions. Only counts per kind of situation are kept, on this computer, without any name.
   Preferences > Features switches it off; Preferences > Quick actions forgets what was learnt. See `docs/quick-actions.md`
-* Copy for Word (visuals): "Copy for Word" puts the open view, or the selected views and folders, on the clipboard as a
+* Copy to clipboard (visuals): "Copy to clipboard" puts the open view, or the selected views and folders, on the clipboard as a
   section to paste into a Word document, with text, images and tables that can be edited in Word. The layout comes from
   the templates in `config/visuals/word-templates/`, one per type of view (named after its `diagramType`, else
   `Default.md`), where `{element.Status}` shows a property. It is in the menu bar's Archi Toolbox, in Archi Toolbox on
   right-click in a view, on right-click on views in the model tree, and in Quick actions. See `docs/copy-for-word.md`
-* Broken rules in Copy for Word (visuals): Copy for Word first checks the views with the rules of their diagram type and,
-  when errors or warnings are found, lists them in the Validate window with their Fix buttons; its Copy for Word button then
+* Broken rules in Copy to clipboard (visuals): Copy to clipboard first checks the views with the rules of their diagram type and,
+  when errors or warnings are found, lists them in the Validate window with their Fix buttons; its Copy to clipboard button then
   copies the views. `{rule.name}`, `{rule.found}`... in a template's table list the rules still broken (the "Broken rules"
   section of the sample templates). Info rules are left out. See `docs/copy-for-word.md`
 * Combine diagrams of the same type (model): "Combine diagrams of the same type..." makes one new view with what is on the

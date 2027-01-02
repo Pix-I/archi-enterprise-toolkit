@@ -396,7 +396,7 @@
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.exportHtml"
             class="com.pixlabs.archi.enterprisetoolkit.visuals.ExportHtmlHandler"/>
-      <!-- Visuals: Copy for Word -->
+      <!-- Visuals: Copy to clipboard -->
       <handler
             commandId="com.pixlabs.archi.enterprisetoolkit.copyForWord"
             class="com.pixlabs.archi.enterprisetoolkit.visuals.CopyForWordHandler"/>
@@ -2217,7 +2217,7 @@
                      id="com.pixlabs.archi.enterprisetoolkit.validate.diagram.items"
                      class="com.pixlabs.archi.enterprisetoolkit.model.ValidateMenuItems"/>
             </menu>
-            <!-- Copy for Word: the open view, as a section to paste into a document -->
+            <!-- Copy to clipboard: the open view, as a section to paste into a document -->
             <command
                   commandId="com.pixlabs.archi.enterprisetoolkit.copyForWord"
                   label="%copyForWord.label"

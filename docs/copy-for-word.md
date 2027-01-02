@@ -1,6 +1,6 @@
-# Copy for Word
+# Copy to clipboard
 
-**Copy for Word** puts views on the clipboard as a section to paste into a Word document: text,
+**Copy to clipboard** puts views on the clipboard as a section to paste into a Word document: text,
 images and tables, which can be edited in Word like any others.
 
 It is in the menu bar's Archi Toolbox, in Archi Toolbox on right-click in a view, on right-click on
@@ -15,7 +15,7 @@ lists the broken rules:
 
 * **Fix**, on the rows whose rule has one, applies the fix and checks again (Edit > Undo reverts it);
 * **Check again** checks again after changes made by hand: the window doesn't block Archi;
-* **Copy for Word** copies the views as they are now, even with rules still broken;
+* **Copy to clipboard** copies the views as they are now, even with rules still broken;
 * **Cancel** copies nothing. Fixes already made are kept.
 
 Info rules are left out, here and in the document; Validate still lists them. A view without a

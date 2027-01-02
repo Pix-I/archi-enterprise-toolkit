@@ -50,14 +50,14 @@ import com.pixlabs.archi.enterprisetoolkit.model.ConnectionRules;
 import com.pixlabs.archi.enterprisetoolkit.model.DiagramTypes;
 
 /**
- * "Copy for Word": puts the selected views (or the open one) on the clipboard as a section to paste
+ * "Copy to clipboard": puts the selected views (or the open one) on the clipboard as a section to paste
  * into a Word document, laid out by the template of each view's diagram type (see
  * {@link WordTemplate}). The views are those Export to HTML would take. When they break validation
  * rules (but for the info ones), the rules are listed first, with their fixes.
  */
 public class CopyForWordHandler extends AbstractHandler {
 
-    private static final String TITLE = "Copy for Word";
+    private static final String TITLE = "Copy to clipboard";
 
     /** The image is drawn larger than it is shown, to stay sharp when printed. */
     private static final double IMAGE_SCALE = 2;
@@ -130,8 +130,8 @@ public class CopyForWordHandler extends AbstractHandler {
             MessageDialog.openError(shell, TITLE, "Nothing was copied.\n\n" + failure.getMessage());
             return;
         }
-        ILog.of(CopyForWordHandler.class).error("Copy for Word failed", failure);
-        MessageDialog.openError(shell, TITLE, "Could not copy for Word:\n" + failure.getMessage());
+        ILog.of(CopyForWordHandler.class).error("Copy to clipboard failed", failure);
+        MessageDialog.openError(shell, TITLE, "Could not copy to the clipboard:\n" + failure.getMessage());
     }
 
     /** Each view's template. */
